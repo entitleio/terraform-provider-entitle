@@ -236,6 +236,7 @@ func TestDo_contextCancelledDuringSleep(t *testing.T) {
 			return resp(http.StatusTooManyRequests), nil
 		}),
 		maxAttempts: defaultMaxAttempts,
+		budget:      2 * time.Hour, // room for the 1h wait, so cancellation is what ends it
 		baseBackoff: time.Hour,
 		maxBackoff:  time.Hour,
 	}
@@ -393,5 +394,89 @@ func TestRetryAfterDuration(t *testing.T) {
 				t.Errorf("got %v, want [%v, %v]", got, tt.wantMin, tt.wantMax)
 			}
 		})
+	}
+}
+
+func TestJitterBackoff(t *testing.T) {
+	d := 8 * time.Second
+	for _, v := range []float64{0, 0.5, 0.999} {
+		rd := &RetryDoer{random: func() float64 { return v }}
+		got := rd.jitterBackoff(d)
+		if got < d/2 || got >= d {
+			t.Errorf("random=%v: got %v, want [%v, %v)", v, got, d/2, d)
+		}
+	}
+	if got := (&RetryDoer{}).jitterBackoff(d); got != d {
+		t.Errorf("without random: got %v, want %v", got, d)
+	}
+}
+
+func TestJitterServerDelay(t *testing.T) {
+	d := 8 * time.Second
+	for _, v := range []float64{0, 0.5, 0.999} {
+		rd := &RetryDoer{random: func() float64 { return v }}
+		got := rd.jitterServerDelay(d)
+		if got < d || got > d+d/4 {
+			t.Errorf("random=%v: got %v, want [%v, %v] (never less than Retry-After)", v, got, d, d+d/4)
+		}
+	}
+}
+
+// When the next wait does not fit in the budget, the last 429 is returned
+// instead of sleeping into a context deadline error.
+func TestDo_budgetExhausted_returnsLastResponse(t *testing.T) {
+	mock := &mockDoer{calls: []mockCall{{resp: resp(http.StatusTooManyRequests)}}}
+	rd := &RetryDoer{
+		wrapped:     mock,
+		maxAttempts: defaultMaxAttempts,
+		budget:      50 * time.Millisecond,
+		baseBackoff: time.Second,
+		maxBackoff:  time.Second,
+	}
+
+	start := time.Now()
+	r, err := rd.Do(getReq(t))
+	if err != nil || r.StatusCode != http.StatusTooManyRequests || mock.idx != 1 {
+		t.Fatalf("err=%v status=%v calls=%d", err, r, mock.idx)
+	}
+	if time.Since(start) > 500*time.Millisecond { // the 1s wait must not happen
+		t.Fatalf("waited %v; should give up immediately", time.Since(start))
+	}
+}
+
+func TestDo_budgetExhausted_transportError(t *testing.T) {
+	netErr := errors.New("timeout")
+	mock := &mockDoer{calls: []mockCall{{err: netErr}}}
+	rd := &RetryDoer{wrapped: mock, budget: 50 * time.Millisecond, baseBackoff: time.Second, maxBackoff: time.Second}
+
+	if _, err := rd.Do(getReq(t)); !errors.Is(err, netErr) || mock.idx != 1 {
+		t.Fatalf("err=%v calls=%d", err, mock.idx)
+	}
+}
+
+func TestNewRetryDoer_config(t *testing.T) {
+	rd := NewRetryDoer(nil, RetryConfig{MaxAttempts: 3, Budget: time.Minute})
+	if rd.attempts() != 3 || rd.retryBudget() != time.Minute || rd.random == nil {
+		t.Fatalf("got attempts=%d budget=%v jitter=%v", rd.attempts(), rd.retryBudget(), rd.random != nil)
+	}
+
+	rd = NewRetryDoer(nil, RetryConfig{})
+	if rd.attempts() != DefaultRetryMaxAttempts || rd.retryBudget() != DefaultRetryBudget {
+		t.Fatalf("zero config: got attempts=%d budget=%v", rd.attempts(), rd.retryBudget())
+	}
+}
+
+func TestDo_configuredAttempts(t *testing.T) {
+	calls := make([]mockCall, 3)
+	for i := range calls {
+		calls[i] = mockCall{resp: resp(http.StatusTooManyRequests)}
+	}
+	mock := &mockDoer{calls: calls}
+	rd := fastDoer(mock)
+	rd.maxAttempts = 3
+
+	r, err := rd.Do(getReq(t))
+	if err != nil || r.StatusCode != http.StatusTooManyRequests || mock.idx != 3 {
+		t.Fatalf("err=%v status=%d calls=%d", err, r.StatusCode, mock.idx)
 	}
 }

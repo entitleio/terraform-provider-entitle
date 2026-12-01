@@ -58,9 +58,10 @@ type EntitleProvider struct {
 
 // EntitleProviderModel describes the provider data model.
 type EntitleProviderModel struct {
-	Endpoint types.String       `tfsdk:"endpoint"`
-	APIKey   types.String       `tfsdk:"api_key"`
-	Bulk     *BulkProviderModel `tfsdk:"bulk"`
+	Endpoint types.String        `tfsdk:"endpoint"`
+	APIKey   types.String        `tfsdk:"api_key"`
+	Bulk     *BulkProviderModel  `tfsdk:"bulk"`
+	Retry    *RetryProviderModel `tfsdk:"retry"`
 }
 
 // BulkProviderModel describes the provider-wide limits for bulk operations.
@@ -133,6 +134,7 @@ func (p *EntitleProvider) Schema(
 					},
 				},
 			},
+			"retry": retryBlockSchema(),
 		},
 	}
 }
@@ -217,6 +219,9 @@ func (p *EntitleProvider) Configure(
 	bulkConfig, bulkDiags := resolveBulkConfig(config.Bulk, os.Getenv)
 	resp.Diagnostics.Append(bulkDiags...)
 
+	retryConfig, retryDiags := resolveRetryConfig(config.Retry, os.Getenv)
+	resp.Diagnostics.Append(retryDiags...)
+
 	// Check for errors before proceeding.
 	if resp.Diagnostics.HasError() {
 		return
@@ -246,7 +251,7 @@ func (p *EntitleProvider) Configure(
 	}
 
 	// Wrap the HTTP client with retry logic.
-	retryClient := client.NewRetryDoer(httpClient)
+	retryClient := client.NewRetryDoer(httpClient, retryConfig)
 
 	c, err := client.NewClientWithResponses(
 		server,
@@ -274,9 +279,11 @@ func (p *EntitleProvider) Configure(
 	resp.ResourceData = providerData
 
 	tflog.Info(ctx, "Configured Entitle client", map[string]any{
-		"success":          true,
-		"bulk_chunk_size":  bulkConfig.ChunkSize,
-		"bulk_parallelism": bulkConfig.Parallelism,
+		"success":            true,
+		"bulk_chunk_size":    bulkConfig.ChunkSize,
+		"bulk_parallelism":   bulkConfig.Parallelism,
+		"retry_max_attempts": retryConfig.MaxAttempts,
+		"retry_budget":       retryConfig.Budget.String(),
 	})
 }
 

@@ -65,6 +65,25 @@ The following environment variables can be used as an alternative to provider co
 | `ENTITLE_API_ENDPOINT` | API endpoint URL |
 | `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request (default `1000`) |
 | `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent bulk API requests (default `4`) |
+| `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/504 or network errors (default `10`) |
+| `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, e.g. `10m` (default `10m`) |
+
+### Retries and Rate Limits
+
+When the Entitle API rate-limits a request (`429`), or a gateway or network error occurs on a request that is safe to repeat, the provider retries it. Waits follow the API's `Retry-After` header when present, otherwise they grow exponentially (2s, 4s, … up to 64s). Every wait is jittered, so the parallel requests of a large plan do not all retry at the same moment and get rate-limited again together. The optional `retry` block tunes how persistent this is:
+
+```terraform
+provider "entitle" {
+  retry {
+    max_attempts = 10    # attempts per request, including the first
+    budget       = "10m" # total time per request, including waits
+  }
+}
+```
+
+- When the next wait would not fit in `budget`, the provider stops and reports the last response (for example the `429`) instead of a timeout.
+- Raise `max_attempts` and `budget` for very large plans that are rate-limited; lower them to fail fast in interactive use.
+- Values set in the block take precedence over the environment variables.
 
 ### Bulk Operations
 
