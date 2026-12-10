@@ -6,7 +6,29 @@ description: |-
   Retrieve every Entitle Resource matching a filter, within one integration or across all of them. Use this data source to discover available resources, search by name, or dynamically look up resource IDs for use when creating roles, building bundles, or constructing policies.
   Resources are the middle tier of the Entitle access model (Integration → Resource → Role) — they represent specific assets or systems within an application, such as individual AWS accounts, GitHub repositories, or database schemas. Read more about resources https://docs.beyondtrust.com/entitle/docs/integrations-resources-roles.
   Key Concepts
-  Scope: filter.integration_id lists the resources of one integration; without it, resources of every integration are returned. The top-level integration_id is deprecated; move it into filterAll results: The data source always returns every matching resource. The provider pages through the API with a cursor, so no resource is skipped or repeated while the list changes. filter.page and filter.per_page are deprecated and ignoredids: filter.ids returns specific resources by ID (up to 100); with ids_operator = "isNot" it returns every resource except themFilters: requestable, workflow_ids, owner_ids, maintainer_ids, types and tags narrow the results; all filters are combined with ANDsearch: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matchesDifference from entitle_resource: Use entitle_resources (plural) to search and list; use entitle_resource (singular) to retrieve full details for a specific resource
+  Scope: filter.integration_id lists the resources of one integration; without it, resources of every integration are returned. The top-level integration_id is deprecated; move it into filterAll results: The data source always returns every matching resource. The provider pages through the API with a cursor, so no resource is skipped or repeated while the list changes. filter.page and filter.per_page are no longer supported: setting either is an error (see below)ids: filter.ids returns specific resources by ID (up to 100); with ids_operator = "isNot" it returns every resource except themFilters: requestable, workflow_ids, owner_ids, maintainer_ids, types and tags narrow the results; all filters are combined with ANDsearch: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches. When search is the only filter, Entitle searches on the server and only the matches are downloaded. Combined with other filters (including integration_id), the provider downloads every resource those filters match and searches their names itself, so the search can be combined with any filterDifference from entitle_resource: Use entitle_resources (plural) to search and list; use entitle_resource (singular) to retrieve full details for a specific resourceOrder: resources is sorted by ID, the order the provider pages in. With filter.search, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
+  ~> Changed ordering: Provider versions up to v3.3.0 returned one page of resources in the API's default order. resources is now sorted by ID (or by search rank, then ID). A configuration that indexes the list, such as data.entitle_resources.example.resources[0], may pick a different resource after upgrading. Select the resource explicitly instead of by position: filter it by filter.ids or filter.external_id and use one(data.entitle_resources.example.resources).id, or pick it by name, e.g. one([for x in data.entitle_resources.example.resources : x.id if x.name == "admin"]). With filter.search, [0] is the best match, which is the exact name when one exists.
+  ~> Paging removed: Up to v3.3.0, filter.page and filter.per_page returned one page of resources. Setting either one is now an error, because the data source returns every matching resource and each "page" would be the full list. Remove both, and replace any loop over pages with a single data source:
+  
+  # Before (v3.3.0 and earlier)
+  data "entitle_resources" "page" {
+    for_each       = toset(["1", "2", "3"])
+    integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+    filter {
+      page     = each.key
+      per_page = 100
+    }
+  }
+  # ids = flatten([for p in data.entitle_resources.page : p.resources[*].id])
+  
+  # Now
+  data "entitle_resources" "all" {
+    filter {
+      integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+    }
+  }
+  # ids = data.entitle_resources.all.resources[*].id
+  
   When to Use This Data Source
   Discovering all resources available within an integrationSearching for a specific resource by name within a known integrationFinding resources by owner, maintainer, workflow, type or tagDynamically finding resource IDs to pass to entitle_role or entitle_rolesSelecting a group of resources to tag or configure in bulk with entitle_resource_tags or entitle_resource_settings
   Example Usage
@@ -135,7 +157,7 @@ description: |-
   }
   
   Notes
-  Use entitle_resource (singular) to retrieve full details for a specific resource — entitle_resources (plural) returns only id, external_id, name, and integration per resourceWithout filter.integration_id (and without other filters), every resource you can read is fetched, which can take a while on large tenantsfilter.search is applied by the provider after the other filters, so it never limits which filters can be combined
+  Use entitle_resource (singular) to retrieve full details for a specific resource — entitle_resources (plural) returns only id, external_id, name, and integration per resourceWithout filter.integration_id (and without other filters), every resource you can read is fetched, which can take a while on large tenantsfilter.search never limits which filters can be combined. On its own it is sent to the API; together with other filters it is applied by the provider to their results, so narrow those filters (for example with integration_id) to keep large tenants fast
 ---
 
 # entitle_resources (Data Source)
@@ -147,11 +169,37 @@ Resources are the middle tier of the Entitle access model (Integration → Resou
 ## Key Concepts
 
 - **Scope**: `filter.integration_id` lists the resources of one integration; without it, resources of every integration are returned. The top-level `integration_id` is deprecated; move it into `filter`
-- **All results**: The data source always returns every matching resource. The provider pages through the API with a cursor, so no resource is skipped or repeated while the list changes. `filter.page` and `filter.per_page` are deprecated and ignored
+- **All results**: The data source always returns every matching resource. The provider pages through the API with a cursor, so no resource is skipped or repeated while the list changes. `filter.page` and `filter.per_page` are no longer supported: setting either is an error (see below)
 - **ids**: `filter.ids` returns specific resources by ID (up to 100); with `ids_operator = "isNot"` it returns every resource except them
 - **Filters**: `requestable`, `workflow_ids`, `owner_ids`, `maintainer_ids`, `types` and `tags` narrow the results; all filters are combined with AND
-- **search**: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches
+- **search**: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches. When `search` is the only filter, Entitle searches on the server and only the matches are downloaded. Combined with other filters (including `integration_id`), the provider downloads every resource those filters match and searches their names itself, so the search can be combined with any filter
 - **Difference from entitle_resource**: Use `entitle_resources` (plural) to search and list; use `entitle_resource` (singular) to retrieve full details for a specific resource
+- **Order**: `resources` is sorted by ID, the order the provider pages in. With `filter.search`, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
+
+~> **Changed ordering:** Provider versions up to v3.3.0 returned one page of resources in the API's default order. `resources` is now sorted by ID (or by search rank, then ID). A configuration that indexes the list, such as `data.entitle_resources.example.resources[0]`, may pick a different resource after upgrading. Select the resource explicitly instead of by position: filter it by `filter.ids` or `filter.external_id` and use `one(data.entitle_resources.example.resources).id`, or pick it by name, e.g. `one([for x in data.entitle_resources.example.resources : x.id if x.name == "admin"])`. With `filter.search`, `[0]` is the best match, which is the exact name when one exists.
+
+~> **Paging removed:** Up to v3.3.0, `filter.page` and `filter.per_page` returned one page of resources. Setting either one is now an error, because the data source returns every matching resource and each "page" would be the full list. Remove both, and replace any loop over pages with a single data source:
+
+```terraform
+# Before (v3.3.0 and earlier)
+data "entitle_resources" "page" {
+  for_each       = toset(["1", "2", "3"])
+  integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+  filter {
+    page     = each.key
+    per_page = 100
+  }
+}
+# ids = flatten([for p in data.entitle_resources.page : p.resources[*].id])
+
+# Now
+data "entitle_resources" "all" {
+  filter {
+    integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+  }
+}
+# ids = data.entitle_resources.all.resources[*].id
+```
 
 ## When to Use This Data Source
 
@@ -308,7 +356,7 @@ output "roles_in_first_resource" {
 
 - Use `entitle_resource` (singular) to retrieve full details for a specific resource — `entitle_resources` (plural) returns only `id`, `external_id`, `name`, and `integration` per resource
 - Without `filter.integration_id` (and without other filters), every resource you can read is fetched, which can take a while on large tenants
-- `filter.search` is applied by the provider after the other filters, so it never limits which filters can be combined
+- `filter.search` never limits which filters can be combined. On its own it is sent to the API; together with other filters it is applied by the provider to their results, so narrow those filters (for example with `integration_id`) to keep large tenants fast
 
 
 
@@ -337,8 +385,8 @@ Optional:
 - `maintainer_ids_operator` (String) How `maintainer_ids` is matched: `contains` returns resources that have at least one of the given maintainers, `notContains` returns resources that have none of them. Defaults to `contains`.
 - `owner_ids` (Set of String) Return only resources owned by one of these users (UUID) (see `owner_ids_operator`).
 - `owner_ids_operator` (String) How `owner_ids` is matched: `is` returns resources owned by one of the given users, `isNot` returns resources owned by none of them, including resources with no owner. Defaults to `is`.
-- `page` (Number, Deprecated) **Deprecated.** Ignored; all pages are read.
-- `per_page` (Number, Deprecated) **Deprecated.** Ignored; all pages are read.
+- `page` (Number) **Removed.** Setting it is an error: this data source returns every matching item. Remove it and any loop over pages.
+- `per_page` (Number) **Removed.** Setting it is an error: this data source returns every matching item. Remove it and any loop over pages.
 - `requestable` (Boolean) Return only resources that are (`true`) or are not (`false`) requestable.
 - `search` (String) Return only resources whose name contains this term (case-insensitive). Exact matches are ranked first, followed by case-insensitive matches and then partial matches. Can be combined with every other filter.
 - `tags` (Set of String) Return only resources with these tags, system (`tags`) or custom (`userDefinedTags`) (see `tags_operator` and `tags_relation`).

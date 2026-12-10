@@ -8,7 +8,29 @@ description: |-
   When to Use This Data Source
   Discovering all roles available within a resource before referencing themSearching for a role by name within a known resource (e.g., finding the "admin" role)Dynamically referencing roles in bundles, policies, or prerequisite permissionsAuditing which roles exist on a resourceLooking up specific roles by ID (up to 100 per data source), across resources and integrations
   Key Concepts
-  Scope: Set one of filter.resource_id (roles of one resource), filter.integration_id (every role of an integration, in one data source instead of one per resource) or filter.ids. If both resource_id and integration_id are set, resource_id takes precedence. The top-level resource_id and integration_id are deprecated; move them into filterAll results: The data source always returns every matching role. The provider pages through the API with a cursor, so no role is skipped or repeated while the list changes. filter.page and filter.per_page are deprecated and ignoredids: filter.ids returns specific roles by ID, up to 100; with ids_operator = "isNot" it returns every role except themFilters: requestable, workflow_ids, resource_types and resource_tags narrow the results; all filters are combined with ANDsearch: Matches role names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches
+  Scope: Set one of filter.resource_id (roles of one resource), filter.integration_id (every role of an integration, in one data source instead of one per resource) or filter.ids. If both resource_id and integration_id are set, resource_id takes precedence. The top-level resource_id and integration_id are deprecated; move them into filterAll results: The data source always returns every matching role. The provider pages through the API with a cursor, so no role is skipped or repeated while the list changes. filter.page and filter.per_page are no longer supported: setting either is an error (see below)ids: filter.ids returns specific roles by ID, up to 100; with ids_operator = "isNot" it returns every role except themFilters: requestable, workflow_ids, resource_types and resource_tags narrow the results; all filters are combined with ANDsearch: Matches role names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matchesOrder: roles is sorted by ID, the order the provider pages in. With filter.search, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
+  ~> Changed ordering: Provider versions up to v3.3.0 returned one page of roles in the API's default order. roles is now sorted by ID (or by search rank, then ID). A configuration that indexes the list, such as data.entitle_roles.example.roles[0], may pick a different role after upgrading. Select the role explicitly instead of by position: filter it by filter.ids or filter.external_id and use one(data.entitle_roles.example.roles).id, or pick it by name, e.g. one([for x in data.entitle_roles.example.roles : x.id if x.name == "admin"]). With filter.search, [0] is the best match, which is the exact name when one exists.
+  ~> Paging removed: Up to v3.3.0, filter.page and filter.per_page returned one page of roles. Setting either one is now an error, because the data source returns every matching role and each "page" would be the full list. Remove both, and replace any loop over pages with a single data source:
+  
+  # Before (v3.3.0 and earlier)
+  data "entitle_roles" "page" {
+    for_each       = toset(["1", "2", "3"])
+    integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+    filter {
+      page     = each.key
+      per_page = 100
+    }
+  }
+  # ids = flatten([for p in data.entitle_roles.page : p.roles[*].id])
+  
+  # Now
+  data "entitle_roles" "all" {
+    filter {
+      integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+    }
+  }
+  # ids = data.entitle_roles.all.roles[*].id
+  
   Example Usage
   List All Roles for a Resource
   
@@ -142,10 +164,36 @@ Roles are the most granular access unit in Entitle — they map to real permissi
 ## Key Concepts
 
 - **Scope**: Set one of `filter.resource_id` (roles of one resource), `filter.integration_id` (every role of an integration, in one data source instead of one per resource) or `filter.ids`. If both `resource_id` and `integration_id` are set, `resource_id` takes precedence. The top-level `resource_id` and `integration_id` are deprecated; move them into `filter`
-- **All results**: The data source always returns every matching role. The provider pages through the API with a cursor, so no role is skipped or repeated while the list changes. `filter.page` and `filter.per_page` are deprecated and ignored
+- **All results**: The data source always returns every matching role. The provider pages through the API with a cursor, so no role is skipped or repeated while the list changes. `filter.page` and `filter.per_page` are no longer supported: setting either is an error (see below)
 - **ids**: `filter.ids` returns specific roles by ID, up to 100; with `ids_operator = "isNot"` it returns every role except them
 - **Filters**: `requestable`, `workflow_ids`, `resource_types` and `resource_tags` narrow the results; all filters are combined with AND
 - **search**: Matches role names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches
+- **Order**: `roles` is sorted by ID, the order the provider pages in. With `filter.search`, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
+
+~> **Changed ordering:** Provider versions up to v3.3.0 returned one page of roles in the API's default order. `roles` is now sorted by ID (or by search rank, then ID). A configuration that indexes the list, such as `data.entitle_roles.example.roles[0]`, may pick a different role after upgrading. Select the role explicitly instead of by position: filter it by `filter.ids` or `filter.external_id` and use `one(data.entitle_roles.example.roles).id`, or pick it by name, e.g. `one([for x in data.entitle_roles.example.roles : x.id if x.name == "admin"])`. With `filter.search`, `[0]` is the best match, which is the exact name when one exists.
+
+~> **Paging removed:** Up to v3.3.0, `filter.page` and `filter.per_page` returned one page of roles. Setting either one is now an error, because the data source returns every matching role and each "page" would be the full list. Remove both, and replace any loop over pages with a single data source:
+
+```terraform
+# Before (v3.3.0 and earlier)
+data "entitle_roles" "page" {
+  for_each       = toset(["1", "2", "3"])
+  integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+  filter {
+    page     = each.key
+    per_page = 100
+  }
+}
+# ids = flatten([for p in data.entitle_roles.page : p.roles[*].id])
+
+# Now
+data "entitle_roles" "all" {
+  filter {
+    integration_id = "7d080bfa-9143-11ee-b9d1-0242ac120001"
+  }
+}
+# ids = data.entitle_roles.all.roles[*].id
+```
 
 ## Example Usage
 
@@ -304,8 +352,8 @@ Optional:
 - `ids` (Set of String) Return only the roles with these IDs (UUID), up to 100. With `ids_operator = "isNot"`, return every role except them.
 - `ids_operator` (String) How `ids` is matched: `is` returns the given roles, `isNot` returns every role except them. Defaults to `is`.
 - `integration_id` (String) Return every role across all resources of this integration. One of `resource_id`, `integration_id` or `ids` is required.
-- `page` (Number, Deprecated) **Deprecated.** Ignored; all pages are read.
-- `per_page` (Number, Deprecated) **Deprecated.** Ignored; all pages are read.
+- `page` (Number) **Removed.** Setting it is an error: this data source returns every matching item. Remove it and any loop over pages.
+- `per_page` (Number) **Removed.** Setting it is an error: this data source returns every matching item. Remove it and any loop over pages.
 - `requestable` (Boolean) Return only roles that are (`true`) or are not (`false`) requestable.
 - `resource_id` (String) Return the roles of this resource. One of `resource_id`, `integration_id` or `ids` is required; `resource_id` takes precedence over `integration_id`.
 - `resource_tags` (Set of String) Return only roles whose resource has these tags (see `resource_tags_operator` and `resource_tags_relation`).
