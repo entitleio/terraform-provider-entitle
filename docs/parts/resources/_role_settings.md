@@ -26,8 +26,12 @@ Applies the same settings to many Entitle roles at once using the asynchronous b
 - **Failed create**: Nothing is saved to state, so the next apply creates the resource again. Settings that were already applied are simply applied again.
 - **Failed update**: State keeps every role the update may have touched, so the next refresh detects what was applied and the next apply finishes the change.
 - **Timeout**: Each bulk operation, including waiting for other bulk operations to finish, times out after 60 minutes.
-- **Temporary API errors**: A bulk update that fails with `502`, `503`, `504` or a network error is submitted again, within the provider's `retry` settings. If the API had already accepted it, the same update runs once more after the first job, with the same result.
 - **Roles deleted before apply or not editable**: If one of the roles no longer exists (for example, a sync deleted it between `terraform plan` and `terraform apply`), or the API key is not allowed to edit it (for example, its integration is outside the key's scope), the apply fails and names it. Set `skip_missing_ids = true` to skip such roles with a warning and apply the change to all others. Deleted roles drop out of state on the next refresh. Roles that cannot be edited keep their previous values, so they show as drift and are retried on every apply until the key may edit them or they are removed from the configuration.
+- **Recovering without `skip_missing_ids`**: Re-run `terraform plan` and `terraform apply`. Bulk updates are idempotent and a re-apply with no changes sends no writes, so the run converges once `role_ids` no longer contains deleted roles.
+- **Keep the read-to-apply window short**: Run `terraform apply` directly instead of applying a saved plan created long before. Syncs that run in between are what remove roles.
+- **Repeated warnings**: With `skip_missing_ids`, while `role_ids` still contains deleted roles (for example, an external list that has not refreshed yet), every plan shows an in-place update and every apply repeats the warning. Remove them from the input to converge.
+- **Roles added by a sync after the read** are only picked up on the next run.
+- **Transient errors**: `429`, `502`, `503`, `504` and network errors are retried automatically, within the provider's `retry` settings. If the API had already accepted a bulk update before the error, the same update runs once more after the first job, with the same result. If an apply still fails on one of these errors, or on another `5xx` such as `500`, re-run it: changes that were already applied are simply applied again.
 
 ```terraform
 resource "entitle_role_settings" "example" {
