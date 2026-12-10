@@ -73,42 +73,105 @@ func fastDoer(d HttpRequestDoer) *RetryDoer {
 
 func TestIsRetryable(t *testing.T) {
 	tests := []struct {
-		method string
-		status int
-		want   bool
+		method     string
+		status     int
+		want       bool
+		idempotent bool // request marked with WithIdempotent
 	}{
 		// 429 is safe on any method
-		{http.MethodGet, http.StatusTooManyRequests, true},
-		{http.MethodPost, http.StatusTooManyRequests, true},
-		{http.MethodPatch, http.StatusTooManyRequests, true},
-		{http.MethodDelete, http.StatusTooManyRequests, true},
+		{http.MethodGet, http.StatusTooManyRequests, true, false},
+		{http.MethodPost, http.StatusTooManyRequests, true, false},
+		{http.MethodPatch, http.StatusTooManyRequests, true, false},
+		{http.MethodDelete, http.StatusTooManyRequests, true, false},
 
 		// 502 idempotent methods
-		{http.MethodGet, http.StatusBadGateway, true},
-		{http.MethodHead, http.StatusBadGateway, true},
-		{http.MethodPut, http.StatusBadGateway, true},
-		{http.MethodDelete, http.StatusBadGateway, true},
-		{http.MethodOptions, http.StatusBadGateway, true},
+		{http.MethodGet, http.StatusBadGateway, true, false},
+		{http.MethodHead, http.StatusBadGateway, true, false},
+		{http.MethodPut, http.StatusBadGateway, true, false},
+		{http.MethodDelete, http.StatusBadGateway, true, false},
+		{http.MethodOptions, http.StatusBadGateway, true, false},
 
 		// 502 non-idempotent — must not retry
-		{http.MethodPost, http.StatusBadGateway, false},
-		{http.MethodPatch, http.StatusBadGateway, false},
+		{http.MethodPost, http.StatusBadGateway, false, false},
+		{http.MethodPatch, http.StatusBadGateway, false, false},
 
 		// transport error (0) follows same idempotency rule as 502
-		{http.MethodGet, transportError, true},
-		{http.MethodPost, transportError, false},
-		{http.MethodPatch, transportError, false},
+		{http.MethodGet, transportError, true, false},
+		{http.MethodPost, transportError, false, false},
+		{http.MethodPatch, transportError, false, false},
+
+		// 503 and 504 follow the same rule as 502
+		{http.MethodGet, http.StatusServiceUnavailable, true, false},
+		{http.MethodPost, http.StatusServiceUnavailable, false, false},
+		{http.MethodPatch, http.StatusServiceUnavailable, false, false},
+		{http.MethodGet, http.StatusGatewayTimeout, true, false},
+		{http.MethodPatch, http.StatusGatewayTimeout, false, false},
+
+		// requests marked idempotent (bulk updates) are retried like idempotent methods
+		{http.MethodPatch, http.StatusBadGateway, true, true},
+		{http.MethodPatch, http.StatusServiceUnavailable, true, true},
+		{http.MethodPatch, http.StatusGatewayTimeout, true, true},
+		{http.MethodPatch, transportError, true, true},
+		{http.MethodPost, http.StatusServiceUnavailable, true, true},
+		// ...but still not on errors that are never retried
+		{http.MethodPatch, http.StatusInternalServerError, false, true},
+		{http.MethodPatch, http.StatusConflict, false, true},
 
 		// other status codes are never retried
-		{http.MethodGet, http.StatusOK, false},
-		{http.MethodGet, http.StatusNotFound, false},
-		{http.MethodGet, http.StatusInternalServerError, false},
+		{http.MethodGet, http.StatusOK, false, false},
+		{http.MethodGet, http.StatusNotFound, false, false},
+		{http.MethodGet, http.StatusInternalServerError, false, false},
 	}
 
 	for _, tt := range tests {
-		if got := isRetryable(tt.method, tt.status); got != tt.want {
-			t.Errorf("isRetryable(%q, %d) = %v, want %v", tt.method, tt.status, got, tt.want)
+		ctx := context.Background()
+		if tt.idempotent {
+			ctx = WithIdempotent(ctx)
 		}
+		req, err := http.NewRequestWithContext(ctx, tt.method, "https://api.example.com/v1/roles/bulk", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := isRetryable(req, tt.status); got != tt.want {
+			t.Errorf("isRetryable(%q, %d, idempotent=%v) = %v, want %v", tt.method, tt.status, tt.idempotent, got, tt.want)
+		}
+	}
+}
+
+// A marked PATCH (bulk submit) with a replayable body is retried after a 503
+// and the body is sent again; an unmarked PATCH is not retried.
+func TestDo_idempotentPatch_retriedOn5xx(t *testing.T) {
+	const body = `{"ids":["a"]}`
+	newReq := func(ctx context.Context) *http.Request {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPatch, "https://api.example.com/v1/roles/bulk", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return req
+	}
+
+	var bodies []string
+	rd := fastDoer(doerFunc(func(req *http.Request) (*http.Response, error) {
+		b, _ := io.ReadAll(req.Body)
+		bodies = append(bodies, string(b))
+		if len(bodies) == 1 {
+			return resp(http.StatusServiceUnavailable), nil
+		}
+		return resp(http.StatusAccepted), nil
+	}))
+
+	r, err := rd.Do(newReq(WithIdempotent(context.Background())))
+	if err != nil || r.StatusCode != http.StatusAccepted {
+		t.Fatalf("err=%v status=%v", err, r)
+	}
+	if len(bodies) != 2 || bodies[0] != body || bodies[1] != body {
+		t.Fatalf("bodies = %q, want the body sent twice", bodies)
+	}
+
+	mock := &mockDoer{calls: []mockCall{{resp: resp(http.StatusServiceUnavailable)}}}
+	r, err = fastDoer(mock).Do(newReq(context.Background()))
+	if err != nil || r.StatusCode != http.StatusServiceUnavailable || mock.idx != 1 {
+		t.Fatalf("unmarked PATCH: err=%v status=%v calls=%d", err, r, mock.idx)
 	}
 }
 
@@ -236,6 +299,7 @@ func TestDo_contextCancelledDuringSleep(t *testing.T) {
 			return resp(http.StatusTooManyRequests), nil
 		}),
 		maxAttempts: defaultMaxAttempts,
+		budget:      2 * time.Hour, // room for the 1h wait, so cancellation is what ends it
 		baseBackoff: time.Hour,
 		maxBackoff:  time.Hour,
 	}
@@ -374,7 +438,7 @@ func TestRetryAfterDuration(t *testing.T) {
 	}{
 		{"no header falls back", "", fallback, fallback},
 		{"delta-seconds", "10", 10 * time.Second, 10 * time.Second},
-		{"delta-seconds capped at maxBackoff", "120", 60 * time.Second, 60 * time.Second},
+		{"delta-seconds above maxBackoff is honoured", "120", 120 * time.Second, 120 * time.Second},
 		{"zero is invalid, falls back", "0", fallback, fallback},
 		{"non-numeric falls back", "soon", fallback, fallback},
 		{"past HTTP-date falls back", "Thu, 01 Jan 1970 00:00:00 GMT", fallback, fallback},
@@ -383,6 +447,12 @@ func TestRetryAfterDuration(t *testing.T) {
 			time.Now().Add(10 * time.Second).UTC().Format(http.TimeFormat),
 			9 * time.Second,
 			11 * time.Second,
+		},
+		{
+			"future HTTP-date above maxBackoff is honoured",
+			time.Now().Add(5 * time.Minute).UTC().Format(http.TimeFormat),
+			4*time.Minute + 58*time.Second,
+			5*time.Minute + time.Second,
 		},
 	}
 
@@ -393,5 +463,107 @@ func TestRetryAfterDuration(t *testing.T) {
 				t.Errorf("got %v, want [%v, %v]", got, tt.wantMin, tt.wantMax)
 			}
 		})
+	}
+}
+
+func TestJitterBackoff(t *testing.T) {
+	d := 8 * time.Second
+	for _, v := range []float64{0, 0.5, 0.999} {
+		rd := &RetryDoer{random: func() float64 { return v }}
+		got := rd.jitterBackoff(d)
+		if got < d/2 || got >= d {
+			t.Errorf("random=%v: got %v, want [%v, %v)", v, got, d/2, d)
+		}
+	}
+	if got := (&RetryDoer{}).jitterBackoff(d); got != d {
+		t.Errorf("without random: got %v, want %v", got, d)
+	}
+}
+
+func TestJitterServerDelay(t *testing.T) {
+	d := 8 * time.Second
+	for _, v := range []float64{0, 0.5, 0.999} {
+		rd := &RetryDoer{random: func() float64 { return v }}
+		got := rd.jitterServerDelay(d)
+		if got < d || got > d+d/4 {
+			t.Errorf("random=%v: got %v, want [%v, %v] (never less than Retry-After)", v, got, d, d+d/4)
+		}
+	}
+}
+
+// When the next wait does not fit in the budget, the last 429 is returned
+// instead of sleeping into a context deadline error.
+func TestDo_budgetExhausted_returnsLastResponse(t *testing.T) {
+	mock := &mockDoer{calls: []mockCall{{resp: resp(http.StatusTooManyRequests)}}}
+	rd := &RetryDoer{
+		wrapped:     mock,
+		maxAttempts: defaultMaxAttempts,
+		budget:      50 * time.Millisecond,
+		baseBackoff: time.Second,
+		maxBackoff:  time.Second,
+	}
+
+	start := time.Now()
+	r, err := rd.Do(getReq(t))
+	if err != nil || r.StatusCode != http.StatusTooManyRequests || mock.idx != 1 {
+		t.Fatalf("err=%v status=%v calls=%d", err, r, mock.idx)
+	}
+	if time.Since(start) > 500*time.Millisecond { // the 1s wait must not happen
+		t.Fatalf("waited %v; should give up immediately", time.Since(start))
+	}
+}
+
+func TestDo_budgetExhausted_transportError(t *testing.T) {
+	netErr := errors.New("timeout")
+	mock := &mockDoer{calls: []mockCall{{err: netErr}}}
+	rd := &RetryDoer{wrapped: mock, budget: 50 * time.Millisecond, baseBackoff: time.Second, maxBackoff: time.Second}
+
+	if _, err := rd.Do(getReq(t)); !errors.Is(err, netErr) || mock.idx != 1 {
+		t.Fatalf("err=%v calls=%d", err, mock.idx)
+	}
+}
+
+func TestNewRetryDoer_config(t *testing.T) {
+	rd := NewRetryDoer(nil, RetryConfig{MaxAttempts: 3, Budget: time.Minute})
+	if rd.attempts() != 3 || rd.retryBudget() != time.Minute || rd.random == nil {
+		t.Fatalf("got attempts=%d budget=%v jitter=%v", rd.attempts(), rd.retryBudget(), rd.random != nil)
+	}
+
+	rd = NewRetryDoer(nil, RetryConfig{})
+	if rd.attempts() != DefaultRetryMaxAttempts || rd.retryBudget() != DefaultRetryBudget {
+		t.Fatalf("zero config: got attempts=%d budget=%v", rd.attempts(), rd.retryBudget())
+	}
+}
+
+func TestDo_configuredAttempts(t *testing.T) {
+	calls := make([]mockCall, 3)
+	for i := range calls {
+		calls[i] = mockCall{resp: resp(http.StatusTooManyRequests)}
+	}
+	mock := &mockDoer{calls: calls}
+	rd := fastDoer(mock)
+	rd.maxAttempts = 3
+
+	r, err := rd.Do(getReq(t))
+	if err != nil || r.StatusCode != http.StatusTooManyRequests || mock.idx != 3 {
+		t.Fatalf("err=%v status=%d calls=%d", err, r.StatusCode, mock.idx)
+	}
+}
+
+// A Retry-After longer than maxBackoff that does not fit in the remaining
+// budget returns the 429 at once, instead of retrying early and wasting attempts.
+func TestDo_longRetryAfter_beyondBudget_returnsResponse(t *testing.T) {
+	r429 := resp(http.StatusTooManyRequests)
+	r429.Header.Set("Retry-After", "300")
+	mock := &mockDoer{calls: []mockCall{{resp: r429}}}
+	rd := &RetryDoer{wrapped: mock, budget: time.Minute, baseBackoff: time.Millisecond, maxBackoff: time.Millisecond}
+
+	start := time.Now()
+	r, err := rd.Do(getReq(t))
+	if err != nil || r.StatusCode != http.StatusTooManyRequests || mock.idx != 1 {
+		t.Fatalf("err=%v status=%v calls=%d", err, r, mock.idx)
+	}
+	if time.Since(start) > 500*time.Millisecond {
+		t.Fatalf("waited %v; should return at once", time.Since(start))
 	}
 }

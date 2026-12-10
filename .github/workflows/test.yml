@@ -1,4 +1,14 @@
-# Terraform Provider testing workflow.
+# Terraform Provider acceptance tests against the Entitle API.
+#
+# Build, lint, the code generation check and unit tests are in ci.yml, which
+# runs on pull_request. This workflow needs the API keys, so for pull requests
+# it runs on pull_request_target, and for pull requests from forks only after a
+# maintainer approves the "acceptance" environment (Settings > Environments >
+# acceptance > Required reviewers). Approving runs the pull request's code with
+# the API keys: review the whole diff first, including tests, go.mod/go.sum,
+# //go:generate lines and linter configuration. Checkout pins the pull
+# request's head commit, so the approved code is what runs; every new push
+# needs a new approval.
 name: Tests
 
 # This GitHub action runs your tests for each pull request and push.
@@ -197,57 +207,10 @@ permissions:
   contents: read
 
 jobs:
-  # Ensure project builds before running testing matrix
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
-        with:
-          go-version-file: 'go.mod'
-          cache: true
-      - run: go mod download
-      - run: go build -v .
-      - name: Run linters
-        with:
-          skip-cache: 'true'
-        uses: golangci/golangci-lint-action@0a35821d5c230e903fcfe077583637dea1b27b47 # v9.0.0
-
-  generate:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        # list whatever Terraform versions here you would like to support
-        terraform:
-          - '1.15.*' # Latest
-    steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
-        with:
-          go-version-file: 'go.mod'
-          cache: true
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
-        with:
-          terraform_version: ${{ matrix.terraform }}
-          terraform_wrapper: false
-      - run: go generate ./...
-      - name: git diff
-        run: |
-          git diff --compact-summary --exit-code || \
-            (echo; echo "Unexpected difference in directories after code generation. Run 'go generate ./...' command and commit."; exit 1)
-
-
   # Run acceptance tests in a matrix with Terraform CLI versions
   test:
     environment: ${{ (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.fork) && 'acceptance' || '' }}
     name: Terraform Provider Acceptance Tests
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -257,12 +220,12 @@ jobs:
         # list whatever Terraform versions here you would like to support
         terraform:
           - '1.11.*' # Minimum
-          - '1.15.*' # Latest
+          - '1.17.*' # Latest
     steps:
-      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.2
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: 'go.mod'
           cache: true
