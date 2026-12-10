@@ -60,7 +60,7 @@ type RolesFilterModel struct {
 	ResourceTagsOperator  types.String `tfsdk:"resource_tags_operator"`
 	ResourceTagsRelation  types.String `tfsdk:"resource_tags_relation"`
 
-	// Deprecated: ignored, every page is read.
+	// Removed: setting either is an error (see utils.RemovedPaginationAttributes).
 	Page    types.Int64 `tfsdk:"page"`
 	PerPage types.Int64 `tfsdk:"per_page"`
 }
@@ -82,7 +82,7 @@ func (d *RolesDataSource) Metadata(ctx context.Context, req datasource.MetadataR
 
 func rolesFilterAttributes() map[string]schema.Attribute {
 	ids := utils.IDsAttributes("roles")
-	pagination := utils.DeprecatedPaginationAttributes()
+	pagination := utils.RemovedPaginationAttributes()
 
 	return map[string]schema.Attribute{
 		"resource_id": schema.StringAttribute{

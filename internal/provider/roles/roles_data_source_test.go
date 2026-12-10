@@ -142,3 +142,26 @@ data "entitle_roles" "by_id" {
 		},
 	})
 }
+
+// page / per_page now fail with an explanation instead of being ignored.
+func TestRolesDataSource_PaginationRemoved(t *testing.T) {
+	for _, attr := range []string{"page = 2", "per_page = 50"} {
+		resource.Test(t, resource.TestCase{
+			ProtoV6ProviderFactories: testhelpers.TestAccProtoV6ProviderFactories,
+			Steps: []resource.TestStep{
+				{
+					Config: testhelpers.ProviderConfig + fmt.Sprintf(`
+data "entitle_roles" "x" {
+  filter {
+    resource_id = "00000000-0000-0000-0000-000000000001"
+    %s
+  }
+}
+`, attr),
+					ExpectError: regexp.MustCompile(`page\s+and\s+per_page\s+are\s+no\s+longer\s+supported`),
+					PlanOnly:    true,
+				},
+			},
+		})
+	}
+}

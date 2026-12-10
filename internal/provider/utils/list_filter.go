@@ -32,9 +32,14 @@ var (
 	ContainsOperators = []string{"contains", "notContains"}
 )
 
-// PaginationDeprecation is the deprecation message of the page and per_page
-// filter attributes of list data sources that read every page themselves.
-const PaginationDeprecation = "Ignored. This data source reads every page and returns all matching items; remove this attribute."
+// PaginationRemovedSummary and PaginationRemovedDetail explain the error for
+// page / per_page on list data sources that now read every page themselves.
+const (
+	PaginationRemovedSummary = "page and per_page are no longer supported"
+	PaginationRemovedDetail  = "This data source now returns every matching item, so a page would be the full list. " +
+		"Remove page and per_page, and any loop over pages (e.g. for_each = range(...) with filter { page = ... }), " +
+		"which would otherwise return the full list once per page."
+)
 
 // IDsAttributes returns the ids and ids_operator filter attributes. noun names
 // the listed entities in descriptions (e.g. "resources").
@@ -81,21 +86,45 @@ func UUIDSetAttribute(description string) schema.SetAttribute {
 	}
 }
 
-// DeprecatedPaginationAttributes returns the page and per_page attributes of
-// list data sources that used to return one page; they are now ignored.
-func DeprecatedPaginationAttributes() map[string]schema.Attribute {
+// RemovedPaginationAttributes returns the page and per_page attributes of list
+// data sources that used to return one page and now return every item.
+//
+// They stay in the schema only to fail with an explanation: accepting and
+// ignoring them would silently turn a loop over pages into N copies of the
+// full list (and duplicate keys downstream), and dropping them would give a
+// bare "Unsupported argument".
+func RemovedPaginationAttributes() map[string]schema.Attribute {
+	description := "**Removed.** Setting it is an error: this data source returns every matching item. " +
+		"Remove it and any loop over pages."
 	return map[string]schema.Attribute{
 		"page": schema.Int64Attribute{
 			Optional:            true,
-			MarkdownDescription: "**Deprecated.** Ignored; all pages are read.",
-			DeprecationMessage:  PaginationDeprecation,
+			MarkdownDescription: description,
+			Validators:          []validator.Int64{removedAttribute{}},
 		},
 		"per_page": schema.Int64Attribute{
 			Optional:            true,
-			MarkdownDescription: "**Deprecated.** Ignored; all pages are read.",
-			DeprecationMessage:  PaginationDeprecation,
+			MarkdownDescription: description,
+			Validators:          []validator.Int64{removedAttribute{}},
 		},
 	}
+}
+
+// removedAttribute fails whenever the attribute is set, including to a value
+// only known at apply time.
+type removedAttribute struct{}
+
+func (removedAttribute) Description(context.Context) string {
+	return "must not be set: " + PaginationRemovedSummary
+}
+
+func (v removedAttribute) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (removedAttribute) ValidateInt64(_ context.Context, req validator.Int64Request, resp *validator.Int64Response) {
+	if req.ConfigValue.IsNull() {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(req.Path, PaginationRemovedSummary, PaginationRemovedDetail)
 }
 
 func singular(noun string) string {
