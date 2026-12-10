@@ -493,9 +493,9 @@ func fakeNumberedPages(items []string, shiftAfterFirst int, calls *[]ListQuery) 
 	return func(_ context.Context, q ListQuery) (*ListResponse[listItem], error) {
 		*calls = append(*calls, q)
 		if q.Page == 2 && shiftAfterFirst > 0 {
-			front := make([]string, shiftAfterFirst)
-			for i := range front {
-				front[i] = fmt.Sprintf("new-%d", i)
+			front := make([]string, 0, shiftAfterFirst+len(items))
+			for i := range shiftAfterFirst {
+				front = append(front, fmt.Sprintf("new-%d", i))
 			}
 			items = append(front, items...)
 			shiftAfterFirst = 0

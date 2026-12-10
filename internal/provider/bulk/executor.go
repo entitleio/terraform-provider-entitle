@@ -174,7 +174,7 @@ func (e *Executor) runChunk(ctx context.Context, op Operation, ids []string) (Re
 		job, err := e.submit(ctx, op, ids)
 		if err != nil {
 			apiErr, ok := AsAPIError(err)
-			if !ok || !op.SkipMissingIDs || len(apiErr.IDs) == 0 || !(apiErr.IsNotFound() || apiErr.IsForbidden()) {
+			if !ok || !op.SkipMissingIDs || len(apiErr.IDs) == 0 || (!apiErr.IsNotFound() && !apiErr.IsForbidden()) {
 				return res, err
 			}
 
