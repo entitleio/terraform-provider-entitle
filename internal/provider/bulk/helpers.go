@@ -66,14 +66,40 @@ const AttrSkipMissingIDs = "skip_missing_ids"
 // It only affects updates: removing what the resource added always skips
 // entities that no longer exist. Null means false.
 func SkipMissingIDsAttribute(entities string) schema.BoolAttribute {
-	description := fmt.Sprintf("When `true`, %[1]s that no longer exist in Entitle (for example, deleted by a sync between plan and apply) "+
-		"are skipped with a warning, and the change is applied to all other %[1]s. When `false` (default), the apply fails and names them. "+
-		"Removing what this resource added always skips %[1]s that no longer exist.", entities)
+	description := fmt.Sprintf("When `true`, %[1]s that no longer exist in Entitle (for example, deleted by a sync between plan and apply), "+
+		"and %[1]s the API key is not allowed to edit, are skipped with a warning, and the change is applied to all other %[1]s. "+
+		"When `false` (default), the apply fails and names them. "+
+		"Removing what this resource added always skips such %[1]s, with a warning for those that could not be edited.", entities)
 	return schema.BoolAttribute{
 		Optional:            true,
 		MarkdownDescription: description,
 		Description:         strings.ReplaceAll(description, "`", ""),
 	}
+}
+
+// AddNotEditableWarning warns about IDs skipped because the API key may not
+// edit them (403). Unlike missing IDs, these entities still exist and keep
+// their previous values, so every one is reported, including cleanup of
+// entities removed from config (a tag or maintainer that could not be removed
+// stays in Entitle).
+func AddNotEditableWarning(diags *diag.Diagnostics, entities string, notEditable []string) {
+	ids := Unique(notEditable)
+	if len(ids) == 0 {
+		return
+	}
+	diags.AddWarning(
+		fmt.Sprintf("Skipped %d %s that cannot be edited", len(ids), entities),
+		fmt.Sprintf("Entitle did not allow this API key to change these %s, so they were skipped and keep their previous "+
+			"values (including anything this resource tried to remove); every other change was applied. Check that the "+
+			"API key may edit their integrations, or remove them from the configuration: %s", entities, strings.Join(ids, ", ")),
+	)
+}
+
+// AddResultWarnings adds the warnings for a bulk Result: missing IDs among
+// wanted, and every ID that could not be edited.
+func AddResultWarnings(diags *diag.Diagnostics, entities string, wanted []string, res Result) {
+	AddSkippedWarning(diags, entities, wanted, res.Skipped)
+	AddNotEditableWarning(diags, entities, res.NotEditable)
 }
 
 // AddSkippedWarning warns about wanted IDs that were skipped because the API

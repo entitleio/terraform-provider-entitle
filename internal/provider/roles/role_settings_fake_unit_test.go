@@ -41,7 +41,8 @@ type fakeRolesAPI struct {
 	mu sync.Mutex
 
 	roles        map[string]*fakeRole
-	deleteOnBulk []string // roles deleted when the next bulk request arrives
+	notEditable  map[string]bool // roles the API key may not edit (403 with params.ids)
+	deleteOnBulk []string        // roles deleted when the next bulk request arrives
 	failNextJob  bool
 	failedJobs   map[string]bool
 	calls        []client.BulkUpdateRolesRequest
@@ -174,6 +175,20 @@ func (f *fakeRolesAPI) bulk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var forbidden []string
+	for _, id := range req.Ids {
+		if f.notEditable[id] {
+			forbidden = append(forbidden, id)
+		}
+	}
+	if len(forbidden) > 0 {
+		writeRolesJSON(w, http.StatusForbidden, map[string]any{
+			"errorId": "role.notEditable", "message": "some roles cannot be edited",
+			"params": map[string]any{"ids": forbidden},
+		})
+		return
+	}
+
 	for _, id := range req.Ids {
 		role := f.roles[id]
 		if req.Update.Requestable != nil {
@@ -206,6 +221,19 @@ func (f *fakeRolesAPI) failNext() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.failNextJob = true
+}
+
+// markNotEditable makes the bulk endpoint reject the roles with 403, like
+// roles whose integration the API key may not edit. They stay readable.
+func (f *fakeRolesAPI) markNotEditable(ids ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.notEditable == nil {
+		f.notEditable = map[string]bool{}
+	}
+	for _, id := range ids {
+		f.notEditable[id] = true
+	}
 }
 
 // deleteBeforeApply deletes the roles when the next bulk request arrives, i.e.

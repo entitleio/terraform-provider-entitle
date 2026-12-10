@@ -230,7 +230,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 		return
 	}
 
-	skipped, err := r.apply(ctx, a, planned, settingsSpec{}, desired.settings, desired.skipMissing)
+	res, err := r.apply(ctx, a, planned, settingsSpec{}, desired.settings, desired.skipMissing)
 	if err != nil {
 		// No state is saved, so the next apply creates the resource again. Roll
 		// back the additional maintainers added so far; otherwise that create
@@ -247,7 +247,7 @@ func (r *Resource) Create(ctx context.Context, req resource.CreateRequest, resp 
 
 	resp.State.Raw = req.Plan.Raw.Copy()
 	resp.Diagnostics.Append(planned.Next.Save(ctx, resp.Private)...)
-	bulk.AddSkippedWarning(&resp.Diagnostics, r.kind.Entities, desired.ids, skipped)
+	bulk.AddResultWarnings(&resp.Diagnostics, r.kind.Entities, desired.ids, res)
 }
 
 // Read verifies every managed entity: configured settings must match, and
@@ -312,7 +312,7 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 
 	resp.State.Raw = req.Plan.Raw.Copy()
 
-	skipped, err := r.apply(ctx, a, planned, prior.settings, desired.settings, desired.skipMissing)
+	res, err := r.apply(ctx, a, planned, prior.settings, desired.settings, desired.skipMissing)
 	if err != nil {
 		// Keep every entity and additional maintainer that might have been
 		// touched, plus all ownership learned; the next Read detects what was
@@ -332,7 +332,7 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 	}
 
 	resp.Diagnostics.Append(planned.Next.Save(ctx, resp.Private)...)
-	bulk.AddSkippedWarning(&resp.Diagnostics, r.kind.Entities, desired.ids, skipped)
+	bulk.AddResultWarnings(&resp.Diagnostics, r.kind.Entities, desired.ids, res)
 }
 
 // Delete only removes the resource from Terraform state. Settings and
@@ -343,9 +343,9 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 
 // apply sends removals of owned additional maintainers first, then one bulk
 // operation per distinct update. Removals always skip entities that no longer
-// exist; updates skip them only when skipMissing (skip_missing_ids) is set.
-// Skipped IDs are returned.
-func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePlan, prior, desired settingsSpec, skipMissing bool) ([]string, error) {
+// exist or cannot be edited; updates skip them only when skipMissing
+// (skip_missing_ids) is set. The result lists the skipped IDs.
+func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePlan, prior, desired settingsSpec, skipMissing bool) (bulk.Result, error) {
 	ids := a.IDs()
 	updates := map[string]client.BulkSettingsUpdate{}
 
@@ -382,7 +382,7 @@ func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePl
 		r.operations(fmt.Sprintf("update %s settings", r.kind.Entity), updates, skipMissing)...,
 	)
 	res, err := r.executor.RunAll(ctx, ops...)
-	return res.Skipped, err
+	return res, err
 }
 
 // rollbackAdditional removes the additional maintainers this resource owns

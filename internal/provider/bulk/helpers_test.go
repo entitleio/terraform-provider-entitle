@@ -32,3 +32,31 @@ func TestAddSkippedWarningNothingSkipped(t *testing.T) {
 		t.Fatalf("expected no diagnostics, got %v", diags)
 	}
 }
+
+func TestAddNotEditableWarning(t *testing.T) {
+	var diags diag.Diagnostics
+	// Every not-editable ID is reported, also ones outside the configuration.
+	AddNotEditableWarning(&diags, "roles", []string{"b", "c", "b"})
+
+	if diags.HasError() || diags.WarningsCount() != 1 {
+		t.Fatalf("diags = %v", diags)
+	}
+	w := diags.Warnings()[0]
+	if w.Summary() != "Skipped 2 roles that cannot be edited" || !strings.HasSuffix(w.Detail(), ": b, c") {
+		t.Errorf("summary = %q, detail = %q", w.Summary(), w.Detail())
+	}
+
+	var none diag.Diagnostics
+	AddNotEditableWarning(&none, "roles", nil)
+	if len(none) != 0 {
+		t.Fatalf("expected no diagnostics, got %v", none)
+	}
+}
+
+func TestAddResultWarnings(t *testing.T) {
+	var diags diag.Diagnostics
+	AddResultWarnings(&diags, "roles", []string{"a", "b"}, Result{Skipped: []string{"a"}, NotEditable: []string{"x"}})
+	if diags.WarningsCount() != 2 {
+		t.Fatalf("diags = %v, want a missing and a not-editable warning", diags)
+	}
+}

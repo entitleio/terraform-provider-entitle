@@ -312,6 +312,44 @@ func TestUnitRoleSettingsResource_RoleDeletedBeforeApplyFails(t *testing.T) {
 	})
 }
 
+// By default, a role the API key may not edit (403) fails the apply and names it.
+func TestUnitRoleSettingsResource_NotEditableRoleFails(t *testing.T) {
+	fake := setupFakeRoles(t, roleA, roleB)
+	fake.markNotEditable(roleB)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: roleSettingsProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      roleSettingsConfig([]string{roleA, roleB}, "  requestable = false\n"),
+				ExpectError: regexp.MustCompile(roleB),
+			},
+		},
+	})
+}
+
+// With skip_missing_ids, a role the API key may not edit is skipped (with a
+// "cannot be edited" warning) and keeps its value; the other roles are updated.
+// It drifts from the configuration, so the plan after apply is not empty.
+func TestUnitRoleSettingsResource_NotEditableRoleSkipped(t *testing.T) {
+	fake := setupFakeRoles(t, roleA, roleB)
+	fake.markNotEditable(roleB)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: roleSettingsProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: roleSettingsSkipConfig([]string{roleA, roleB}, "  requestable = false\n"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.check(roleA, false, ""),
+					fake.check(roleB, true, ""),
+				),
+				ExpectNonEmptyPlan: true,
+			},
+		},
+	})
+}
+
 // A failed job surfaces the API error; the next apply converges.
 func TestUnitRoleSettingsResource_FailedJob(t *testing.T) {
 	fake := setupFakeRoles(t, roleA)

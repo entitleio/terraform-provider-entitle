@@ -31,6 +31,8 @@ type fakeAPI struct {
 	// the tenant lock, so the next submission gets a 409) but answered with 504.
 	lostResponsesLeft int
 	missing           map[string]bool // lower-case IDs reported as not found (lower case, like the API)
+	forbidden         map[string]bool // lower-case IDs the API key may not edit (403 with params.ids)
+	forbidAll         bool            // every submission fails with 403 without params.ids
 	jobStatus         client.BulkOperationStatus
 	jobError          string
 	submitted         [][]string // IDs of accepted submissions
@@ -74,6 +76,30 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 					missing = append(missing, strings.ToLower(id))
 				}
 			}
+			if f.forbidAll {
+				w.WriteHeader(http.StatusForbidden)
+				_, _ = w.Write([]byte(`{"errorId":"auth.forbidden","message":"forbidden"}`))
+				return
+			}
+
+			if len(missing) == 0 {
+				var forbidden []string
+				for _, id := range body.Ids {
+					if f.forbidden[strings.ToLower(id)] {
+						forbidden = append(forbidden, strings.ToLower(id))
+					}
+				}
+				if len(forbidden) > 0 {
+					w.WriteHeader(http.StatusForbidden)
+					_ = json.NewEncoder(w).Encode(map[string]any{
+						"errorId": "resource.notEditable",
+						"message": "some resources cannot be edited",
+						"params":  map[string]any{"ids": forbidden},
+					})
+					return
+				}
+			}
+
 			if len(missing) > 0 {
 				w.WriteHeader(http.StatusNotFound)
 				_ = json.NewEncoder(w).Encode(map[string]any{
@@ -331,6 +357,68 @@ func TestExecutorLostResponseIsResubmitted(t *testing.T) {
 		if strings.Join(s, ",") != "a,b" {
 			t.Fatalf("submission %v, want a,b", s)
 		}
+	}
+}
+
+// An ID the API key may not edit (403 with params.ids) is skipped like a
+// missing one, reported separately, and the rest of the chunk is applied.
+func TestExecutorSkipNotEditable(t *testing.T) {
+	api := &fakeAPI{forbidden: map[string]bool{"b": true}}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	res, err := e.Run(context.Background(), tagsOp(e, []string{"a", "b", "c"}, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(res.NotEditable, []string{"b"}) || len(res.Skipped) != 0 {
+		t.Fatalf("not editable = %v, skipped = %v", res.NotEditable, res.Skipped)
+	}
+	if len(api.submitted) != 1 || strings.Join(api.submitted[0], ",") != "a,c" {
+		t.Fatalf("submitted = %v", api.submitted)
+	}
+}
+
+// Missing and not-editable IDs in the same chunk are both skipped, each in its own list.
+func TestExecutorSkipMissingAndNotEditable(t *testing.T) {
+	api := &fakeAPI{missing: map[string]bool{"a": true}, forbidden: map[string]bool{"c": true}}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	res, err := e.Run(context.Background(), tagsOp(e, []string{"a", "b", "c"}, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(res.Skipped, []string{"a"}) || !slices.Equal(res.NotEditable, []string{"c"}) {
+		t.Fatalf("skipped = %v, not editable = %v", res.Skipped, res.NotEditable)
+	}
+	if len(api.submitted) != 1 || strings.Join(api.submitted[0], ",") != "b" {
+		t.Fatalf("submitted = %v", api.submitted)
+	}
+}
+
+// Without SkipMissingIDs (an update without skip_missing_ids) a 403 with IDs fails.
+func TestExecutorNotEditableFailsWithoutSkip(t *testing.T) {
+	api := &fakeAPI{forbidden: map[string]bool{"b": true}}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	_, err := e.Run(context.Background(), tagsOp(e, []string{"a", "b"}, false))
+	apiErr, ok := AsAPIError(err)
+	if !ok || !apiErr.IsForbidden() || !slices.Equal(apiErr.IDs, []string{"b"}) {
+		t.Fatalf("expected a 403 naming b, got %v", err)
+	}
+	if len(api.submitted) != 0 {
+		t.Fatal("nothing should be applied")
+	}
+}
+
+// A 403 without IDs (e.g. an API key without bulk access) always fails.
+func TestExecutorForbiddenWithoutIDsFails(t *testing.T) {
+	api := &fakeAPI{forbidAll: true}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	_, err := e.Run(context.Background(), tagsOp(e, []string{"a"}, true))
+	apiErr, ok := AsAPIError(err)
+	if !ok || !apiErr.IsForbidden() || len(apiErr.IDs) != 0 {
+		t.Fatalf("expected a 403 without ids, got %v", err)
 	}
 }
 

@@ -48,11 +48,15 @@ type Operation struct {
 	IDs []string
 	// Submit sends the request for one chunk.
 	Submit SubmitFunc
-	// SkipMissingIDs drops IDs the API reports as not found (404, params.ids)
-	// and resubmits the rest, so one entity deleted between plan and apply
-	// (e.g. by a sync) does not block the change for every other entity.
-	// A 404 about anything else (e.g. a missing workflow) still fails.
-	// Removals always set it; updates follow the resource's skip_missing_ids.
+	// SkipMissingIDs drops IDs the API rejects and resubmits the rest, so one
+	// entity does not block the change for every other entity:
+	//   - 404 with params.ids: the entity no longer exists (e.g. deleted by a
+	//     sync between plan and apply); reported in Result.Skipped.
+	//   - 403 with params.ids: the API key cannot edit the entity (e.g. its
+	//     integration is out of the key's scope); reported in Result.NotEditable.
+	// A 404/403 without IDs, or about anything else (e.g. a missing workflow, an
+	// invalid API key), still fails. Removals always set it; updates follow the
+	// resource's skip_missing_ids.
 	SkipMissingIDs bool
 }
 
@@ -60,8 +64,11 @@ type Operation struct {
 type Result struct {
 	// Queued is the number of items accepted by the API across all chunks.
 	Queued int
-	// Skipped lists IDs dropped because SkipMissingIDs was set and the API reported them missing.
+	// Skipped lists IDs dropped because SkipMissingIDs was set and the API reported them missing (404).
 	Skipped []string
+	// NotEditable lists IDs dropped because SkipMissingIDs was set and the API
+	// reported that they cannot be edited with this API key (403).
+	NotEditable []string
 }
 
 // Executor runs bulk operations according to the provider-wide BulkConfig.
@@ -97,6 +104,7 @@ func (e *Executor) RunAll(ctx context.Context, ops ...Operation) (Result, error)
 		res, err := e.Run(ctx, op)
 		total.Queued += res.Queued
 		total.Skipped = append(total.Skipped, res.Skipped...)
+		total.NotEditable = append(total.NotEditable, res.NotEditable...)
 		if err != nil {
 			return total, err
 		}
@@ -141,6 +149,7 @@ func (e *Executor) Run(ctx context.Context, op Operation) (Result, error) {
 		mu.Lock()
 		result.Queued += res.Queued
 		result.Skipped = append(result.Skipped, res.Skipped...)
+		result.NotEditable = append(result.NotEditable, res.NotEditable...)
 		mu.Unlock()
 		return err
 	})
@@ -149,9 +158,10 @@ func (e *Executor) Run(ctx context.Context, op Operation) (Result, error) {
 	}
 
 	tflog.Info(ctx, "Finished bulk operation", map[string]any{
-		"operation": op.Name,
-		"queued":    result.Queued,
-		"skipped":   len(result.Skipped),
+		"operation":    op.Name,
+		"queued":       result.Queued,
+		"skipped":      len(result.Skipped),
+		"not_editable": len(result.NotEditable),
 	})
 
 	return result, nil
@@ -164,24 +174,32 @@ func (e *Executor) runChunk(ctx context.Context, op Operation, ids []string) (Re
 		job, err := e.submit(ctx, op, ids)
 		if err != nil {
 			apiErr, ok := AsAPIError(err)
-			if !ok || !op.SkipMissingIDs || !apiErr.IsNotFound() || len(apiErr.IDs) == 0 {
+			if !ok || !op.SkipMissingIDs || len(apiErr.IDs) == 0 || !(apiErr.IsNotFound() || apiErr.IsForbidden()) {
 				return res, err
 			}
 
 			// Compare case-insensitively: configured UUIDs may be upper case,
 			// the API reports them lower case.
-			missing := IntersectionFold(ids, apiErr.IDs)
-			if len(missing) == 0 {
-				// The 404 refers to something other than the target IDs (e.g. owner/workflow).
+			rejected := IntersectionFold(ids, apiErr.IDs)
+			if len(rejected) == 0 {
+				// The error refers to something other than the target IDs (e.g. owner/workflow).
 				return res, err
 			}
 
-			tflog.Warn(ctx, "Skipping IDs reported as not found", map[string]any{
-				"operation": op.Name,
-				"ids":       missing,
-			})
-			res.Skipped = append(res.Skipped, missing...)
-			ids = Difference(ids, missing)
+			if apiErr.IsForbidden() {
+				tflog.Warn(ctx, "Skipping IDs that cannot be edited with this API key", map[string]any{
+					"operation": op.Name,
+					"ids":       rejected,
+				})
+				res.NotEditable = append(res.NotEditable, rejected...)
+			} else {
+				tflog.Warn(ctx, "Skipping IDs reported as not found", map[string]any{
+					"operation": op.Name,
+					"ids":       rejected,
+				})
+				res.Skipped = append(res.Skipped, rejected...)
+			}
+			ids = Difference(ids, rejected)
 			continue
 		}
 

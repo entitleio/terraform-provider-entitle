@@ -39,6 +39,9 @@ func (e *APIError) IsConflict() bool { return e.StatusCode == http.StatusConflic
 // IsNotFound reports whether some referenced entity could not be found.
 func (e *APIError) IsNotFound() bool { return e.StatusCode == http.StatusNotFound }
 
+// IsForbidden reports whether the API key may not edit some referenced entity.
+func (e *APIError) IsForbidden() bool { return e.StatusCode == http.StatusForbidden }
+
 type errorBody struct {
 	ErrorID string `json:"errorId"`
 	Message string `json:"message"`

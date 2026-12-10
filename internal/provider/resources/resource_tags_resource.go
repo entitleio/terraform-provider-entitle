@@ -112,7 +112,7 @@ func (r *ResourceTagsResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	skipped, err := r.apply(ctx, planned, plan.SkipMissingIDs.ValueBool())
+	res, err := r.apply(ctx, planned, plan.SkipMissingIDs.ValueBool())
 	if err != nil {
 		// Persist state so Terraform marks the resource as tainted; the next
 		// apply removes the partially added (owned) tags and re-creates it.
@@ -124,7 +124,7 @@ func (r *ResourceTagsResource) Create(ctx context.Context, req resource.CreateRe
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	resp.Diagnostics.Append(planned.Next.Save(ctx, resp.Private)...)
-	bulk.AddSkippedWarning(&resp.Diagnostics, "resources", ids, skipped)
+	bulk.AddResultWarnings(&resp.Diagnostics, "resources", ids, res)
 }
 
 // Read verifies that every managed resource still exists and carries all tags.
@@ -198,7 +198,7 @@ func (r *ResourceTagsResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	skipped, err := r.apply(ctx, planned, plan.SkipMissingIDs.ValueBool())
+	res, err := r.apply(ctx, planned, plan.SkipMissingIDs.ValueBool())
 	if err != nil {
 		// Keep every resource and tag that might have been touched, plus all
 		// ownership learned, so Read detects what was partially applied and
@@ -218,7 +218,7 @@ func (r *ResourceTagsResource) Update(ctx context.Context, req resource.UpdateRe
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 	resp.Diagnostics.Append(planned.Next.Save(ctx, resp.Private)...)
-	bulk.AddSkippedWarning(&resp.Diagnostics, "resources", newIDs, skipped)
+	bulk.AddResultWarnings(&resp.Diagnostics, "resources", newIDs, res)
 }
 
 // Delete removes the tags this resource added. Pre-existing tags stay, and
@@ -238,21 +238,25 @@ func (r *ResourceTagsResource) Delete(ctx context.Context, req resource.DeleteRe
 	}
 
 	ops := r.operations("remove resource tags", ownership.RemoveAll(ids, tags), true)
-	if _, err := r.executor.RunAll(ctx, ops...); err != nil {
+	res, err := r.executor.RunAll(ctx, ops...)
+	if err != nil {
 		resp.Diagnostics.AddError("Failed to Remove Resource Tags", err.Error())
+		return
 	}
+	// Resources whose tags could not be removed keep them.
+	bulk.AddNotEditableWarning(&resp.Diagnostics, "resources", res.NotEditable)
 }
 
 // apply runs removals first, then the remaining changes. Removals always skip
-// resources that no longer exist; changes skip them only when skipMissing
-// (skip_missing_ids) is set. Skipped IDs are returned.
-func (r *ResourceTagsResource) apply(ctx context.Context, p bulk.AdditivePlan, skipMissing bool) ([]string, error) {
+// resources that no longer exist or cannot be edited; changes skip them only
+// when skipMissing (skip_missing_ids) is set. The result lists the skipped IDs.
+func (r *ResourceTagsResource) apply(ctx context.Context, p bulk.AdditivePlan, skipMissing bool) (bulk.Result, error) {
 	ops := append(
 		r.operations("remove resource tags", p.Removals, true),
 		r.operations("update resource tags", p.Changes, skipMissing)...,
 	)
 	res, err := r.executor.RunAll(ctx, ops...)
-	return res.Skipped, err
+	return res, err
 }
 
 func (r *ResourceTagsResource) parallelism() int {
