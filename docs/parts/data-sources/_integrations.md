@@ -7,8 +7,8 @@ An integration is a configured connection to a specific instance of an applicati
 - **All results**: The data source always returns every matching integration. The provider pages through the API with a cursor, so no integration is skipped or repeated while the list changes. Without a filter, every integration is returned
 - **ids**: `filter.ids` returns specific integrations by ID, up to 100; with `ids_operator = "isNot"` it returns every integration except them
 - **names**: Matches integration names case-insensitively by substring; `names_operator` and `names_relation` control how several values are matched. Values cannot contain a comma
-- **Filters**: `requestable`, `workflow_ids`, `owner_ids`, `maintainer_ids` and `application_ids` narrow the results; all filters are combined with AND
-- **Difference from entitle_integration**: `entitle_integrations` (plural) returns only `id`, `name` and `application` per integration; use `entitle_integration` (singular) for full details
+- **Filters**: `requestable`, `workflow_ids`, `owner_ids`, `maintainer_ids` and `application_ids` narrow the results; all filters are combined with AND. Each operator or relation (`*_operator`, `*_relation`) applies only together with its list; set on its own it has no effect
+- **Difference from entitle_integration**: `entitle_integrations` (plural) returns only `id`, `name` and `application` per integration (`application` holds only the application's name, not its ID); use `entitle_integration` (singular) for full details
 
 ## Example Usage
 

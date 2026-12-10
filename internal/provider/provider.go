@@ -117,17 +117,17 @@ func (p *EntitleProvider) Schema(
 				Description:         "Provider-wide limits applied to bulk operations.",
 				Attributes: map[string]schema.Attribute{
 					"chunk_size": schema.Int64Attribute{
-						MarkdownDescription: fmt.Sprintf("Maximum number of items sent in a single bulk API request. "+
+						MarkdownDescription: fmt.Sprintf("Maximum number of items sent in a single bulk API request. At least 1. "+
 							"Defaults to `%d`. Can also be set via the `%s` environment variable.", utils.DefaultBulkChunkSize, envBulkChunkSize),
-						Description: fmt.Sprintf("Maximum number of items sent in a single bulk API request. "+
+						Description: fmt.Sprintf("Maximum number of items sent in a single bulk API request. At least 1. "+
 							"Defaults to %d. Can also be set via the %s environment variable.", utils.DefaultBulkChunkSize, envBulkChunkSize),
 						Optional:   true,
 						Validators: []validator.Int64{int64validator.AtLeast(1)},
 					},
 					"parallelism": schema.Int64Attribute{
-						MarkdownDescription: fmt.Sprintf("Maximum number of bulk API requests executed concurrently. "+
+						MarkdownDescription: fmt.Sprintf("Maximum number of concurrent API requests per bulk operation, including its batched reads (100 IDs each). At least 1. "+
 							"Defaults to `%d`. Can also be set via the `%s` environment variable.", utils.DefaultBulkParallelism, envBulkParallelism),
-						Description: fmt.Sprintf("Maximum number of bulk API requests executed concurrently. "+
+						Description: fmt.Sprintf("Maximum number of concurrent API requests per bulk operation, including its batched reads (100 IDs each). At least 1. "+
 							"Defaults to %d. Can also be set via the %s environment variable.", utils.DefaultBulkParallelism, envBulkParallelism),
 						Optional:   true,
 						Validators: []validator.Int64{int64validator.AtLeast(1)},

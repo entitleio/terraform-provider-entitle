@@ -63,14 +63,16 @@ The following environment variables can be used as an alternative to provider co
 |---------------------|-------------|
 | `ENTITLE_API_KEY` | API key for authentication |
 | `ENTITLE_API_ENDPOINT` | API endpoint URL |
-| `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request (default `1000`) |
-| `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent bulk API requests (default `4`) |
-| `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/503/504 or network errors (default `10`) |
-| `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, e.g. `10m` (default `10m`) |
+| `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request, at least `1` (default `1000`) |
+| `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent requests per bulk operation, at least `1` (default `4`) |
+| `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/503/504 or network errors, `1` to `50` (default `10`) |
+| `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, at least `1s`, e.g. `10m` (default `10m`) |
+
+An invalid value in one of these variables (for example `ENTITLE_RETRY_BUDGET=10 minutes`) fails the provider configuration with an error naming the variable.
 
 ### Retries and Rate Limits
 
-When the Entitle API rate-limits a request (`429`), is temporarily unavailable (`502`, `503`, `504`), or a network error occurs, the provider retries the request. Rate-limited requests are always retried. The other errors are retried only for requests that are safe to repeat: reads, deletes and bulk updates (`entitle_*_settings`, `entitle_resource_tags`), but not creates or single-object updates, which the API may already have applied. When the API sends a `Retry-After` header, the provider waits at least as long as it asks, with no limit other than `budget`. Without it, waits grow exponentially (2s, 4s, … up to 64s). Every wait is jittered, so the parallel requests of a large plan do not all retry at the same moment and get rate-limited again together. The optional `retry` block tunes how persistent this is:
+When the Entitle API rate-limits a request (`429`), is temporarily unavailable (`502`, `503`, `504`), or a network error occurs, the provider retries the request. Rate-limited requests are always retried. The other errors are retried for every request except creates, which the API may already have applied: reads, updates of a single object, deletes, and bulk updates (`entitle_*_settings`, `entitle_resource_tags`). When the API sends a `Retry-After` header, the provider waits at least as long as it asks (plus up to 25%), with no limit other than `budget`. Without it, the wait doubles after each attempt, from up to 2s to up to 64s, and each wait is picked at random between half and the full value. The randomness keeps the parallel requests of a large plan from all retrying at the same moment and getting rate-limited again together. Each attempt also has its own 30-second timeout. The optional `retry` block tunes how persistent this is:
 
 ```terraform
 provider "entitle" {
@@ -83,9 +85,10 @@ provider "entitle" {
 
 - When the next wait would not fit in `budget` (for example a `Retry-After` of 15 minutes with the default `10m` budget), the provider stops and reports the last response (for example the `429`) instead of a timeout.
 - Raise `max_attempts` and `budget` for very large plans that are rate-limited; lower them to fail fast in interactive use.
+- `max_attempts` must be between `1` and `50`, and `budget` a duration of at least `1s`.
 - Values set in the block take precedence over the environment variables.
 
-~> **Changed defaults:** Provider versions v3.0.3 to v3.3.0 tried a request at most 5 times within 3 minutes. The defaults are now 10 attempts within 10 minutes, so a large, rate-limited plan finishes instead of failing. The flip side: during a sustained `429` or an outage, a single request can now block for up to 10 minutes before the provider reports the error, and a data source that reads several pages applies that limit to each page request. To get the previous behaviour back, set:
+~> **Changed defaults:** Provider versions v3.0.3 to v3.3.0 tried a request at most 5 times within 3 minutes. The defaults are now 10 attempts within 10 minutes, so a large, rate-limited plan finishes instead of failing. The flip side: during a sustained `429` or an outage, a single request can now block for up to 10 minutes before the provider reports the error, and a data source that reads several pages applies that limit to each page request. To get the previous limits back, set the block below. Retries still differ slightly from those versions: a `Retry-After` longer than 64s is now honoured instead of being cut to 64s, `503` is now retried, and waits are randomized.
 
 ```terraform
 provider "entitle" {
@@ -110,7 +113,8 @@ provider "entitle" {
 ```
 
 - `chunk_size` splits large ID lists into several bulk requests.
-- `parallelism` limits concurrent API requests, including the batched reads (100 IDs per request) bulk resources perform on refresh.
-- Entitle runs one bulk operation per tenant at a time. The provider waits and retries while another one is running, so bulk jobs themselves run one after another.
+- `parallelism` limits the concurrent requests of each bulk operation, including the batched reads (100 IDs per request) bulk resources perform on refresh. It applies per resource: several bulk resources applied at once each use their own `parallelism`. List data sources (`entitle_roles`, `entitle_resources`, `entitle_integrations`) read their pages one after another and do not use it.
+- Entitle runs one bulk operation per tenant at a time. While another one is running, the provider waits and retries with no attempt limit (every 2s, growing to 30s), until the operation's 60-minute timeout. So bulk jobs themselves run one after another.
+- Each distinct change (for example "remove these maintainers", or one combination of settings) is a separate bulk operation, split into chunks of `chunk_size`. Operations run one after another, removals first.
 - A bulk update that fails with a temporary error (`502`, `503`, `504` or a network error) is submitted again, within the `retry` settings. If the API had already accepted it, the same update runs a second time after the first job, which leaves the same result.
 - Values set in the block take precedence over the environment variables; both default to the values shown above.
