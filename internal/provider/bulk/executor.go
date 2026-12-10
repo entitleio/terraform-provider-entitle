@@ -30,6 +30,14 @@ const (
 )
 
 // SubmitFunc sends one bulk request for the given chunk of IDs.
+//
+// The executor marks ctx with client.WithIdempotent, so the request is retried
+// on 502/503/504 and network errors even though bulk endpoints use PATCH. A
+// SubmitFunc must therefore only send updates that set values (applying the
+// same request twice equals applying it once). If the first request was
+// processed despite the error, the retry gets a 409 while that job runs, the
+// executor waits it out, and an identical job runs after it: one bulk job runs
+// per tenant at a time, so it cannot land after a later operation.
 type SubmitFunc func(ctx context.Context, ids []string) (*client.BulkSubmitResponse, error)
 
 // Operation is a single logical bulk change applied to a set of IDs.
@@ -189,7 +197,7 @@ func (e *Executor) submit(ctx context.Context, op Operation, ids []string) (clie
 	backoff := e.ConflictBackoff
 
 	for {
-		resp, err := op.Submit(ctx, ids)
+		resp, err := op.Submit(client.WithIdempotent(ctx), ids)
 		if err != nil {
 			return client.BulkJobResult{}, err
 		}

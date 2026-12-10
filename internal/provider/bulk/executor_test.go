@@ -24,13 +24,18 @@ import (
 type fakeAPI struct {
 	mu sync.Mutex
 
-	conflictsLeft int             // number of 409 responses to return before accepting
-	missing       map[string]bool // lower-case IDs reported as not found (lower case, like the API)
-	jobStatus     client.BulkOperationStatus
-	jobError      string
-	submitted     [][]string // IDs of accepted submissions
-	bodies        []client.BulkUpdateResourcesRequest
-	polls         map[string]int // jobId -> number of polls
+	conflictsLeft int // number of 409 responses to return before accepting
+	// serverErrorsLeft submissions fail with 502 before anything is processed.
+	serverErrorsLeft int
+	// lostResponsesLeft submissions are processed (a job is created and holds
+	// the tenant lock, so the next submission gets a 409) but answered with 504.
+	lostResponsesLeft int
+	missing           map[string]bool // lower-case IDs reported as not found (lower case, like the API)
+	jobStatus         client.BulkOperationStatus
+	jobError          string
+	submitted         [][]string // IDs of accepted submissions
+	bodies            []client.BulkUpdateResourcesRequest
+	polls             map[string]int // jobId -> number of polls
 }
 
 func (f *fakeAPI) handler(t *testing.T) http.Handler {
@@ -47,6 +52,12 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 				t.Errorf("decode: %v", err)
 				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+
+			if f.serverErrorsLeft > 0 {
+				f.serverErrorsLeft--
+				w.WriteHeader(http.StatusBadGateway)
 				return
 			}
 
@@ -70,6 +81,15 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 					"message": "not found",
 					"params":  map[string]any{"ids": missing},
 				})
+				return
+			}
+
+			if f.lostResponsesLeft > 0 {
+				f.lostResponsesLeft--
+				f.submitted = append(f.submitted, body.Ids)
+				f.bodies = append(f.bodies, body)
+				f.conflictsLeft++ // the job created above is running
+				w.WriteHeader(http.StatusGatewayTimeout)
 				return
 			}
 
@@ -113,7 +133,12 @@ func newTestExecutor(t *testing.T, api *fakeAPI, cfg utils.BulkConfig) *Executor
 	srv := httptest.NewServer(api.handler(t))
 	t.Cleanup(srv.Close)
 
-	c, err := client.NewClientWithResponses(srv.URL, client.WithRequestEditorFn(client.SetBearerToken("token")))
+	// The provider's retry doer, with fast waits, so 5xx handling is exercised.
+	doer := client.NewRetryDoer(http.DefaultClient, client.RetryConfig{BaseBackoff: time.Millisecond})
+	c, err := client.NewClientWithResponses(srv.URL,
+		client.WithHTTPClient(doer),
+		client.WithRequestEditorFn(client.SetBearerToken("token")),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,6 +295,42 @@ func TestExecutorSkipMissingAcrossChunks(t *testing.T) {
 	}
 	if len(all) != len(ids)-1 || slices.Contains(all, deleted) {
 		t.Fatalf("submitted %d ids (deleted included: %v), want %d without it", len(all), slices.Contains(all, deleted), len(ids)-1)
+	}
+}
+
+// A bulk submit (PATCH) failing with 502 before being processed is retried and
+// accepted; the operation succeeds with one job.
+func TestExecutorRetriesServerError(t *testing.T) {
+	api := &fakeAPI{serverErrorsLeft: 1}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	res, err := e.Run(context.Background(), tagsOp(e, []string{"a", "b"}, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if api.serverErrorsLeft != 0 || len(api.submitted) != 1 || res.Queued != 2 {
+		t.Fatalf("server errors left = %d, submissions = %v, queued = %d", api.serverErrorsLeft, api.submitted, res.Queued)
+	}
+}
+
+// A bulk submit processed by the API whose response is lost (504): the retry
+// gets a 409 while that job runs, the executor waits it out, and an identical
+// job runs after it. The update is applied twice, which is harmless because
+// bulk updates set values, and the operation succeeds.
+func TestExecutorLostResponseIsResubmitted(t *testing.T) {
+	api := &fakeAPI{lostResponsesLeft: 1}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	if _, err := e.Run(context.Background(), tagsOp(e, []string{"a", "b"}, false)); err != nil {
+		t.Fatal(err)
+	}
+	if len(api.submitted) != 2 || api.conflictsLeft != 0 {
+		t.Fatalf("submissions = %v, conflicts left = %d; want the lost job plus one resubmission", api.submitted, api.conflictsLeft)
+	}
+	for _, s := range api.submitted {
+		if strings.Join(s, ",") != "a,b" {
+			t.Fatalf("submission %v, want a,b", s)
+		}
 	}
 }
 

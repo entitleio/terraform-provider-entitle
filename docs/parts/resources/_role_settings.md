@@ -26,6 +26,7 @@ Applies the same settings to many Entitle roles at once using the asynchronous b
 - **Failed create**: Nothing is saved to state, so the next apply creates the resource again. Settings that were already applied are simply applied again.
 - **Failed update**: State keeps every role the update may have touched, so the next refresh detects what was applied and the next apply finishes the change.
 - **Timeout**: Each bulk operation, including waiting for other bulk operations to finish, times out after 60 minutes.
+- **Temporary API errors**: A bulk update that fails with `502`, `503`, `504` or a network error is submitted again, within the provider's `retry` settings. If the API had already accepted it, the same update runs once more after the first job, with the same result.
 - **Roles deleted before apply**: If one of the roles no longer exists (for example, a sync deleted it between `terraform plan` and `terraform apply`), the apply fails and names it. Set `skip_missing_ids = true` to skip such roles with a warning and apply the change to all others; they drop out of state on the next refresh.
 
 ```terraform

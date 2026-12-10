@@ -35,7 +35,8 @@ type RetryProviderModel struct {
 
 func retryBlockSchema() schema.SingleNestedBlock {
 	attemptsDesc := fmt.Sprintf("Maximum number of attempts per API request, including the first one, when the API "+
-		"rate-limits (429) or a gateway or network error occurs. Between %d and %d. Defaults to `%d`. "+
+		"rate-limits (429) or is temporarily unavailable (502/503/504), or a network error occurs. Rate-limited requests are "+
+		"always retried; the other errors only for reads, deletes and bulk updates. Between %d and %d. Defaults to `%d`. "+
 		"Can also be set via the `%s` environment variable.",
 		1, maxRetryAttempts, client.DefaultRetryMaxAttempts, envRetryMaxAttempts)
 	budgetDesc := fmt.Sprintf("Maximum total time for one API request, including all attempts and the waits between them, "+
@@ -44,8 +45,9 @@ func retryBlockSchema() schema.SingleNestedBlock {
 		formatDuration(client.DefaultRetryBudget), envRetryBudget)
 
 	return schema.SingleNestedBlock{
-		MarkdownDescription: "Provider-wide retry settings for API requests. Waits grow exponentially (2s, 4s, … up to 64s) " +
-			"or follow the API's `Retry-After` header, and are jittered so parallel requests do not retry in lockstep.",
+		MarkdownDescription: "Provider-wide retry settings for API requests. Waits follow the API's `Retry-After` header in full " +
+			"when present, otherwise they grow exponentially (2s, 4s, … up to 64s). They are jittered so parallel requests do not " +
+			"retry in lockstep.",
 		Description: "Provider-wide retry settings for API requests.",
 		Attributes: map[string]schema.Attribute{
 			"max_attempts": schema.Int64Attribute{

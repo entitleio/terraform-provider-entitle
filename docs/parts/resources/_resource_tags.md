@@ -32,6 +32,7 @@ The provider only removes tags it added itself.
 - **Failed create**: The resource is marked as tainted. The next apply removes the tags it added and creates it again.
 - **Failed update**: State keeps every resource and tag the update may have touched, so the next refresh detects what was applied and the next apply finishes the change.
 - **Timeout**: Each bulk operation, including waiting for other bulk operations to finish, times out after 60 minutes.
+- **Temporary API errors**: A bulk update that fails with `502`, `503`, `504` or a network error is submitted again, within the provider's `retry` settings. If the API had already accepted it, the same update runs once more after the first job, with the same result.
 - **Resources deleted before apply**: If one of the resources no longer exists (for example, a sync deleted it between `terraform plan` and `terraform apply`), the apply fails and names it. Set `skip_missing_ids = true` to skip such resources with a warning and apply the change to all others; they drop out of state on the next refresh.
 
 ```terraform

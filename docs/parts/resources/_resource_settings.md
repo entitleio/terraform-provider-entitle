@@ -38,6 +38,7 @@ Switching from `additional_maintainers` to `maintainers` replaces the whole list
 - **Failed create**: Nothing is saved to state, so the next apply creates the resource again. Additional maintainers added before the failure are removed first. Settings that were already applied are simply applied again. If that clean-up fails, a warning is shown and those maintainers are treated as pre-existing on the next apply.
 - **Failed update**: State keeps every resource and additional maintainer the update may have touched, so the next refresh detects what was applied and the next apply finishes the change.
 - **Timeout**: Each bulk operation, including waiting for other bulk operations to finish, times out after 60 minutes.
+- **Temporary API errors**: A bulk update that fails with `502`, `503`, `504` or a network error is submitted again, within the provider's `retry` settings. If the API had already accepted it, the same update runs once more after the first job, with the same result.
 - **Resources deleted before apply**: If one of the resources no longer exists (for example, a sync deleted it between `terraform plan` and `terraform apply`), the apply fails and names it. Set `skip_missing_ids = true` to skip such resources with a warning and apply the change to all others; they drop out of state on the next refresh.
 
 ```terraform

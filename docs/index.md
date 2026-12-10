@@ -41,10 +41,10 @@ description: |-
   | `ENTITLE_API_ENDPOINT` | API endpoint URL |
   | `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request (default `1000`) |
   | `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent bulk API requests (default `4`) |
-  | `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/504 or network errors (default `10`) |
+  | `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/503/504 or network errors (default `10`) |
   | `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, e.g. `10m` (default `10m`) |
   Retries and Rate Limits
-  When the Entitle API rate-limits a request (429), or a gateway or network error occurs on a request that is safe to repeat, the provider retries it. Waits follow the API's Retry-After header when present, otherwise they grow exponentially (2s, 4s, … up to 64s). Every wait is jittered, so the parallel requests of a large plan do not all retry at the same moment and get rate-limited again together. The optional retry block tunes how persistent this is:
+  When the Entitle API rate-limits a request (429), is temporarily unavailable (502, 503, 504), or a network error occurs, the provider retries the request. Rate-limited requests are always retried. The other errors are retried only for requests that are safe to repeat: reads, deletes and bulk updates (entitle_*_settings, entitle_resource_tags), but not creates or single-object updates, which the API may already have applied. When the API sends a Retry-After header, the provider waits at least as long as it asks, with no limit other than budget. Without it, waits grow exponentially (2s, 4s, … up to 64s). Every wait is jittered, so the parallel requests of a large plan do not all retry at the same moment and get rate-limited again together. The optional retry block tunes how persistent this is:
   
   provider "entitle" {
     retry {
@@ -53,7 +53,7 @@ description: |-
     }
   }
   
-  When the next wait would not fit in budget, the provider stops and reports the last response (for example the 429) instead of a timeout.Raise max_attempts and budget for very large plans that are rate-limited; lower them to fail fast in interactive use.Values set in the block take precedence over the environment variables.
+  When the next wait would not fit in budget (for example a Retry-After of 15 minutes with the default 10m budget), the provider stops and reports the last response (for example the 429) instead of a timeout.Raise max_attempts and budget for very large plans that are rate-limited; lower them to fail fast in interactive use.Values set in the block take precedence over the environment variables.
   Bulk Operations
   Bulk resources such as entitle_resource_tags, entitle_resource_settings, entitle_integration_settings and entitle_role_settings change many entities with asynchronous bulk API jobs. The optional bulk block sets limits for all of them:
   
@@ -64,7 +64,7 @@ description: |-
     }
   }
   
-  chunk_size splits large ID lists into several bulk requests.parallelism limits concurrent API requests, including the batched reads (100 IDs per request) bulk resources perform on refresh.Entitle runs one bulk operation per tenant at a time. The provider waits and retries while another one is running, so bulk jobs themselves run one after another.Values set in the block take precedence over the environment variables; both default to the values shown above.
+  chunk_size splits large ID lists into several bulk requests.parallelism limits concurrent API requests, including the batched reads (100 IDs per request) bulk resources perform on refresh.Entitle runs one bulk operation per tenant at a time. The provider waits and retries while another one is running, so bulk jobs themselves run one after another.A bulk update that fails with a temporary error (502, 503, 504 or a network error) is submitted again, within the retry settings. If the API had already accepted it, the same update runs a second time after the first job, which leaves the same result.Values set in the block take precedence over the environment variables; both default to the values shown above.
 ---
 
 # entitle Provider
@@ -136,12 +136,12 @@ The following environment variables can be used as an alternative to provider co
 | `ENTITLE_API_ENDPOINT` | API endpoint URL |
 | `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request (default `1000`) |
 | `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent bulk API requests (default `4`) |
-| `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/504 or network errors (default `10`) |
+| `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/503/504 or network errors (default `10`) |
 | `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, e.g. `10m` (default `10m`) |
 
 ### Retries and Rate Limits
 
-When the Entitle API rate-limits a request (`429`), or a gateway or network error occurs on a request that is safe to repeat, the provider retries it. Waits follow the API's `Retry-After` header when present, otherwise they grow exponentially (2s, 4s, … up to 64s). Every wait is jittered, so the parallel requests of a large plan do not all retry at the same moment and get rate-limited again together. The optional `retry` block tunes how persistent this is:
+When the Entitle API rate-limits a request (`429`), is temporarily unavailable (`502`, `503`, `504`), or a network error occurs, the provider retries the request. Rate-limited requests are always retried. The other errors are retried only for requests that are safe to repeat: reads, deletes and bulk updates (`entitle_*_settings`, `entitle_resource_tags`), but not creates or single-object updates, which the API may already have applied. When the API sends a `Retry-After` header, the provider waits at least as long as it asks, with no limit other than `budget`. Without it, waits grow exponentially (2s, 4s, … up to 64s). Every wait is jittered, so the parallel requests of a large plan do not all retry at the same moment and get rate-limited again together. The optional `retry` block tunes how persistent this is:
 
 ```terraform
 provider "entitle" {
@@ -152,7 +152,7 @@ provider "entitle" {
 }
 ```
 
-- When the next wait would not fit in `budget`, the provider stops and reports the last response (for example the `429`) instead of a timeout.
+- When the next wait would not fit in `budget` (for example a `Retry-After` of 15 minutes with the default `10m` budget), the provider stops and reports the last response (for example the `429`) instead of a timeout.
 - Raise `max_attempts` and `budget` for very large plans that are rate-limited; lower them to fail fast in interactive use.
 - Values set in the block take precedence over the environment variables.
 
@@ -172,6 +172,7 @@ provider "entitle" {
 - `chunk_size` splits large ID lists into several bulk requests.
 - `parallelism` limits concurrent API requests, including the batched reads (100 IDs per request) bulk resources perform on refresh.
 - Entitle runs one bulk operation per tenant at a time. The provider waits and retries while another one is running, so bulk jobs themselves run one after another.
+- A bulk update that fails with a temporary error (`502`, `503`, `504` or a network error) is submitted again, within the `retry` settings. If the API had already accepted it, the same update runs a second time after the first job, which leaves the same result.
 - Values set in the block take precedence over the environment variables; both default to the values shown above.
 
 ## Example Usage
@@ -209,7 +210,7 @@ provider "entitle" {
   - https://api.entitle.io (default, Europe)
   - https://api.ca.entitle.io (Canada)
   - https://api.us.entitle.io (United States)
-- `retry` (Block, Optional) Provider-wide retry settings for API requests. Waits grow exponentially (2s, 4s, … up to 64s) or follow the API's `Retry-After` header, and are jittered so parallel requests do not retry in lockstep. (see [below for nested schema](#nestedblock--retry))
+- `retry` (Block, Optional) Provider-wide retry settings for API requests. Waits follow the API's `Retry-After` header in full when present, otherwise they grow exponentially (2s, 4s, … up to 64s). They are jittered so parallel requests do not retry in lockstep. (see [below for nested schema](#nestedblock--retry))
 
 <a id="nestedblock--bulk"></a>
 ### Nested Schema for `bulk`
@@ -226,4 +227,4 @@ Optional:
 Optional:
 
 - `budget` (String) Maximum total time for one API request, including all attempts and the waits between them, as a duration such as `"10m"` or `"90s"`. When the next wait would not fit, the last response (e.g. the 429) is returned. Defaults to `"10m"`. Can also be set via the `ENTITLE_RETRY_BUDGET` environment variable.
-- `max_attempts` (Number) Maximum number of attempts per API request, including the first one, when the API rate-limits (429) or a gateway or network error occurs. Between 1 and 50. Defaults to `10`. Can also be set via the `ENTITLE_RETRY_MAX_ATTEMPTS` environment variable.
+- `max_attempts` (Number) Maximum number of attempts per API request, including the first one, when the API rate-limits (429) or is temporarily unavailable (502/503/504), or a network error occurs. Rate-limited requests are always retried; the other errors only for reads, deletes and bulk updates. Between 1 and 50. Defaults to `10`. Can also be set via the `ENTITLE_RETRY_MAX_ATTEMPTS` environment variable.
