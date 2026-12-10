@@ -17,6 +17,9 @@ Roles are the most granular access unit in Entitle — they map to real permissi
 - **ids**: `filter.ids` returns specific roles by ID, up to 100; with `ids_operator = "isNot"` it returns every role except them
 - **Filters**: `requestable`, `workflow_ids`, `resource_types` and `resource_tags` narrow the results; all filters are combined with AND
 - **search**: Matches role names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches
+- **Order**: `roles` is sorted by ID, the order the provider pages in. With `filter.search`, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
+
+~> **Changed ordering:** Provider versions up to v3.3.0 returned one page of roles in the API's default order. `roles` is now sorted by ID (or by search rank, then ID). A configuration that indexes the list, such as `data.entitle_roles.example.roles[0]`, may pick a different role after upgrading. Select the role explicitly instead of by position: filter it by `filter.ids` or `filter.external_id` and use `one(data.entitle_roles.example.roles).id`, or pick it by name, e.g. `one([for x in data.entitle_roles.example.roles : x.id if x.name == "admin"])`. With `filter.search`, `[0]` is the best match, which is the exact name when one exists.
 
 ## Example Usage
 

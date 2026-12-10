@@ -166,8 +166,13 @@ type ListFunc[T any] func(ctx context.Context, q ListQuery) (*ListResponse[T], e
 const maxListPages = 100_000
 
 // ListAll reads every page of a list endpoint with the afterId cursor, which
-// does not skip or repeat items while the list changes, and returns all items.
-// Page, PerPage and AfterID of q are ignored. The API does not accept afterId
+// does not skip or repeat items while the list changes, and returns all items
+// sorted by ID (the cursor order). Page, PerPage and AfterID of q are ignored.
+//
+// It stops on an empty page, not on a short one: if the server applies a
+// smaller page size than requested, a short page is not the last, and
+// stopping there would silently return an incomplete list. This costs one
+// extra request per list. The API does not accept afterId
 // together with search, so a query with Search is rejected; filter by name locally.
 //
 // When a call returns a non-200 status, ListAll stops and returns that
@@ -191,10 +196,10 @@ func ListAll[T any](ctx context.Context, q ListQuery, call ListFunc[T], idOf fun
 			return nil, resp, nil
 		}
 
-		all = append(all, resp.Result...)
-		if len(resp.Result) < q.PerPage {
+		if len(resp.Result) == 0 {
 			return all, resp, nil
 		}
+		all = append(all, resp.Result...)
 
 		next := idOf(resp.Result[len(resp.Result)-1])
 		if next == "" || strings.EqualFold(next, q.AfterID) {

@@ -10,6 +10,9 @@ Resources are the middle tier of the Entitle access model (Integration → Resou
 - **Filters**: `requestable`, `workflow_ids`, `owner_ids`, `maintainer_ids`, `types` and `tags` narrow the results; all filters are combined with AND
 - **search**: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches
 - **Difference from entitle_resource**: Use `entitle_resources` (plural) to search and list; use `entitle_resource` (singular) to retrieve full details for a specific resource
+- **Order**: `resources` is sorted by ID, the order the provider pages in. With `filter.search`, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
+
+~> **Changed ordering:** Provider versions up to v3.3.0 returned one page of resources in the API's default order. `resources` is now sorted by ID (or by search rank, then ID). A configuration that indexes the list, such as `data.entitle_resources.example.resources[0]`, may pick a different resource after upgrading. Select the resource explicitly instead of by position: filter it by `filter.ids` or `filter.external_id` and use `one(data.entitle_resources.example.resources).id`, or pick it by name, e.g. `one([for x in data.entitle_resources.example.resources : x.id if x.name == "admin"])`. With `filter.search`, `[0]` is the best match, which is the exact name when one exists.
 
 ## When to Use This Data Source
 

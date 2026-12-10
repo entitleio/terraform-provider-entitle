@@ -131,14 +131,25 @@ type listItem struct{ ID string }
 
 // fakePages serves items (sorted by ID) like the API with the afterId cursor.
 func fakePages(items []string, calls *[]ListQuery) ListFunc[listItem] {
+	return fakePagesCapped(items, 0, calls)
+}
+
+// fakePagesCapped is fakePages for a server that returns at most pageCap
+// items per page, whatever perPage asks for (0 means no cap).
+func fakePagesCapped(items []string, pageCap int, calls *[]ListQuery) ListFunc[listItem] {
 	return func(_ context.Context, q ListQuery) (*ListResponse[listItem], error) {
 		*calls = append(*calls, q)
+
+		size := q.PerPage
+		if pageCap > 0 {
+			size = min(size, pageCap)
+		}
 
 		start := 0
 		for q.AfterID != "" && start < len(items) && items[start] <= q.AfterID {
 			start++
 		}
-		end := min(start+q.PerPage, len(items))
+		end := min(start+size, len(items))
 
 		res := make([]listItem, 0, end-start)
 		for _, id := range items[start:end] {
@@ -167,10 +178,12 @@ func TestListAll(t *testing.T) {
 		total     int
 		wantCalls int
 	}{
+		// Paging stops on the first empty page, so every list costs one
+		// request more than its number of non-empty pages.
 		{"empty", 0, 1},
-		{"one partial page", 42, 1},
+		{"one partial page", 42, 2},
 		{"exact page", 100, 2},
-		{"several pages", 250, 3},
+		{"several pages", 250, 4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var calls []ListQuery
@@ -195,6 +208,28 @@ func TestListAll(t *testing.T) {
 				t.Fatalf("first call sent afterId %q", calls[0].AfterID)
 			}
 		})
+	}
+}
+
+// A server that returns fewer items per page than requested (e.g. it caps
+// perPage lower) must not make ListAll stop after the first page.
+func TestListAllServerCapsPageSize(t *testing.T) {
+	var calls []ListQuery
+	all, _, err := ListAll(context.Background(), ListQuery{},
+		fakePagesCapped(ids(250), 50, &calls), func(it listItem) string { return it.ID })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 250 {
+		t.Fatalf("got %d items, want all 250", len(all))
+	}
+	if len(calls) != 6 { // 5 pages of 50, then an empty page
+		t.Fatalf("got %d calls, want 6", len(calls))
+	}
+	for i := 1; i < len(all); i++ {
+		if all[i-1].ID >= all[i].ID {
+			t.Fatalf("items not in ID order at %d: %s, %s", i, all[i-1].ID, all[i].ID)
+		}
 	}
 }
 
