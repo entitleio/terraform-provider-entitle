@@ -23,7 +23,7 @@ Switching from `additional_maintainers` to `maintainers` replaces the whole list
 ## Removing Integrations and Destroy
 
 - **Removing an ID**: Removing an ID from `integration_ids` leaves that integration's settings as they are. Only additional maintainers this resource added are removed from it.
-- **Destroy**: Destroying this resource (or removing the block) only removes it from Terraform state. All settings and maintainers — including additional maintainers — stay as they are in Entitle, the same as `entitle_role_synced`.
+- **Destroy**: Destroying this resource (or removing the block) removes the `additional_maintainers` it added, from every integration it manages, the same way `entitle_resource_tags` removes its tags. Maintainers that were already there, or were added outside Terraform, stay. All settings (`requestable`, `workflow_id`, `owner`, and `maintainers` in replace mode) stay as they are in Entitle, the same as `entitle_role_synced`. Integrations that no longer exist are skipped; those the API key may not edit are skipped with a warning and keep the maintainers. To stop managing the resource without removing anything, use a `removed` block with `lifecycle { destroy = false }` (Terraform 1.7+) or `terraform state rm`.
 
 ## Drift Detection
 

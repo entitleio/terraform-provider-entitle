@@ -424,9 +424,10 @@ func TestUnitResourceSettingsResource_AdditionalMaintainers(t *testing.T) {
 				Check:  fake.checkResource(tagsR2, expectMaintainers("user:"+settingsBob)),
 			},
 		},
-		// Destroy leaves everything in place, including additional maintainers.
+		// Destroy removes the additional maintainers Terraform added (alice) and
+		// keeps the pre-existing one (dave).
 		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
-			fake.checkResource(tagsR1, expectMaintainers("user:"+settingsDave, "user:"+settingsAlice)),
+			fake.checkResource(tagsR1, expectMaintainers("user:"+settingsDave)),
 		),
 	})
 }
@@ -450,7 +451,8 @@ func TestUnitResourceSettingsResource_SwitchToReplace(t *testing.T) {
 	})
 }
 
-// Removing an ID or destroying leaves the settings in place and sends nothing.
+// Removing an ID or destroying leaves the settings in place; without
+// additional maintainers nothing is sent.
 func TestUnitResourceSettingsResource_RemoveAndDestroyLeaveSettings(t *testing.T) {
 	fake := setupFakeEntitle(t, newResources(tagsR1, tagsR2))
 	body := fmt.Sprintf(`

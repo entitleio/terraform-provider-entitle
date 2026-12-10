@@ -8,9 +8,9 @@
 //   - maintainers replaces the whole list; additional_maintainers adds and only
 //     removes the maintainers this resource added (ownership in private state).
 //   - Refresh reads the entities in batches and re-applies drifted ones.
-//   - Removing an ID or destroying leaves settings in place (state-only removal);
-//     only additional maintainers added by this resource are removed from an ID
-//     taken out of the list.
+//   - Removing an ID or destroying leaves settings in place; only the
+//     additional maintainers this resource added are removed, from an ID taken
+//     out of the list or, on destroy, from every managed ID.
 //
 // Each concrete resource only supplies a Kind: its names, how to read its
 // entities and how to submit an update.
@@ -335,10 +335,30 @@ func (r *Resource) Update(ctx context.Context, req resource.UpdateRequest, resp 
 	bulk.AddResultWarnings(&resp.Diagnostics, r.kind.Entities, desired.ids, res)
 }
 
-// Delete only removes the resource from Terraform state. Settings and
-// maintainers stay as they are in Entitle, like entitle_role_synced.
+// Delete removes the additional maintainers this resource added (pre-existing
+// ones stay), like entitle_resource_tags removes its own tags. Without this, a
+// re-created resource would see them as pre-existing and never remove them.
+// Settings and replace-mode maintainers stay as they are in Entitle, like
+// entitle_role_synced. Entities that no longer exist or cannot be edited are
+// skipped; the latter with a warning, as they keep the maintainers.
 func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	tflog.Info(ctx, fmt.Sprintf("Removing entitle%s from state; %s settings in Entitle are left unchanged", r.kind.TypeSuffix, r.kind.Entity))
+	current := r.decode(ctx, req.State, &resp.Diagnostics)
+	ownership, diags := bulk.LoadOwnership(ctx, req.Private)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	tflog.Info(ctx, fmt.Sprintf("Removing entitle%s; %s settings in Entitle are left unchanged, additional maintainers added by it are removed",
+		r.kind.TypeSuffix, r.kind.Entity))
+
+	res, err := r.removeOwnedAdditional(ctx, "remove additional maintainers", current, ownership)
+	if err != nil {
+		// The resource stays in state, so the next destroy retries.
+		resp.Diagnostics.AddError("Failed to Remove Additional Maintainers", err.Error())
+		return
+	}
+	bulk.AddNotEditableWarning(&resp.Diagnostics, r.kind.Entities, res.NotEditable)
 }
 
 // apply sends removals of owned additional maintainers first, then one bulk
@@ -388,8 +408,17 @@ func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePl
 // rollbackAdditional removes the additional maintainers this resource owns
 // (everything not recorded as pre-existing), skipping entities that are gone.
 func (r *Resource) rollbackAdditional(ctx context.Context, d decodedSettings, owned bulk.Ownership) error {
+	_, err := r.removeOwnedAdditional(ctx, "roll back additional maintainers", d, owned)
+	return err
+}
+
+// removeOwnedAdditional removes, from every managed entity (state IDs and
+// drifted ones), the additional maintainers this resource owns: everything
+// configured that was not recorded as pre-existing. Entities that no longer
+// exist or cannot be edited are skipped (see bulk.Operation.SkipMissingIDs).
+func (r *Resource) removeOwnedAdditional(ctx context.Context, name string, d decodedSettings, owned bulk.Ownership) (bulk.Result, error) {
 	if len(d.settings.additional) == 0 {
-		return nil
+		return bulk.Result{}, nil
 	}
 	removals := map[string]client.BulkSettingsUpdate{}
 	for _, g := range owned.RemoveAll(d.ids, d.additionalKeys()) {
@@ -397,8 +426,7 @@ func (r *Resource) rollbackAdditional(ctx context.Context, d decodedSettings, ow
 			removals[id] = client.BulkSettingsUpdate{Maintainers: maintainersChange(g.Change)}
 		}
 	}
-	_, err := r.executor.RunAll(ctx, r.operations("roll back additional maintainers", removals, true)...)
-	return err
+	return r.executor.RunAll(ctx, r.operations(name, removals, true)...)
 }
 
 // operations groups entities with identical updates into bulk operations.

@@ -401,7 +401,44 @@ func TestUnitIntegrationSettingsResource_AdditionalMaintainers(t *testing.T) {
 	})
 }
 
-// Removing an ID or destroying leaves the settings in place and sends nothing.
+// Destroy removes the additional maintainers Terraform added and keeps every
+// other maintainer: pre-existing ones and ones added outside Terraform.
+func TestUnitIntegrationSettingsResource_DestroyRemovesOwnedAdditional(t *testing.T) {
+	fake := setupFake(t, intg1, intg2)
+	fake.update(intg1, func(in *fakeIntegration) { in.Maintainers = []maintainer{{Type: "user", identity: resolve(dave)}} }) // pre-existing
+	config := settingsConfig([]string{intg1, intg2}, fmt.Sprintf(
+		"  requestable = false\n  additional_maintainers = [\n    { type = \"user\", id = %q },\n    { type = \"user\", id = %q },\n  ]\n", dave, alice))
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: unitTestProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.check(intg1, maintainers("user:"+dave, "user:"+alice)),
+					fake.check(intg2, maintainers("user:"+dave, "user:"+alice)),
+				),
+			},
+			{
+				// bob is added outside Terraform before destroy.
+				PreConfig: func() {
+					fake.update(intg2, func(in *fakeIntegration) {
+						in.Maintainers = append(in.Maintainers, maintainer{Type: "user", identity: resolve(bob)})
+					})
+				},
+				Config: config,
+			},
+		},
+		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
+			fake.check(intg1, maintainers("user:"+dave)), // pre-existing, kept
+			fake.check(intg2, maintainers("user:"+bob)),  // added outside Terraform, kept
+			fake.check(intg1, requestable(false)),        // settings stay
+		),
+	})
+}
+
+// Removing an ID or destroying leaves the settings in place; without
+// additional maintainers nothing is sent.
 func TestUnitIntegrationSettingsResource_RemoveAndDestroyLeaveSettings(t *testing.T) {
 	fake := setupFake(t, intg1, intg2)
 	body := fmt.Sprintf("  requestable = false\n  workflow_id = %q\n", wf1)
