@@ -56,3 +56,27 @@ func TestSearchByName(t *testing.T) {
 		t.Fatalf("empty term: got %d items, want %d", len(out), len(in))
 	}
 }
+
+// API search results get the local search order, and nothing is dropped.
+func TestSortBySearchRank(t *testing.T) {
+	type item struct{ ID, Name string }
+	items := []item{
+		{"4", "db-admin-ro"},
+		{"3", "Admin"},
+		{"9", "something the API matched otherwise"},
+		{"2", "admin"},
+		{"1", "AdministratorAccess"},
+		{"5", "Admin"},
+	}
+	SortBySearchRank(items, "Admin", func(it item) string { return it.Name }, func(it item) string { return it.ID })
+
+	var got []string
+	for _, it := range items {
+		got = append(got, it.ID)
+	}
+	// exact (3, 5), case-insensitive (2), partial (1, 4), no match (9)
+	want := []string{"3", "5", "2", "1", "4", "9"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}

@@ -210,6 +210,54 @@ func ListAll[T any](ctx context.Context, q ListQuery, call ListFunc[T], idOf fun
 	return nil, nil, fmt.Errorf("list did not finish after %d pages", maxListPages)
 }
 
+// ListAllPaged reads every page of a list endpoint with page numbers and
+// returns all items in the API's order, without repeats. Use it only where
+// ListAll cannot be used: the API does not accept the afterId cursor together
+// with search. PerPage, Page and AfterID of q are ignored.
+//
+// Page numbers can skip or repeat items when the list changes between pages.
+// Repeats are dropped by ID; skips are accepted, as search results are small
+// and short-lived. Like ListAll, it stops on an empty page, not a short one,
+// and returns a non-200 response with a nil error for the caller to report.
+func ListAllPaged[T any](ctx context.Context, q ListQuery, call ListFunc[T], idOf func(T) string) ([]T, *ListResponse[T], error) {
+	q.PerPage = MaxListPerPage
+	q.AfterID = ""
+
+	var (
+		all  []T
+		seen = map[string]struct{}{}
+	)
+	for page := 1; page <= maxListPages; page++ {
+		q.Page = page
+		resp, err := call(ctx, q)
+		if err != nil {
+			return nil, nil, err
+		}
+		if resp.StatusCode() != http.StatusOK {
+			return nil, resp, nil
+		}
+		if len(resp.Result) == 0 {
+			return all, resp, nil
+		}
+
+		added := 0
+		for _, it := range resp.Result {
+			id := strings.ToLower(idOf(it))
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			all = append(all, it)
+			added++
+		}
+		if added == 0 {
+			// Only repeats: the server is not advancing (e.g. it ignores page).
+			return all, resp, nil
+		}
+	}
+	return nil, nil, fmt.Errorf("list did not finish after %d pages", maxListPages)
+}
+
 // ListResponse is the raw + parsed response of a list call. Result is set only on 200.
 type ListResponse[T any] struct {
 	Body         []byte

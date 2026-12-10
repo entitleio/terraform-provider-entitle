@@ -485,3 +485,108 @@ func TestIntegrationsBulkListWithResponse(t *testing.T) {
 		t.Errorf("user maintainer = %+v, %v", user, err)
 	}
 }
+
+// fakeNumberedPages serves items by page number, 100 per page, like the API
+// with search. shiftAfterFirst inserts that many new items at the front after
+// page 1 is served, so later pages repeat items (the risk of offset paging).
+func fakeNumberedPages(items []string, shiftAfterFirst int, calls *[]ListQuery) ListFunc[listItem] {
+	return func(_ context.Context, q ListQuery) (*ListResponse[listItem], error) {
+		*calls = append(*calls, q)
+		if q.Page == 2 && shiftAfterFirst > 0 {
+			front := make([]string, shiftAfterFirst)
+			for i := range front {
+				front[i] = fmt.Sprintf("new-%d", i)
+			}
+			items = append(front, items...)
+			shiftAfterFirst = 0
+		}
+
+		start := min((q.Page-1)*q.PerPage, len(items))
+		end := min(start+q.PerPage, len(items))
+		res := make([]listItem, 0, end-start)
+		for _, id := range items[start:end] {
+			res = append(res, listItem{ID: id})
+		}
+		return &ListResponse[listItem]{HTTPResponse: &http.Response{StatusCode: http.StatusOK}, Result: res}, nil
+	}
+}
+
+func TestListAllPaged(t *testing.T) {
+	idOf := func(it listItem) string { return it.ID }
+
+	for _, tc := range []struct {
+		name      string
+		total     int
+		wantCalls int
+	}{
+		{"empty", 0, 1},
+		{"one partial page", 42, 2},
+		{"several pages", 250, 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls []ListQuery
+			all, resp, err := ListAllPaged(context.Background(),
+				ListQuery{Search: "prod", PerPage: 3, AfterID: "ignored"},
+				fakeNumberedPages(ids(tc.total), 0, &calls), idOf)
+			if err != nil || resp == nil || resp.StatusCode() != http.StatusOK {
+				t.Fatalf("err %v, resp %+v", err, resp)
+			}
+			if len(all) != tc.total || len(calls) != tc.wantCalls {
+				t.Fatalf("got %d items in %d calls, want %d in %d", len(all), len(calls), tc.total, tc.wantCalls)
+			}
+			for i, c := range calls {
+				if c.Page != i+1 || c.PerPage != MaxListPerPage || c.AfterID != "" || c.Search != "prod" {
+					t.Fatalf("call %d: %+v", i, c)
+				}
+			}
+		})
+	}
+}
+
+// Items repeated on a later page (the list grew between pages) are returned once.
+func TestListAllPagedDropsRepeats(t *testing.T) {
+	var calls []ListQuery
+	all, _, err := ListAllPaged(context.Background(), ListQuery{Search: "x"},
+		fakeNumberedPages(ids(150), 10, &calls), func(it listItem) string { return it.ID })
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, it := range all {
+		if seen[it.ID] {
+			t.Fatalf("%s returned twice", it.ID)
+		}
+		seen[it.ID] = true
+	}
+	// All 150 original items are present; the 10 inserted at the front were
+	// before the page already read, so offset paging does not see them.
+	for _, id := range ids(150) {
+		if !seen[id] {
+			t.Fatalf("%s missing", id)
+		}
+	}
+}
+
+// A server that ignores page (same page every time) stops instead of looping.
+func TestListAllPagedStopsWhenNotAdvancing(t *testing.T) {
+	calls := 0
+	call := func(_ context.Context, q ListQuery) (*ListResponse[listItem], error) {
+		calls++
+		return &ListResponse[listItem]{HTTPResponse: &http.Response{StatusCode: http.StatusOK},
+			Result: []listItem{{ID: "a"}, {ID: "b"}}}, nil
+	}
+	all, _, err := ListAllPaged(context.Background(), ListQuery{Search: "x"}, call, func(it listItem) string { return it.ID })
+	if err != nil || len(all) != 2 || calls != 2 {
+		t.Fatalf("err %v, items %d, calls %d", err, len(all), calls)
+	}
+}
+
+func TestListAllPagedErrorStatus(t *testing.T) {
+	call := func(_ context.Context, q ListQuery) (*ListResponse[listItem], error) {
+		return &ListResponse[listItem]{HTTPResponse: &http.Response{StatusCode: http.StatusBadRequest}, Body: []byte(`{}`)}, nil
+	}
+	all, resp, err := ListAllPaged(context.Background(), ListQuery{Search: "x"}, call, func(it listItem) string { return it.ID })
+	if err != nil || all != nil || resp.StatusCode() != http.StatusBadRequest {
+		t.Fatalf("all %d, resp %+v, err %v", len(all), resp, err)
+	}
+}

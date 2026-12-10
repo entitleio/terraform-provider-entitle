@@ -60,3 +60,16 @@ func SearchByName[T any](items []T, term string, nameOf func(T) string) []T {
 	}
 	return out
 }
+
+// SortBySearchRank orders items like SearchByName (best match first, then by
+// ID) without dropping any: items whose name does not match term go last. Use
+// it for results already filtered by the API's search, so they come back in
+// the same order as a local search.
+func SortBySearchRank[T any](items []T, term string, nameOf, idOf func(T) string) {
+	slices.SortStableFunc(items, func(a, b T) int {
+		if c := cmp.Compare(SearchRank(nameOf(a), term), SearchRank(nameOf(b), term)); c != 0 {
+			return c
+		}
+		return cmp.Compare(strings.ToLower(idOf(a)), strings.ToLower(idOf(b)))
+	})
+}

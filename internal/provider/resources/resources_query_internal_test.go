@@ -88,3 +88,44 @@ func TestResourcesFilterQueryUnsetOperators(t *testing.T) {
 		t.Fatalf("expected an empty query, got %s", enc)
 	}
 }
+
+// search goes to the API only when it is the only filter (no scope, no other
+// filter); any combination keeps the local search over the filtered list.
+func TestResourcesSearchOnly(t *testing.T) {
+	model := func(f *ResourcesFilterModel) *ResourcesDataSourceModel {
+		return &ResourcesDataSourceModel{IntegrationID: types.StringNull(), Filter: f}
+	}
+	withSearch := func(mod func(f *ResourcesFilterModel)) *ResourcesFilterModel {
+		f := nullResourcesFilter()
+		f.Search = types.StringValue("prod")
+		if mod != nil {
+			mod(f)
+		}
+		return f
+	}
+
+	for name, tc := range map[string]struct {
+		m    *ResourcesDataSourceModel
+		want bool
+	}{
+		"search only":             {model(withSearch(nil)), true},
+		"search with operator":    {model(withSearch(func(f *ResourcesFilterModel) { f.TagsOperator = types.StringValue("isNot") })), true},
+		"no filter":               {model(nil), false},
+		"empty search":            {model(withSearch(func(f *ResourcesFilterModel) { f.Search = types.StringValue("") })), false},
+		"no search":               {model(nullResourcesFilter()), false},
+		"with integration_id":     {model(withSearch(func(f *ResourcesFilterModel) { f.IntegrationID = types.StringValue("i") })), false},
+		"with external_id":        {model(withSearch(func(f *ResourcesFilterModel) { f.ExternalID = types.StringValue("x") })), false},
+		"with ids":                {model(withSearch(func(f *ResourcesFilterModel) { f.IDs = stringSet("a") })), false},
+		"with requestable":        {model(withSearch(func(f *ResourcesFilterModel) { f.Requestable = types.BoolValue(true) })), false},
+		"with workflow_ids":       {model(withSearch(func(f *ResourcesFilterModel) { f.WorkflowIDs = stringSet("w") })), false},
+		"with owner_ids":          {model(withSearch(func(f *ResourcesFilterModel) { f.OwnerIDs = stringSet("o") })), false},
+		"with maintainer_ids":     {model(withSearch(func(f *ResourcesFilterModel) { f.MaintainerIDs = stringSet("m") })), false},
+		"with types":              {model(withSearch(func(f *ResourcesFilterModel) { f.Types = stringSet("Policy") })), false},
+		"with tags":               {model(withSearch(func(f *ResourcesFilterModel) { f.Tags = stringSet("pci") })), false},
+		"deprecated top-level id": {&ResourcesDataSourceModel{IntegrationID: types.StringValue("i"), Filter: withSearch(nil)}, false},
+	} {
+		if got := tc.m.searchOnly(); got != tc.want {
+			t.Errorf("%s: searchOnly = %v, want %v", name, got, tc.want)
+		}
+	}
+}

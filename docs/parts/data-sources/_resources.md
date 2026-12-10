@@ -8,7 +8,7 @@ Resources are the middle tier of the Entitle access model (Integration → Resou
 - **All results**: The data source always returns every matching resource. The provider pages through the API with a cursor, so no resource is skipped or repeated while the list changes. `filter.page` and `filter.per_page` are no longer supported: setting either is an error (see below)
 - **ids**: `filter.ids` returns specific resources by ID (up to 100); with `ids_operator = "isNot"` it returns every resource except them
 - **Filters**: `requestable`, `workflow_ids`, `owner_ids`, `maintainer_ids`, `types` and `tags` narrow the results; all filters are combined with AND
-- **search**: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches
+- **search**: Matches resource names case-insensitively and partially, and can be combined with every other filter. Results are ranked: exact matches first, then case-insensitive matches, then partial matches. When `search` is the only filter, Entitle searches on the server and only the matches are downloaded. Combined with other filters (including `integration_id`), the provider downloads every resource those filters match and searches their names itself, so the search can be combined with any filter
 - **Difference from entitle_resource**: Use `entitle_resources` (plural) to search and list; use `entitle_resource` (singular) to retrieve full details for a specific resource
 - **Order**: `resources` is sorted by ID, the order the provider pages in. With `filter.search`, the best matches come first (exact, then case-insensitive, then partial), each group sorted by ID
 
@@ -192,4 +192,4 @@ output "roles_in_first_resource" {
 
 - Use `entitle_resource` (singular) to retrieve full details for a specific resource — `entitle_resources` (plural) returns only `id`, `external_id`, `name`, and `integration` per resource
 - Without `filter.integration_id` (and without other filters), every resource you can read is fetched, which can take a while on large tenants
-- `filter.search` is applied by the provider after the other filters, so it never limits which filters can be combined
+- `filter.search` never limits which filters can be combined. On its own it is sent to the API; together with other filters it is applied by the provider to their results, so narrow those filters (for example with `integration_id`) to keep large tenants fast

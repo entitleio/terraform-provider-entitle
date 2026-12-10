@@ -240,9 +240,10 @@ func (d *ResourcesDataSource) Configure(ctx context.Context, req datasource.Conf
 }
 
 // query converts the filter into list query parameters. A nil filter yields an
-// empty query; the client fills in default operators. search is not sent: the
-// API does not accept it together with the afterId cursor or the other filters,
-// so it is applied locally (see utils.SearchByName).
+// empty query; the client fills in default operators. search is not set here:
+// the API does not accept it together with the afterId cursor or the other
+// filters, so Read sends it only when it is the only filter (searchOnly) and
+// otherwise applies it locally (see utils.SearchByName).
 func (f *ResourcesFilterModel) query(ctx context.Context) (client.ListQuery, diag.Diagnostics) {
 	var (
 		q     client.ListQuery
@@ -271,6 +272,21 @@ func (f *ResourcesFilterModel) query(ctx context.Context) (client.ListQuery, dia
 	return q, diags
 }
 
+// searchOnly reports whether search is the only filter, with no scope. Only
+// then is search sent to the API: it does not accept search together with the
+// other filters (or the afterId cursor), and without a scope a local search
+// would read every resource in the organization. Operators are ignored, as
+// they are not sent without their values.
+func (m *ResourcesDataSourceModel) searchOnly() bool {
+	f := m.Filter
+	if f == nil || f.Search.IsNull() || f.Search.IsUnknown() || f.Search.ValueString() == "" {
+		return false
+	}
+	return m.IntegrationID.IsNull() && f.IntegrationID.IsNull() && f.ExternalID.IsNull() &&
+		f.IDs.IsNull() && f.Requestable.IsNull() && f.WorkflowIDs.IsNull() && f.OwnerIDs.IsNull() &&
+		f.MaintainerIDs.IsNull() && f.Types.IsNull() && f.Tags.IsNull()
+}
+
 // Read retrieves every matching resource from the Entitle API, following the
 // afterId cursor until the last page, then applies filter.search locally.
 func (d *ResourcesDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
@@ -291,8 +307,23 @@ func (d *ResourcesDataSource) Read(ctx context.Context, req datasource.ReadReque
 		query.IntegrationID = data.IntegrationID.ValueString()
 	}
 
-	items, apiResp, err := client.ListAll(ctx, query, d.client.ResourcesListWithResponse,
-		func(r client.IntegrationResourceResultSchema) string { return r.Id.String() })
+	idOf := func(r client.IntegrationResourceResultSchema) string { return r.Id.String() }
+	nameOf := func(r client.IntegrationResourceResultSchema) string { return r.Name }
+	searchOnly := data.searchOnly()
+
+	var (
+		items   []client.IntegrationResourceResultSchema
+		apiResp *client.ListResponse[client.IntegrationResourceResultSchema]
+		err     error
+	)
+	if searchOnly {
+		// Server-side search with page numbers (the cursor cannot be combined
+		// with search), so a bare search does not read every resource.
+		query.Search = data.Filter.Search.ValueString()
+		items, apiResp, err = client.ListAllPaged(ctx, query, d.client.ResourcesListWithResponse, idOf)
+	} else {
+		items, apiResp, err = client.ListAll(ctx, query, d.client.ResourcesListWithResponse, idOf)
+	}
 	if err != nil {
 		resp.Diagnostics.AddError(
 			utils.ErrApiConnection.Error(),
@@ -307,9 +338,12 @@ func (d *ResourcesDataSource) Read(ctx context.Context, req datasource.ReadReque
 		return
 	}
 
-	if data.Filter != nil {
-		items = utils.SearchByName(items, data.Filter.Search.ValueString(),
-			func(r client.IntegrationResourceResultSchema) string { return r.Name })
+	switch {
+	case searchOnly:
+		// Already filtered by the API; only give it the local search order.
+		utils.SortBySearchRank(items, data.Filter.Search.ValueString(), nameOf, idOf)
+	case data.Filter != nil:
+		items = utils.SearchByName(items, data.Filter.Search.ValueString(), nameOf)
 	}
 
 	resources := make([]ResourceListItemModel, len(items))
