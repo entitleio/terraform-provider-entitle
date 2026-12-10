@@ -271,7 +271,8 @@ jobs:
           GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
           BITBUCKET_EMAIL: ${{ secrets.BITBUCKET_EMAIL }}
           BITBUCKET_APP_TOKEN: ${{ secrets.BITBUCKET_APP_TOKEN }}
-        run: go test -v -cover -tags=acceptance ./internal/provider/...
+        # TestUnit* are the fake-API tests; they run in ci.yml, not once per region.
+        run: go test -v -cover -tags=acceptance -skip '^TestUnit' ./internal/provider/...
         timeout-minutes: 10
       - name: test us region
         env:
@@ -310,7 +311,8 @@ jobs:
           GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
           BITBUCKET_EMAIL: ${{ secrets.BITBUCKET_EMAIL }}
           BITBUCKET_APP_TOKEN: ${{ secrets.BITBUCKET_APP_TOKEN }}
-        run: go test -v -cover -tags=acceptance ./internal/provider/...
+        # TestUnit* are the fake-API tests; they run in ci.yml, not once per region.
+        run: go test -v -cover -tags=acceptance -skip '^TestUnit' ./internal/provider/...
         timeout-minutes: 10
       - name: test ca region
         env:
@@ -350,7 +352,8 @@ jobs:
           GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
           BITBUCKET_EMAIL: ${{ secrets.BITBUCKET_EMAIL }}
           BITBUCKET_APP_TOKEN: ${{ secrets.BITBUCKET_APP_TOKEN }}
-        run: go test -v -cover -tags=acceptance ./internal/provider/...
+        # TestUnit* are the fake-API tests; they run in ci.yml, not once per region.
+        run: go test -v -cover -tags=acceptance -skip '^TestUnit' ./internal/provider/...
         timeout-minutes: 10
       # wait some time, so api is fully synced before next run of the same tests
       - run: sleep 30

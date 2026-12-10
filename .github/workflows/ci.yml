@@ -63,13 +63,17 @@ jobs:
             (echo; echo "Unexpected difference in directories after code generation. Run 'go generate ./...' command and commit."; exit 1)
 
   # Unit tests, including the provider tests that run Terraform against fake
-  # APIs (resource.UnitTest). Acceptance tests are skipped without the
-  # "acceptance" build tag.
+  # APIs (resource.UnitTest, named TestUnit*). Acceptance tests are skipped
+  # without the "acceptance" build tag.
+  #
+  # The fake-API tests are slow (internal/provider/resources takes 600-800s):
+  # every bulk job waits at least the executor's 1s poll interval. go test's
+  # default per-package timeout is 10 minutes, so it is raised here.
   unit-test:
     name: Unit Tests
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.2
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -80,4 +84,4 @@ jobs:
         with:
           terraform_version: '1.17.*'
           terraform_wrapper: false
-      - run: go test -v -cover ./...
+      - run: go test -v -cover -timeout 30m ./...
