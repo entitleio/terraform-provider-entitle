@@ -33,11 +33,14 @@ type fakeAPI struct {
 	missing           map[string]bool // lower-case IDs reported as not found (lower case, like the API)
 	forbidden         map[string]bool // lower-case IDs the API key may not edit (403 with params.ids)
 	forbidAll         bool            // every submission fails with 403 without params.ids
-	jobStatus         client.BulkOperationStatus
-	jobError          string
-	submitted         [][]string // IDs of accepted submissions
-	bodies            []client.BulkUpdateResourcesRequest
-	polls             map[string]int // jobId -> number of polls
+	// jobStatus is reported from the second poll on; firstStatus on the first
+	// poll (default running).
+	jobStatus   client.BulkOperationStatus
+	firstStatus client.BulkOperationStatus
+	jobError    string
+	submitted   [][]string // IDs of accepted submissions
+	bodies      []client.BulkUpdateResourcesRequest
+	polls       map[string]int // jobId -> number of polls
 }
 
 func (f *fakeAPI) handler(t *testing.T) http.Handler {
@@ -131,6 +134,9 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 			f.polls[jobID]++
 
 			status := client.BulkOperationStatusRunning
+			if f.firstStatus != "" {
+				status = f.firstStatus
+			}
 			if f.polls[jobID] > 1 {
 				status = f.jobStatus
 			}
@@ -430,6 +436,37 @@ func TestExecutorJobFailed(t *testing.T) {
 	var jobErr *JobFailedError
 	if !errors.As(err, &jobErr) || jobErr.Message != "boom" {
 		t.Fatalf("expected job failed error, got %v", err)
+	}
+}
+
+// A queued job is polled like a running one until it completes.
+func TestExecutorWaitsForQueuedJob(t *testing.T) {
+	api := &fakeAPI{firstStatus: client.BulkOperationStatusQueued}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	if _, err := e.Run(context.Background(), tagsOp(e, []string{"a"}, false)); err != nil {
+		t.Fatal(err)
+	}
+	for id, n := range api.polls {
+		if n != 2 {
+			t.Fatalf("job %s polled %d times, want 2 (queued, then completed)", id, n)
+		}
+	}
+}
+
+// An unknown job status fails at once instead of polling until the timeout.
+func TestExecutorUnknownJobStatusFails(t *testing.T) {
+	api := &fakeAPI{jobStatus: "cancelled"}
+	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
+
+	_, err := e.Run(context.Background(), tagsOp(e, []string{"a"}, false))
+	if err == nil || !strings.Contains(err.Error(), `unknown status "cancelled"`) {
+		t.Fatalf("expected an unknown status error, got %v", err)
+	}
+	for id, n := range api.polls {
+		if n != 2 {
+			t.Fatalf("job %s polled %d times, want 2 (running, then cancelled)", id, n)
+		}
 	}
 }
 

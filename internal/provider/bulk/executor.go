@@ -279,6 +279,12 @@ func (e *Executor) wait(ctx context.Context, op Operation, jobID openapi_types.U
 				Processed: status.Processed,
 				Total:     status.Total,
 			}
+		case client.BulkOperationStatusQueued, client.BulkOperationStatusRunning:
+			// Still in progress: keep polling.
+		default:
+			// A status this provider does not know (e.g. a future "cancelled")
+			// would otherwise be polled until the 60-minute timeout.
+			return fmt.Errorf("bulk operation %s returned unknown status %q", jobID, status.Status)
 		}
 
 		interval = min(interval*3/2, e.MaxPollInterval)
