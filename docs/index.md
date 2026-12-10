@@ -54,6 +54,15 @@ description: |-
   }
   
   When the next wait would not fit in budget (for example a Retry-After of 15 minutes with the default 10m budget), the provider stops and reports the last response (for example the 429) instead of a timeout.Raise max_attempts and budget for very large plans that are rate-limited; lower them to fail fast in interactive use.Values set in the block take precedence over the environment variables.
+  ~> Changed defaults: Provider versions v3.0.3 to v3.3.0 tried a request at most 5 times within 3 minutes. The defaults are now 10 attempts within 10 minutes, so a large, rate-limited plan finishes instead of failing. The flip side: during a sustained 429 or an outage, a single request can now block for up to 10 minutes before the provider reports the error, and a data source that reads several pages applies that limit to each page request. To get the previous behaviour back, set:
+  
+  provider "entitle" {
+    retry {
+      max_attempts = 5
+      budget       = "3m"
+    }
+  }
+  
   Bulk Operations
   Bulk resources such as entitle_resource_tags, entitle_resource_settings, entitle_integration_settings and entitle_role_settings change many entities with asynchronous bulk API jobs. The optional bulk block sets limits for all of them:
   
@@ -155,6 +164,17 @@ provider "entitle" {
 - When the next wait would not fit in `budget` (for example a `Retry-After` of 15 minutes with the default `10m` budget), the provider stops and reports the last response (for example the `429`) instead of a timeout.
 - Raise `max_attempts` and `budget` for very large plans that are rate-limited; lower them to fail fast in interactive use.
 - Values set in the block take precedence over the environment variables.
+
+~> **Changed defaults:** Provider versions v3.0.3 to v3.3.0 tried a request at most 5 times within 3 minutes. The defaults are now 10 attempts within 10 minutes, so a large, rate-limited plan finishes instead of failing. The flip side: during a sustained `429` or an outage, a single request can now block for up to 10 minutes before the provider reports the error, and a data source that reads several pages applies that limit to each page request. To get the previous behaviour back, set:
+
+```terraform
+provider "entitle" {
+  retry {
+    max_attempts = 5
+    budget       = "3m"
+  }
+}
+```
 
 ### Bulk Operations
 
