@@ -3,7 +3,6 @@ package resources
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -65,11 +64,13 @@ func (r *ResourceTagsResource) Schema(ctx context.Context, req resource.SchemaRe
 			"tags": schema.SetAttribute{
 				ElementType:         types.StringType,
 				Required:            true,
-				MarkdownDescription: "Tags added to every resource in `resource_ids`.",
-				Description:         "Tags added to every resource in resource_ids.",
+				MarkdownDescription: "Custom tags added to every resource in `resource_ids`, each 2 to 50 characters (the API's limit). Matched exactly, including case.",
+				Description:         "Custom tags added to every resource in resource_ids, each 2 to 50 characters (the API's limit). Matched exactly, including case.",
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
-					setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1)),
+					// The bulk API rejects custom tags outside 2-50 characters with a 400
+					// that fails the whole chunk; catch it at plan time.
+					setvalidator.ValueStringsAre(stringvalidator.LengthBetween(2, 50)),
 				},
 			},
 			bulk.AttrSkipMissingIDs: bulk.SkipMissingIDsAttribute("resources"),
@@ -302,21 +303,23 @@ func (r *ResourceTagsResource) inspect(ctx context.Context, want map[string][]st
 	return inspectResources(ctx, r.client, r.parallelism(), want, resourceTagsPresence)
 }
 
+// resourceTagsPresence reports which of tags the resource has. It compares
+// exact strings against the custom tags (userDefinedTags) only, like the bulk
+// API: system tags from the integration (tags) are not managed by this
+// resource, and "Prod" is a different tag from "prod". Matching more loosely
+// would report a tag as present that the API never wrote, or make a removal
+// that differs in case silently do nothing.
 func resourceTagsPresence(result *client.IntegrationResourceResultSchema, tags []string) (bulk.Presence, error) {
 	current := map[string]struct{}{}
-	for _, t := range append(utils.StringSliceValue(result.UserDefinedTags), utils.StringSliceValue(result.Tags)...) {
-		current[normalizeTag(t)] = struct{}{}
+	for _, t := range utils.StringSliceValue(result.UserDefinedTags) {
+		current[t] = struct{}{}
 	}
 
 	presence := bulk.Presence{Exists: true}
 	for _, t := range tags {
-		if _, ok := current[normalizeTag(t)]; ok {
+		if _, ok := current[t]; ok {
 			presence.Values = append(presence.Values, t)
 		}
 	}
 	return presence, nil
-}
-
-func normalizeTag(tag string) string {
-	return strings.ToLower(strings.TrimSpace(tag))
 }

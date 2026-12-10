@@ -22,7 +22,7 @@ The provider only removes tags it added itself.
 ## Drift Detection
 
 - **Every refresh reads every resource in batches**: Resources are read with the list endpoint, 100 IDs per request, with up to `bulk.parallelism` requests at a time — about 10 requests for 1,000 resources.
-- **Tag matching**: A tag counts as present if it is among the resource's user-defined or integration tags. Matching ignores case and surrounding whitespace.
+- **Tag matching**: A tag counts as present only if it is among the resource's custom (user-defined) tags, spelled exactly the same: `Prod` and `prod` are different tags, and a system tag synced from the integration does not count. Configure tags exactly as they should appear in Entitle.
 - **Missing tags are re-added**: A resource missing any of the tags is shown as a change in the next plan, and apply re-adds the tags to that resource only.
 - **Extra tags are ignored**: Tags added outside Terraform do not cause drift.
 - **Deleted resources**: A resource that no longer exists is dropped from state. If its ID is still in `resource_ids`, the next apply fails with a 404 listing that ID; remove it from the configuration.

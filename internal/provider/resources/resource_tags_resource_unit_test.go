@@ -217,7 +217,15 @@ func TestUnitResourceTagsResource_Validation(t *testing.T) {
 		},
 		"empty tag value": {
 			config: tagsConfig([]string{tagsR1}, []string{""}),
-			err:    `string length must be at least 1`,
+			err:    `string length must be between 2 and 50`,
+		},
+		"one-character tag": {
+			config: tagsConfig([]string{tagsR1}, []string{"x"}),
+			err:    `string length must be between 2 and 50`,
+		},
+		"51-character tag": {
+			config: tagsConfig([]string{tagsR1}, []string{strings.Repeat("a", 51)}),
+			err:    `string length must be between 2 and 50`,
 		},
 		"missing tags": {
 			config: tagsProviderConfig + fmt.Sprintf(`
