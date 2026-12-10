@@ -350,6 +350,69 @@ func TestUnitRoleSettingsResource_NotEditableRoleSkipped(t *testing.T) {
 	})
 }
 
+// inherit_workflow sends null, so the roles inherit their resource's workflow.
+func TestUnitRoleSettingsResource_InheritWorkflow(t *testing.T) {
+	fake := setupFakeRoles(t, roleA, roleB)
+	fake.update(roleA, func(r *fakeRole) { r.WorkflowID = roleWF1 })
+	var mark int
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: roleSettingsProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() { mark = fake.callCount() },
+				Config:    roleSettingsConfig([]string{roleA, roleB}, "  inherit_workflow = true\n"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.check(roleA, true, ""),
+					fake.check(roleB, true, ""),
+					fake.expectUpdates(&mark, map[string][]string{
+						roleA: {"workflow"},
+						roleB: {"workflow"},
+					}),
+					func(*terraform.State) error {
+						for _, u := range fake.updatesSince(mark) {
+							if v, ok := u[0]["workflow"]; !ok || v != nil {
+								return fmt.Errorf("workflow sent = %v, want null", v)
+							}
+						}
+						return nil
+					},
+					fake.checkRequests(),
+				),
+			},
+			// A role that gets its own workflow again is drift and is cleared.
+			{
+				PreConfig: func() { fake.update(roleB, func(r *fakeRole) { r.WorkflowID = roleWF2 }) },
+				Config:    roleSettingsConfig([]string{roleA, roleB}, "  inherit_workflow = true\n"),
+				Check:     fake.check(roleB, true, ""),
+			},
+		},
+	})
+}
+
+// inherit_workflow conflicts with workflow_id; roles have no inherit_owner.
+func TestUnitRoleSettingsResource_InheritValidation(t *testing.T) {
+	setupFakeRoles(t, roleA)
+
+	for name, tc := range map[string]struct{ body, err string }{
+		"conflict":         {fmt.Sprintf("  workflow_id      = %q\n  inherit_workflow = true\n", roleWF1), `cannot\s+be\s+specified\s+when`},
+		"no inherit_owner": {"  inherit_owner = true\n", `inherit_owner`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: roleSettingsProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      roleSettingsConfig([]string{roleA}, tc.body),
+						ExpectError: regexp.MustCompile(tc.err),
+						PlanOnly:    true,
+					},
+				},
+			})
+		})
+	}
+}
+
 // A failed job surfaces the API error; the next apply converges.
 func TestUnitRoleSettingsResource_FailedJob(t *testing.T) {
 	fake := setupFakeRoles(t, roleA)

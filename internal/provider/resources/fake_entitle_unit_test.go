@@ -276,12 +276,18 @@ func (f *fakeEntitle) bulkUpdate(w http.ResponseWriter, r *http.Request) {
 		if u.Requestable != nil {
 			res.Requestable = *u.Requestable
 		}
-		if u.Workflow != nil {
-			res.WorkflowID = strings.ToLower(u.Workflow.Id)
+		if u.Workflow.Set { // null clears it: the resource inherits its integration's workflow
+			res.WorkflowID = ""
+			if u.Workflow.Ref != nil {
+				res.WorkflowID = strings.ToLower(u.Workflow.Ref.Id)
+			}
 		}
-		if u.Owner != nil {
-			owner := resolveEntity(u.Owner.Id)
-			res.Owner = &owner
+		if u.Owner.Set {
+			res.Owner = nil
+			if u.Owner.Ref != nil {
+				owner := resolveEntity(u.Owner.Ref.Id)
+				res.Owner = &owner
+			}
 		}
 		if u.Maintainers != nil {
 			if u.Maintainers.Replace != nil {

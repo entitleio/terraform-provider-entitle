@@ -24,6 +24,8 @@ func NewResourceSettingsResource() resource.Resource {
 		Fetch:               fetchResourceSettings,
 		WithOwner:           true,
 		WithMaintainers:     true,
+		InheritWorkflow:     true, // a resource can inherit its integration's workflow and owner
+		InheritOwner:        true,
 		Submit: func(c *client.ClientWithResponses, u client.BulkSettingsUpdate) bulk.SubmitFunc {
 			return bulk.ResourcesUpdate(c, u.AsResourceUpdate())
 		},

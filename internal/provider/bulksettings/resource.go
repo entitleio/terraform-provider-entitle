@@ -23,6 +23,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -59,6 +60,11 @@ type Kind struct {
 	// maintainers and additional_maintainers. requestable and workflow_id are
 	// always available.
 	WithOwner, WithMaintainers bool
+	// InheritWorkflow and InheritOwner enable inherit_workflow / inherit_owner,
+	// which clear the entity's own value so it is inherited from its parent
+	// (a resource from its integration, a role from its resource). Entities
+	// without a parent (integrations) do not support them.
+	InheritWorkflow, InheritOwner bool
 }
 
 // New creates a settings resource for the given kind.
@@ -83,6 +89,9 @@ const (
 	attrOwner       = "owner"
 	attrMaintainers = "maintainers"
 	attrAdditional  = "additional_maintainers"
+
+	attrInheritWorkflow = "inherit_workflow"
+	attrInheritOwner    = "inherit_owner"
 )
 
 // Metadata sets the resource type name.
@@ -170,6 +179,34 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 		resp.Schema.Attributes[attrMaintainers] = maintainers
 		resp.Schema.Attributes[attrAdditional] = additional
 	}
+	if k.InheritWorkflow {
+		resp.Schema.Attributes[attrInheritWorkflow] = inheritAttribute(k, "workflow", attrWorkflowID)
+	}
+	if k.InheritOwner {
+		resp.Schema.Attributes[attrInheritOwner] = inheritAttribute(k, "owner", attrOwner)
+	}
+}
+
+// inheritAttribute is inherit_workflow / inherit_owner: true clears the
+// entities' own value (the bulk API receives null), so they use their
+// parent's. false is the same as leaving it out (not managed).
+func inheritAttribute(k Kind, setting, valueAttr string) schema.BoolAttribute {
+	parent := "integration"
+	if k.Entity == "role" {
+		parent = "resource"
+	}
+	description := fmt.Sprintf("When `true`, the %[1]s have no %[2]s of their own and use their %[3]s's %[2]s "+
+		"(\"%[4]s default\" in the Entitle UI). A %[1]s that has its own %[2]s again shows as drift. "+
+		"`false` is the same as leaving it out: the %[2]s is not managed. Conflicts with `%[5]s`.",
+		k.Entities, setting, parent, title(parent), valueAttr)
+	return schema.BoolAttribute{
+		Optional:            true,
+		MarkdownDescription: description,
+		Description:         strings.ReplaceAll(description, "`", ""),
+		Validators: []validator.Bool{
+			boolvalidator.ConflictsWith(path.MatchRoot(valueAttr)),
+		},
+	}
 }
 
 // settingAttributes lists the setting attributes this kind supports.
@@ -180,6 +217,12 @@ func (k Kind) settingAttributes() []string {
 	}
 	if k.WithMaintainers {
 		attrs = append(attrs, attrMaintainers, attrAdditional)
+	}
+	if k.InheritWorkflow {
+		attrs = append(attrs, attrInheritWorkflow)
+	}
+	if k.InheritOwner {
+		attrs = append(attrs, attrInheritOwner)
 	}
 	return attrs
 }
@@ -500,6 +543,7 @@ func (r *Resource) decode(ctx context.Context, g attributeGetter, diags *diag.Di
 		requestable, skip      types.Bool
 		workflowID, owner      types.String
 	)
+	inheritWF, inheritOwn := types.BoolNull(), types.BoolNull()
 
 	diags.Append(g.GetAttribute(ctx, path.Root(r.kind.IDsAttribute), &ids)...)
 	diags.Append(g.GetAttribute(ctx, path.Root(bulk.AttrSkipMissingIDs), &skip)...)
@@ -509,6 +553,12 @@ func (r *Resource) decode(ctx context.Context, g attributeGetter, diags *diag.Di
 		diags.Append(g.GetAttribute(ctx, path.Root(attrOwner), &owner)...)
 	} else {
 		owner = types.StringNull()
+	}
+	if r.kind.InheritWorkflow {
+		diags.Append(g.GetAttribute(ctx, path.Root(attrInheritWorkflow), &inheritWF)...)
+	}
+	if r.kind.InheritOwner {
+		diags.Append(g.GetAttribute(ctx, path.Root(attrInheritOwner), &inheritOwn)...)
 	}
 	if r.kind.WithMaintainers {
 		diags.Append(g.GetAttribute(ctx, path.Root(attrMaintainers), &maint)...)
@@ -536,6 +586,15 @@ func (r *Resource) decode(ctx context.Context, g attributeGetter, diags *diag.Di
 	}
 	if !owner.IsNull() && !owner.IsUnknown() {
 		v := owner.ValueString()
+		out.settings.owner = &v
+	}
+	// inherit_* conflict with the value attributes, so at most one is set.
+	if inheritWF.ValueBool() {
+		v := inheritValue
+		out.settings.workflowID = &v
+	}
+	if inheritOwn.ValueBool() {
+		v := inheritValue
 		out.settings.owner = &v
 	}
 	if !maint.IsNull() && !maint.IsUnknown() {

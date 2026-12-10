@@ -68,14 +68,10 @@ func (s sent) check(u client.BulkSettingsUpdate) error {
 		return fmt.Errorf("requestable sent = %v, want %v", u.Requestable != nil, s.requestable != nil)
 	case s.requestable != nil && *u.Requestable != *s.requestable:
 		return fmt.Errorf("requestable = %v, want %v", *u.Requestable, *s.requestable)
-	case (s.workflow == "") != (u.Workflow == nil):
-		return fmt.Errorf("workflow sent = %v, want %v", u.Workflow != nil, s.workflow != "")
-	case s.workflow != "" && u.Workflow.Id != s.workflow:
-		return fmt.Errorf("workflow = %s, want %s", u.Workflow.Id, s.workflow)
-	case (s.owner == "") != (u.Owner == nil):
-		return fmt.Errorf("owner sent = %v, want %v", u.Owner != nil, s.owner != "")
-	case s.owner != "" && u.Owner.Id != s.owner:
-		return fmt.Errorf("owner = %s, want %s", u.Owner.Id, s.owner)
+	case checkRef("workflow", s.workflow, u.Workflow) != nil:
+		return checkRef("workflow", s.workflow, u.Workflow)
+	case checkRef("owner", s.owner, u.Owner) != nil:
+		return checkRef("owner", s.owner, u.Owner)
 	case s.maintainers != (u.Maintainers != nil):
 		return fmt.Errorf("maintainers sent = %v, want %v", u.Maintainers != nil, s.maintainers)
 	}
@@ -83,6 +79,27 @@ func (s sent) check(u client.BulkSettingsUpdate) error {
 }
 
 func boolp(v bool) *bool { return &v }
+
+// sentNull in sent.workflow / sent.owner expects JSON null (inherit).
+const sentNull = "null"
+
+// checkRef compares a sent workflow/owner with want: "" not sent, sentNull
+// null, otherwise the referenced ID.
+func checkRef(name, want string, got client.NullableRef) error {
+	switch {
+	case want == "" && got.Set:
+		return fmt.Errorf("%s sent = %+v, want not sent", name, got)
+	case want == "":
+		return nil
+	case !got.Set:
+		return fmt.Errorf("%s not sent, want %s", name, want)
+	case want == sentNull && got.Ref != nil:
+		return fmt.Errorf("%s = %s, want null", name, got.Ref.Id)
+	case want != sentNull && (got.Ref == nil || got.Ref.Id != want):
+		return fmt.Errorf("%s = %+v, want %s", name, got.Ref, want)
+	}
+	return nil
+}
 
 func requestable(want bool) func(fakeIntegration) error {
 	return func(in fakeIntegration) error {
@@ -399,6 +416,26 @@ func TestUnitIntegrationSettingsResource_AdditionalMaintainers(t *testing.T) {
 			},
 		},
 	})
+}
+
+// Integrations have no parent to inherit from, so inherit_* do not exist.
+func TestUnitIntegrationSettingsResource_NoInherit(t *testing.T) {
+	setupFake(t, intg1)
+
+	for _, attr := range []string{"inherit_workflow", "inherit_owner"} {
+		t.Run(attr, func(t *testing.T) {
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: unitTestProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      settingsConfig([]string{intg1}, fmt.Sprintf("  %s = true\n", attr)),
+						ExpectError: regexp.MustCompile(attr),
+						PlanOnly:    true,
+					},
+				},
+			})
+		})
+	}
 }
 
 // Destroy removes the additional maintainers Terraform added and keeps every

@@ -168,8 +168,8 @@ func TestRoleSettingsSubmit(t *testing.T) {
 	requestable := true
 	submit := kind.Submit(c, client.BulkSettingsUpdate{
 		Requestable: &requestable,
-		Workflow:    &client.BulkEntityRef{Id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"},
-		Owner:       &client.BulkEntityRef{Id: "must-not-be-sent@example.com"},
+		Workflow:    client.RefTo("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
+		Owner:       client.RefTo("must-not-be-sent@example.com"),
 	})
 	resp, err := submit(context.Background(), []string{"11111111-aaaa-4aaa-8aaa-111111111111"})
 	if err != nil {

@@ -226,12 +226,20 @@ func (f *fakeAPI) bulk(w http.ResponseWriter, r *http.Request) {
 		if u.Requestable != nil {
 			in.Requestable = *u.Requestable
 		}
-		if u.Workflow != nil {
-			in.WorkflowID = strings.ToLower(u.Workflow.Id)
+		if u.Workflow.Set {
+			if u.Workflow.Ref == nil {
+				f.t.Errorf("integrations have no parent to inherit a workflow from; null must not be sent")
+			} else {
+				in.WorkflowID = strings.ToLower(u.Workflow.Ref.Id)
+			}
 		}
-		if u.Owner != nil {
-			o := resolve(u.Owner.Id)
-			in.Owner = &o
+		if u.Owner.Set {
+			if u.Owner.Ref == nil {
+				f.t.Errorf("integrations have no parent to inherit an owner from; null must not be sent")
+			} else {
+				o := resolve(u.Owner.Ref.Id)
+				in.Owner = &o
+			}
 		}
 		if m := u.Maintainers; m != nil {
 			if m.Replace != nil {

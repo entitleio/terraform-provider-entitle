@@ -95,11 +95,17 @@ func identityMatches(i Identity, ref string) bool {
 // Configured settings
 // ---------------------------------------------------------------------------
 
+// inheritValue in workflowID or owner means "inherit from the parent": the
+// entity has no value of its own (inherit_workflow / inherit_owner). It cannot
+// collide with a configured value, as workflow_id must be a UUID and owner a
+// non-empty UUID or email.
+const inheritValue = ""
+
 // settingsSpec holds the settings set in configuration; nil fields are unmanaged.
 type settingsSpec struct {
 	requestable *bool
-	workflowID  *string
-	owner       *string
+	workflowID  *string          // inheritValue: inherit
+	owner       *string          // inheritValue: inherit
 	maintainers *[]maintainerRef // replace mode
 	additional  []maintainerRef  // add mode
 }
@@ -142,12 +148,8 @@ func (s settingsSpec) changedSince(prior settingsSpec) settingsSpec {
 func (s settingsSpec) update() client.BulkSettingsUpdate {
 	var u client.BulkSettingsUpdate
 	u.Requestable = s.requestable
-	if s.workflowID != nil {
-		u.Workflow = &client.BulkEntityRef{Id: *s.workflowID}
-	}
-	if s.owner != nil {
-		u.Owner = &client.BulkEntityRef{Id: *s.owner}
-	}
+	u.Workflow = nullableRef(s.workflowID)
+	u.Owner = nullableRef(s.owner)
 	if s.maintainers != nil {
 		list := toBulkMaintainers(*s.maintainers)
 		u.Maintainers = &client.BulkMaintainersUpdate{Replace: &list}
@@ -160,16 +162,37 @@ func (s settingsSpec) matches(e *Entity) bool {
 	if s.requestable != nil && e.Requestable != *s.requestable {
 		return false
 	}
+	// With inheritValue, the entity must have no workflow of its own: the
+	// list endpoints return the entity's own value, not the inherited one.
 	if s.workflowID != nil && !strings.EqualFold(e.WorkflowID, *s.workflowID) {
 		return false
 	}
-	if s.owner != nil && (e.Owner == nil || !identityMatches(*e.Owner, *s.owner)) {
-		return false
+	if s.owner != nil {
+		if *s.owner == inheritValue {
+			if e.Owner != nil {
+				return false
+			}
+		} else if e.Owner == nil || !identityMatches(*e.Owner, *s.owner) {
+			return false
+		}
 	}
 	if s.maintainers != nil && !sameMaintainers(*s.maintainers, e.Maintainers) {
 		return false
 	}
 	return true
+}
+
+// nullableRef converts a configured workflow or owner into a bulk field: left
+// out when unmanaged, null for inheritValue, otherwise a reference.
+func nullableRef(v *string) client.NullableRef {
+	switch {
+	case v == nil:
+		return client.NullableRef{}
+	case *v == inheritValue:
+		return client.Inherit()
+	default:
+		return client.RefTo(*v)
+	}
 }
 
 // ---------------------------------------------------------------------------

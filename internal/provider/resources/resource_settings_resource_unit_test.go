@@ -86,14 +86,10 @@ func (s sent) check(u client.BulkResourceUpdate) error {
 		return fmt.Errorf("requestable sent = %v, want %v", u.Requestable != nil, s.requestable != nil)
 	case s.requestable != nil && *u.Requestable != *s.requestable:
 		return fmt.Errorf("requestable = %v, want %v", *u.Requestable, *s.requestable)
-	case (s.workflow == "") != (u.Workflow == nil):
-		return fmt.Errorf("workflow sent = %v, want %v", u.Workflow != nil, s.workflow != "")
-	case s.workflow != "" && u.Workflow.Id != s.workflow:
-		return fmt.Errorf("workflow = %s, want %s", u.Workflow.Id, s.workflow)
-	case (s.owner == "") != (u.Owner == nil):
-		return fmt.Errorf("owner sent = %v, want %v", u.Owner != nil, s.owner != "")
-	case s.owner != "" && u.Owner.Id != s.owner:
-		return fmt.Errorf("owner = %s, want %s", u.Owner.Id, s.owner)
+	case checkRef("workflow", s.workflow, u.Workflow) != nil:
+		return checkRef("workflow", s.workflow, u.Workflow)
+	case checkRef("owner", s.owner, u.Owner) != nil:
+		return checkRef("owner", s.owner, u.Owner)
 	case s.maintainers != (u.Maintainers != nil):
 		return fmt.Errorf("maintainers sent = %v, want %v", u.Maintainers != nil, s.maintainers)
 	case u.Tags != nil:
@@ -103,6 +99,27 @@ func (s sent) check(u client.BulkResourceUpdate) error {
 }
 
 func boolp(v bool) *bool { return &v }
+
+// sentNull in sent.workflow / sent.owner expects JSON null (inherit).
+const sentNull = "null"
+
+// checkRef compares a sent workflow/owner with want: "" not sent, sentNull
+// null, otherwise the referenced ID.
+func checkRef(name, want string, got client.NullableRef) error {
+	switch {
+	case want == "" && got.Set:
+		return fmt.Errorf("%s sent = %+v, want not sent", name, got)
+	case want == "":
+		return nil
+	case !got.Set:
+		return fmt.Errorf("%s not sent, want %s", name, want)
+	case want == sentNull && got.Ref != nil:
+		return fmt.Errorf("%s = %s, want null", name, got.Ref.Id)
+	case want != sentNull && (got.Ref == nil || got.Ref.Id != want):
+		return fmt.Errorf("%s = %+v, want %s", name, got.Ref, want)
+	}
+	return nil
+}
 
 // --- resource expectations ---------------------------------------------------
 
@@ -553,6 +570,105 @@ func TestUnitResourceSettingsResource_Validation(t *testing.T) {
 						Config:      settingsConfig([]string{tagsR1}, tc.body),
 						PlanOnly:    true,
 						ExpectError: regexp.MustCompile(strings.ReplaceAll(tc.err, " ", `\s+`)),
+					},
+				},
+			})
+		})
+	}
+}
+
+func expectNoOwner(r fakeResource) error {
+	if r.Owner != nil {
+		return fmt.Errorf("owner = %+v, want none (inherited)", r.Owner)
+	}
+	return nil
+}
+
+// inherit_workflow / inherit_owner send null, so the resources inherit their
+// integration's values; a resource that gets its own value again is drift.
+func TestUnitResourceSettingsResource_Inherit(t *testing.T) {
+	fake := setupFakeEntitle(t, newResources(tagsR1, tagsR2))
+	fake.update(tagsR1, func(r *fakeResource) {
+		r.WorkflowID = settingsWF1
+		owner := resolveEntity(settingsDave)
+		r.Owner = &owner
+	})
+	inheritBoth := "  inherit_workflow = true\n  inherit_owner    = true\n"
+	var mark int
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: unitTestProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() { mark = fake.callCount() },
+				Config:    settingsConfig([]string{tagsR1, tagsR2}, inheritBoth),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkResource(tagsR1, all(expectWorkflow(""), expectNoOwner)),
+					fake.checkResource(tagsR2, all(expectWorkflow(""), expectNoOwner)),
+					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+						tagsR1: sent{workflow: sentNull, owner: sentNull}.check,
+						tagsR2: sent{workflow: sentNull, owner: sentNull}.check,
+					}),
+				),
+			},
+			// r2 gets its own workflow outside Terraform: drift, cleared again.
+			{
+				PreConfig: func() {
+					fake.update(tagsR2, func(r *fakeResource) { r.WorkflowID = settingsWF2 })
+					mark = fake.callCount()
+				},
+				Config: settingsConfig([]string{tagsR1, tagsR2}, inheritBoth),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkResource(tagsR2, expectWorkflow("")),
+					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+						tagsR2: sent{workflow: sentNull, owner: sentNull}.check,
+					}),
+				),
+			},
+			// Switching from inherit to an explicit workflow sends only the workflow.
+			{
+				PreConfig: func() { mark = fake.callCount() },
+				Config:    settingsConfig([]string{tagsR1, tagsR2}, fmt.Sprintf("  workflow_id   = %q\n  inherit_owner = true\n", settingsWF1)),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkResource(tagsR1, all(expectWorkflow(settingsWF1), expectNoOwner)),
+					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+						tagsR1: sent{workflow: settingsWF1}.check,
+						tagsR2: sent{workflow: settingsWF1}.check,
+					}),
+				),
+			},
+			// And back to inherit sends null again.
+			{
+				PreConfig: func() { mark = fake.callCount() },
+				Config:    settingsConfig([]string{tagsR1, tagsR2}, inheritBoth),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkResource(tagsR1, expectWorkflow("")),
+					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+						tagsR1: sent{workflow: sentNull}.check,
+						tagsR2: sent{workflow: sentNull}.check,
+					}),
+				),
+			},
+		},
+	})
+}
+
+// inherit_* conflict with the value they clear.
+func TestUnitResourceSettingsResource_InheritConflicts(t *testing.T) {
+	setupFakeEntitle(t, newResources(tagsR1))
+
+	for name, body := range map[string]string{
+		"workflow": fmt.Sprintf("  workflow_id      = %q\n  inherit_workflow = true\n", settingsWF1),
+		"owner":    fmt.Sprintf("  owner         = %q\n  inherit_owner = true\n", settingsDave),
+	} {
+		t.Run(name, func(t *testing.T) {
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: unitTestProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      settingsConfig([]string{tagsR1}, body),
+						ExpectError: regexp.MustCompile(`cannot\s+be\s+specified\s+when`),
+						PlanOnly:    true,
 					},
 				},
 			})

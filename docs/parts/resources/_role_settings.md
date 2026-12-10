@@ -2,7 +2,8 @@ Applies the same settings to many Entitle roles at once using the asynchronous b
 
 ## Key Concepts
 
-- **Only configured attributes are managed**: Only the attributes set in the configuration are sent. Everything else on the roles is left untouched. At least one of `requestable` or `workflow_id` must be set.
+- **Only configured attributes are managed**: Only the attributes set in the configuration are sent. Everything else on the roles is left untouched. At least one of `requestable`, `workflow_id` or `inherit_workflow` must be set.
+- **Inherit from the resource**: `inherit_workflow = true` clears the roles' own workflow, so they use their resource's ("Resource default" in the Entitle UI). A role that gets its own workflow again shows as drift and is cleared on the next apply. Conflicts with `workflow_id`; `false` is the same as leaving it out.
 - **Incremental updates**: Roles added to `role_ids` receive every configured setting. Roles that stay only receive the settings that changed.
 - **Removing an attribute stops managing it**: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.
 - **Bulk & asynchronous**: IDs are split into chunks of `bulk.chunk_size` (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports `completed`.
@@ -73,6 +74,15 @@ data "entitle_roles" "admins" {
 resource "entitle_role_settings" "admins" {
   role_ids    = data.entitle_roles.admins.roles[*].id
   workflow_id = data.entitle_workflow.two_step_approval.id
+}
+```
+
+### Reset the Workflow to the Resource Default
+
+```terraform
+resource "entitle_role_settings" "inherit" {
+  role_ids         = data.entitle_roles.repo.roles[*].id
+  inherit_workflow = true
 }
 ```
 

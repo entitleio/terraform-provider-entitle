@@ -194,8 +194,11 @@ func (f *fakeRolesAPI) bulk(w http.ResponseWriter, r *http.Request) {
 		if req.Update.Requestable != nil {
 			role.Requestable = *req.Update.Requestable
 		}
-		if req.Update.Workflow != nil {
-			role.WorkflowID = strings.ToLower(req.Update.Workflow.Id)
+		if w := req.Update.Workflow; w.Set { // null clears it: the role inherits its resource's workflow
+			role.WorkflowID = ""
+			if w.Ref != nil {
+				role.WorkflowID = strings.ToLower(w.Ref.Id)
+			}
 		}
 	}
 

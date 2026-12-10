@@ -31,6 +31,7 @@ func roleSettingsKind() bulksettings.Kind {
 		Entities:            "roles",
 		MarkdownDescription: docs.RoleSettingsResourceMarkdownDescription,
 		Fetch:               fetchRoleSettings,
+		InheritWorkflow:     true, // a role can inherit its resource's workflow
 		Submit: func(c *client.ClientWithResponses, u client.BulkSettingsUpdate) bulk.SubmitFunc {
 			return func(ctx context.Context, ids []string) (*client.BulkSubmitResponse, error) {
 				return c.RolesBulkUpdateWithResponse(ctx, client.BulkUpdateRolesRequest{Ids: ids, Update: u.AsRoleUpdate()})

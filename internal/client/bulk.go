@@ -37,6 +37,46 @@ type BulkEntityRef struct {
 	Id string `json:"id"`
 }
 
+// NullableRef is an entity reference that can also be cleared. Its zero value
+// leaves the field out of the request (omitzero); Set with a nil Ref sends
+// JSON null, which clears the value so it is inherited from the parent
+// (integration or resource); Set with a Ref sends {"id": ...}.
+type NullableRef struct {
+	Set bool
+	Ref *BulkEntityRef
+}
+
+// RefTo returns a NullableRef that sets the reference to id.
+func RefTo(id string) NullableRef { return NullableRef{Set: true, Ref: &BulkEntityRef{Id: id}} }
+
+// Inherit returns a NullableRef that clears the reference (JSON null).
+func Inherit() NullableRef { return NullableRef{Set: true} }
+
+// IsZero reports whether the field is left out of the request.
+func (n NullableRef) IsZero() bool { return !n.Set }
+
+// IsInherit reports whether the field is sent as null.
+func (n NullableRef) IsInherit() bool { return n.Set && n.Ref == nil }
+
+// MarshalJSON writes null or the reference.
+func (n NullableRef) MarshalJSON() ([]byte, error) {
+	if n.Ref == nil {
+		return []byte("null"), nil
+	}
+	return json.Marshal(n.Ref)
+}
+
+// UnmarshalJSON reads null or a reference; a missing field leaves the zero value.
+func (n *NullableRef) UnmarshalJSON(data []byte) error {
+	n.Set = true
+	n.Ref = nil
+	if string(bytes.TrimSpace(data)) == "null" {
+		return nil
+	}
+	n.Ref = new(BulkEntityRef)
+	return json.Unmarshal(data, n.Ref)
+}
+
 // BulkMaintainer is a single maintainer entry in a bulk update.
 type BulkMaintainer struct {
 	Type  string         `json:"type"` // "user" or "group"
@@ -58,27 +98,27 @@ type BulkTagsUpdate struct {
 }
 
 // BulkResourceUpdate is the set of changes applied to every resource in a bulk request.
-// Nil fields are left untouched.
+// Nil and zero fields are left untouched.
 type BulkResourceUpdate struct {
 	Requestable *bool                  `json:"requestable,omitempty"`
-	Workflow    *BulkEntityRef         `json:"workflow,omitempty"`
-	Owner       *BulkEntityRef         `json:"owner,omitempty"`
+	Workflow    NullableRef            `json:"workflow,omitzero"`
+	Owner       NullableRef            `json:"owner,omitzero"`
 	Maintainers *BulkMaintainersUpdate `json:"maintainers,omitempty"`
 	Tags        *BulkTagsUpdate        `json:"tags,omitempty"`
 }
 
 // BulkSettingsUpdate is the update body shared by the settings bulk endpoints
-// (resources, integrations). Nil fields are left untouched.
+// (resources, integrations). Nil and zero fields are left untouched.
 type BulkSettingsUpdate struct {
 	Requestable *bool                  `json:"requestable,omitempty"`
-	Workflow    *BulkEntityRef         `json:"workflow,omitempty"`
-	Owner       *BulkEntityRef         `json:"owner,omitempty"`
+	Workflow    NullableRef            `json:"workflow,omitzero"`
+	Owner       NullableRef            `json:"owner,omitzero"`
 	Maintainers *BulkMaintainersUpdate `json:"maintainers,omitempty"`
 }
 
 // IsEmpty reports whether the update changes nothing.
 func (u BulkSettingsUpdate) IsEmpty() bool {
-	return u.Requestable == nil && u.Workflow == nil && u.Owner == nil && u.Maintainers == nil
+	return u.Requestable == nil && u.Workflow.IsZero() && u.Owner.IsZero() && u.Maintainers == nil
 }
 
 // AsResourceUpdate converts the settings update into a resources bulk update.
@@ -87,10 +127,10 @@ func (u BulkSettingsUpdate) AsResourceUpdate() BulkResourceUpdate {
 }
 
 // BulkRoleUpdate is the update body of PATCH /public/v1/roles/bulk. Roles have
-// no owner or maintainers. Nil fields are left untouched.
+// no owner or maintainers. Nil and zero fields are left untouched.
 type BulkRoleUpdate struct {
-	Requestable *bool          `json:"requestable,omitempty"`
-	Workflow    *BulkEntityRef `json:"workflow,omitempty"`
+	Requestable *bool       `json:"requestable,omitempty"`
+	Workflow    NullableRef `json:"workflow,omitzero"`
 }
 
 // AsRoleUpdate converts the settings update into a roles bulk update; owner

@@ -117,6 +117,7 @@ resource "entitle_integration_settings" "frozen" {
 
 ## Notes
 
+- There is no `inherit_workflow` / `inherit_owner`: integrations have no parent to inherit a workflow or owner from, so they always have their own
 - `entitle_integrations` returns every matching integration (the provider reads all pages), so `data.entitle_integrations.<name>.integrations[*].id` can be passed to `integration_ids` directly
 - `integration_ids` must contain at least one UUID; `additional_maintainers`, when set, at least one maintainer
 - Import is not supported — declare the resource and apply
