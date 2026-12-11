@@ -117,12 +117,12 @@ func (p *EntitleProvider) Schema(
 				Description:         "Provider-wide limits applied to bulk operations.",
 				Attributes: map[string]schema.Attribute{
 					"chunk_size": schema.Int64Attribute{
-						MarkdownDescription: fmt.Sprintf("Maximum number of items sent in a single bulk API request. At least 1. "+
-							"Defaults to `%d`. Can also be set via the `%s` environment variable.", utils.DefaultBulkChunkSize, envBulkChunkSize),
-						Description: fmt.Sprintf("Maximum number of items sent in a single bulk API request. At least 1. "+
-							"Defaults to %d. Can also be set via the %s environment variable.", utils.DefaultBulkChunkSize, envBulkChunkSize),
+						MarkdownDescription: fmt.Sprintf("Maximum number of items sent in a single bulk API request, from 1 to %d (the API's limit). "+
+							"Defaults to `%d`. Can also be set via the `%s` environment variable.", utils.MaxBulkChunkSize, utils.DefaultBulkChunkSize, envBulkChunkSize),
+						Description: fmt.Sprintf("Maximum number of items sent in a single bulk API request, from 1 to %d (the API's limit). "+
+							"Defaults to %d. Can also be set via the %s environment variable.", utils.MaxBulkChunkSize, utils.DefaultBulkChunkSize, envBulkChunkSize),
 						Optional:   true,
-						Validators: []validator.Int64{int64validator.AtLeast(1)},
+						Validators: []validator.Int64{int64validator.Between(1, utils.MaxBulkChunkSize)},
 					},
 					"parallelism": schema.Int64Attribute{
 						MarkdownDescription: fmt.Sprintf("Maximum number of concurrent API requests per bulk operation, including its batched reads (100 IDs each). At least 1. "+
@@ -145,7 +145,9 @@ func resolveBulkConfig(model *BulkProviderModel, getenv func(string) string) (ut
 	var diags diag.Diagnostics
 	cfg := utils.DefaultBulkConfig()
 
-	resolve := func(attr string, envName string, value types.Int64, target *int64) {
+	// maxValue 0 means no upper limit. Configured values are already checked
+	// by the schema validators; only environment variables are checked here.
+	resolve := func(attr string, envName string, value types.Int64, maxValue int64, target *int64) {
 		if !value.IsNull() && !value.IsUnknown() {
 			*target = value.ValueInt64()
 			return
@@ -157,11 +159,15 @@ func resolveBulkConfig(model *BulkProviderModel, getenv func(string) string) (ut
 		}
 
 		v, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil || v < 1 {
+		if err != nil || v < 1 || (maxValue > 0 && v > maxValue) {
+			want := "a positive integer"
+			if maxValue > 0 {
+				want = fmt.Sprintf("an integer from 1 to %d", maxValue)
+			}
 			diags.AddAttributeError(
 				path.Root("bulk").AtName(attr),
 				"Invalid Bulk Configuration",
-				fmt.Sprintf("The %s environment variable must be a positive integer, got: %q.", envName, raw),
+				fmt.Sprintf("The %s environment variable must be %s, got: %q.", envName, want, raw),
 			)
 			return
 		}
@@ -178,8 +184,8 @@ func resolveBulkConfig(model *BulkProviderModel, getenv func(string) string) (ut
 		parallelism = types.Int64Null()
 	}
 
-	resolve("chunk_size", envBulkChunkSize, chunkSize, &cfg.ChunkSize)
-	resolve("parallelism", envBulkParallelism, parallelism, &cfg.Parallelism)
+	resolve("chunk_size", envBulkChunkSize, chunkSize, utils.MaxBulkChunkSize, &cfg.ChunkSize)
+	resolve("parallelism", envBulkParallelism, parallelism, 0, &cfg.Parallelism)
 
 	return cfg, diags
 }

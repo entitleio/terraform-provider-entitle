@@ -565,6 +565,14 @@ func TestUnitIntegrationSettingsResource_Validation(t *testing.T) {
 			config: settingsConfig([]string{intg1}, ""),
 			err:    `At least one of these attributes must be configured`,
 		},
+		"owner not a uuid or email": {
+			config: settingsConfig([]string{intg1}, "  owner = \"EUID-12345\"\n"),
+			err:    `neither a UUID nor an email address`,
+		},
+		"maintainer not a uuid or email": {
+			config: settingsConfig([]string{intg1}, "  maintainers = [{ type = \"user\", id = \"jdoe\" }]\n"),
+			err:    `neither a UUID nor an email address`,
+		},
 		"empty integration_ids": {
 			config: settingsConfig([]string{}, "  requestable = true\n"),
 			err:    `integration_ids set must contain at least 1 elements`,

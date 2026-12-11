@@ -17,7 +17,7 @@ There are two mutually exclusive ways to manage maintainers:
 - **`maintainers` (replace)**: The configured list becomes the exact maintainer list of every resource; existing maintainers not in the list are removed. An empty list (`maintainers = []`) removes all maintainers.
 - **`additional_maintainers` (add)**: The configured maintainers are added and existing maintainers are kept. It works like `entitle_resource_tags`: before adding, the provider reads the affected resources (in the same batches) and records which maintainers it already had. Taking a maintainer out of the list, or a resource out of `resource_ids`, removes only the maintainers this resource added. The record is kept in the provider's private state, so it does not appear in plans.
 
-Maintainers, like the owner, can be given as a UUID or an email address.
+Maintainers, like the owner, are given as a UUID or an email address. Other identifiers the API accepts, such as an EUID, are rejected at plan time: they cannot be matched against what the API returns, so every plan would show a change.
 
 Switching from `additional_maintainers` to `maintainers` replaces the whole list, so the maintainers added earlier are removed unless they are in the new list. Switching from `maintainers` to `additional_maintainers` keeps the current list and adds to it; the maintainers set by the earlier replace count as pre-existing and are never removed.
 

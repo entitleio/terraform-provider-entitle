@@ -559,6 +559,14 @@ func TestUnitResourceSettingsResource_Validation(t *testing.T) {
 			body: "  additional_maintainers = []\n",
 			err:  `must contain at least 1 elements`,
 		},
+		"owner not a uuid or email": {
+			body: "  owner = \"EUID-12345\"\n",
+			err:  `neither a UUID nor an email address`,
+		},
+		"maintainer not a uuid or email": {
+			body: "  additional_maintainers = [{ type = \"group\", id = \"platform-team\" }]\n",
+			err:  `neither a UUID nor an email address`,
+		},
 	}
 
 	for name, tc := range cases {

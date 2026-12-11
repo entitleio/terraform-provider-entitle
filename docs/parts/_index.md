@@ -63,7 +63,7 @@ The following environment variables can be used as an alternative to provider co
 |---------------------|-------------|
 | `ENTITLE_API_KEY` | API key for authentication |
 | `ENTITLE_API_ENDPOINT` | API endpoint URL |
-| `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request, at least `1` (default `1000`) |
+| `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request, `1` to `1000` (default `1000`) |
 | `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent requests per bulk operation, at least `1` (default `4`) |
 | `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/503/504 or network errors, `1` to `50` (default `10`) |
 | `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, at least `1s`, e.g. `10m` (default `10m`) |
@@ -112,7 +112,7 @@ provider "entitle" {
 }
 ```
 
-- `chunk_size` splits large ID lists into several bulk requests.
+- `chunk_size` splits large ID lists into several bulk requests. It can be from `1` to `1000`, the most IDs the bulk API accepts in one request; larger values are rejected at plan time.
 - `parallelism` limits the concurrent requests of each bulk operation, including the batched reads (100 IDs per request) bulk resources perform on refresh. It applies per resource: several bulk resources applied at once each use their own `parallelism`. List data sources (`entitle_roles`, `entitle_resources`, `entitle_integrations`) read their pages one after another and do not use it.
 - Entitle runs one bulk operation per tenant at a time. While another one is running, the provider waits and retries with no attempt limit (every 2s, growing to 30s), until the operation's 60-minute timeout. So bulk jobs themselves run one after another.
 - Each distinct change (for example "remove these maintainers", or one combination of settings) is a separate bulk operation, split into chunks of `chunk_size`. Operations run one after another, removals first.

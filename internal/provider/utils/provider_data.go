@@ -7,6 +7,9 @@ import (
 const (
 	// DefaultBulkChunkSize is the default maximum number of items sent in a single bulk API request.
 	DefaultBulkChunkSize int64 = 1000
+	// MaxBulkChunkSize is the most IDs the bulk endpoints accept in one request;
+	// a larger chunk is rejected with a 400.
+	MaxBulkChunkSize int64 = 1000
 	// DefaultBulkParallelism is the default maximum number of bulk API requests executed concurrently.
 	DefaultBulkParallelism int64 = 4
 )

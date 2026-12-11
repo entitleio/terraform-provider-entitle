@@ -51,6 +51,21 @@ func TestResolveBulkConfig(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "chunk size env at the API limit",
+			env:  map[string]string{envBulkChunkSize: "1000"},
+			want: utils.BulkConfig{ChunkSize: 1000, Parallelism: utils.DefaultBulkParallelism},
+		},
+		{
+			name:    "chunk size env above the API limit",
+			env:     map[string]string{envBulkChunkSize: "2000"},
+			wantErr: true,
+		},
+		{
+			name: "parallelism env has no upper limit",
+			env:  map[string]string{envBulkParallelism: "64"},
+			want: utils.BulkConfig{ChunkSize: utils.DefaultBulkChunkSize, Parallelism: 64},
+		},
+		{
 			name:    "non-positive env",
 			env:     map[string]string{envBulkParallelism: "0"},
 			wantErr: true,

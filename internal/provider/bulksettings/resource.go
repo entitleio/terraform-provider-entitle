@@ -119,7 +119,7 @@ func maintainersAttribute(description string) schema.SetNestedAttribute {
 					MarkdownDescription: "The user or group, as a UUID or an email address.",
 					Description:         "The user or group, as a UUID or an email address.",
 					Validators: []validator.String{
-						stringvalidator.LengthAtLeast(1),
+						validators.UUIDOrEmail{},
 					},
 				},
 			},
@@ -172,7 +172,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			Optional:            true,
 			MarkdownDescription: fmt.Sprintf("Owner of the %s, as a user UUID or email address.", k.Entities),
 			Description:         fmt.Sprintf("Owner of the %s, as a user UUID or email address.", k.Entities),
-			Validators:          []validator.String{stringvalidator.LengthAtLeast(1)},
+			Validators:          []validator.String{validators.UUIDOrEmail{}},
 		}
 	}
 	if k.WithMaintainers {

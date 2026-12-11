@@ -227,6 +227,10 @@ func TestUnitResourceTagsResource_Validation(t *testing.T) {
 			config: tagsConfig([]string{tagsR1}, []string{strings.Repeat("a", 51)}),
 			err:    `string length must be between 2 and 50`,
 		},
+		"chunk_size above the API limit": {
+			config: strings.Replace(tagsConfig([]string{tagsR1}, []string{"pci"}), "chunk_size  = 1\n", "chunk_size  = 2000\n", 1),
+			err:    `value must be between 1 and 1000`,
+		},
 		"missing tags": {
 			config: tagsProviderConfig + fmt.Sprintf(`
 resource "entitle_resource_tags" "test" {
