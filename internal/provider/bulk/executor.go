@@ -19,15 +19,47 @@ import (
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
 )
 
-const (
-	// DefaultTimeout bounds a whole Run when the caller's context has no deadline.
-	DefaultTimeout = 60 * time.Minute
+// DefaultTimeout bounds a whole Run when the caller's context has no deadline.
+const DefaultTimeout = 60 * time.Minute
 
-	defaultPollInterval       = 1 * time.Second
-	defaultMaxPollInterval    = 15 * time.Second
-	defaultConflictBackoff    = 2 * time.Second
-	defaultMaxConflictBackoff = 30 * time.Second
-)
+// Timings are the waits of an Executor: polling a job (growing from
+// PollInterval to MaxPollInterval) and retrying while another bulk operation
+// holds the tenant lock (growing from ConflictBackoff to MaxConflictBackoff).
+type Timings struct {
+	PollInterval       time.Duration
+	MaxPollInterval    time.Duration
+	ConflictBackoff    time.Duration
+	MaxConflictBackoff time.Duration
+}
+
+// defaultTimings are used by NewExecutor. They are a variable only so that
+// tests running the provider against a fake API can shorten them (see
+// SetDefaultTimingsForTesting); users cannot configure them.
+var defaultTimings = Timings{
+	PollInterval:       1 * time.Second,
+	MaxPollInterval:    15 * time.Second,
+	ConflictBackoff:    2 * time.Second,
+	MaxConflictBackoff: 30 * time.Second,
+}
+
+// FastTimingsForTesting are millisecond waits for tests against a fake API,
+// whose jobs finish at once.
+var FastTimingsForTesting = Timings{
+	PollInterval:       time.Millisecond,
+	MaxPollInterval:    5 * time.Millisecond,
+	ConflictBackoff:    time.Millisecond,
+	MaxConflictBackoff: 5 * time.Millisecond,
+}
+
+// SetDefaultTimingsForTesting replaces the timings of executors created from
+// now on and returns a function that restores the previous ones, for use with
+// t.Cleanup. It is meant for provider tests against a fake API, where real
+// waits would add seconds per bulk job. Not safe for parallel tests.
+func SetDefaultTimingsForTesting(t Timings) (restore func()) {
+	prev := defaultTimings
+	defaultTimings = t
+	return func() { defaultTimings = prev }
+}
 
 // SubmitFunc sends one bulk request for the given chunk of IDs.
 //
@@ -87,10 +119,10 @@ func NewExecutor(c *client.ClientWithResponses, cfg utils.BulkConfig) *Executor 
 	return &Executor{
 		client:             c,
 		config:             cfg,
-		PollInterval:       defaultPollInterval,
-		MaxPollInterval:    defaultMaxPollInterval,
-		ConflictBackoff:    defaultConflictBackoff,
-		MaxConflictBackoff: defaultMaxConflictBackoff,
+		PollInterval:       defaultTimings.PollInterval,
+		MaxPollInterval:    defaultTimings.MaxPollInterval,
+		ConflictBackoff:    defaultTimings.ConflictBackoff,
+		MaxConflictBackoff: defaultTimings.MaxConflictBackoff,
 	}
 }
 

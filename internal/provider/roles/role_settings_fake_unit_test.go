@@ -25,6 +25,7 @@ import (
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
 )
 
 var roleSettingsProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
@@ -53,6 +54,8 @@ type fakeRolesAPI struct {
 
 func setupFakeRoles(t *testing.T, ids ...string) *fakeRolesAPI {
 	t.Helper()
+	// Fake jobs finish at once; real waits would add seconds per bulk job.
+	t.Cleanup(bulk.SetDefaultTimingsForTesting(bulk.FastTimingsForTesting))
 	f := &fakeRolesAPI{t: t, roles: map[string]*fakeRole{}, failedJobs: map[string]bool{}}
 	for _, id := range ids {
 		f.roles[id] = &fakeRole{Requestable: true}

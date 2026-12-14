@@ -25,6 +25,7 @@ import (
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
 )
 
 var unitTestProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
@@ -82,6 +83,8 @@ type fakeAPI struct {
 
 func setupFake(t *testing.T, ids ...string) *fakeAPI {
 	t.Helper()
+	// Fake jobs finish at once; real waits would add seconds per bulk job.
+	t.Cleanup(bulk.SetDefaultTimingsForTesting(bulk.FastTimingsForTesting))
 	f := &fakeAPI{t: t, integrations: map[string]*fakeIntegration{}, failedJobs: map[string]bool{}}
 	for _, id := range ids {
 		f.integrations[id] = &fakeIntegration{Requestable: true}

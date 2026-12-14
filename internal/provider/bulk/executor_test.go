@@ -500,3 +500,23 @@ func TestFilterIDs(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+// Executors created after SetDefaultTimingsForTesting use the given timings;
+// restore brings the real ones back.
+func TestSetDefaultTimingsForTesting(t *testing.T) {
+	def := NewExecutor(nil, utils.DefaultBulkConfig())
+	if def.PollInterval != time.Second || def.ConflictBackoff != 2*time.Second {
+		t.Fatalf("default timings = %v / %v", def.PollInterval, def.ConflictBackoff)
+	}
+
+	restore := SetDefaultTimingsForTesting(FastTimingsForTesting)
+	fast := NewExecutor(nil, utils.DefaultBulkConfig())
+	if fast.PollInterval != FastTimingsForTesting.PollInterval || fast.MaxConflictBackoff != FastTimingsForTesting.MaxConflictBackoff {
+		t.Fatalf("fast timings not applied: %v / %v", fast.PollInterval, fast.MaxConflictBackoff)
+	}
+
+	restore()
+	if again := NewExecutor(nil, utils.DefaultBulkConfig()); again.PollInterval != time.Second {
+		t.Fatalf("restore did not bring the defaults back: %v", again.PollInterval)
+	}
+}

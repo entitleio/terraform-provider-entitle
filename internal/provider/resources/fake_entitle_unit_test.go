@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
 )
 
 // fakeEntitle is an in-memory stand-in for the resources and bulk endpoints,
@@ -425,6 +426,8 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 
 func setupFakeEntitle(t *testing.T, tags map[string][]string) *fakeEntitle {
 	t.Helper()
+	// Fake jobs finish at once; real waits would add seconds per bulk job.
+	t.Cleanup(bulk.SetDefaultTimingsForTesting(bulk.FastTimingsForTesting))
 
 	fake := newFakeEntitle(t, tags)
 	srv := httptest.NewServer(fake)
