@@ -61,6 +61,7 @@ type fakeEntitle struct {
 	resources     map[string]*fakeResource
 	conflictsLeft int             // 409 responses to return before accepting bulk requests
 	bulkNotFound  map[string]bool // readable resources the bulk endpoint rejects with 404 (e.g. internal integrations)
+	bulkForbidden map[string]bool // readable resources the bulk endpoint rejects with 403 (API key may not edit them)
 	failNextJob   bool            // next accepted job applies its changes but reports "failed"
 	failedJobs    map[string]bool
 	calls         []client.BulkUpdateResourcesRequest
@@ -69,7 +70,7 @@ type fakeEntitle struct {
 }
 
 func newFakeEntitle(t *testing.T, tags map[string][]string) *fakeEntitle {
-	f := &fakeEntitle{t: t, resources: map[string]*fakeResource{}, bulkNotFound: map[string]bool{}, failedJobs: map[string]bool{}}
+	f := &fakeEntitle{t: t, resources: map[string]*fakeResource{}, bulkNotFound: map[string]bool{}, bulkForbidden: map[string]bool{}, failedJobs: map[string]bool{}}
 	for id, tt := range tags {
 		f.resources[id] = &fakeResource{Tags: tt, Requestable: true}
 	}
@@ -247,6 +248,24 @@ func (f *fakeEntitle) bulkUpdate(w http.ResponseWriter, r *http.Request) {
 			missing = append(missing, id)
 		}
 	}
+	if len(missing) == 0 {
+		// Like main-api's bulkUpdate: 403 with the IDs whose integration the
+		// API key may not edit.
+		var forbidden []string
+		for _, id := range req.Ids {
+			if f.bulkForbidden[id] {
+				forbidden = append(forbidden, id)
+			}
+		}
+		if len(forbidden) > 0 {
+			writeJSON(w, http.StatusForbidden, map[string]any{
+				"errorId": "resource.forbidden",
+				"message": "some resources cannot be edited with this API key",
+				"params":  map[string]any{"ids": forbidden},
+			})
+			return
+		}
+	}
 	if len(missing) > 0 {
 		writeJSON(w, http.StatusNotFound, map[string]any{
 			"errorId": "resource.notFound",
@@ -353,6 +372,14 @@ func (f *fakeEntitle) hideFromBulk(id string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.bulkNotFound[id] = true
+}
+
+// forbidBulk makes the bulk endpoint reject id with 403 (with params.ids), as
+// for a resource whose integration the API key may not edit. It stays readable.
+func (f *fakeEntitle) forbidBulk(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.bulkForbidden[id] = true
 }
 
 // failNext makes the next accepted bulk job apply its changes and then report "failed".

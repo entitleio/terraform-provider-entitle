@@ -2,6 +2,7 @@ package resources_test
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"sort"
 	"testing"
@@ -318,5 +319,84 @@ resource "entitle_resource_tags" "b" {
 			},
 		},
 		CheckDestroy: fake.checkTags(tagsR1, "keep"),
+	})
+}
+
+// The reviewer's case: adding tags to a resource the API key may not edit
+// fails the create (403) and taints the resource. Destroying it must still
+// work: removals skip resources that cannot be edited, so no state rm is needed.
+func TestUnitResourceTagsResource_NotEditableCreateThenDestroy(t *testing.T) {
+	fake := setupFakeEntitle(t, map[string][]string{
+		tagsR1: {"keep"},
+		tagsR2: {"keep"},
+	})
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: unitTestProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				PreConfig:   func() { fake.forbidBulk(tagsR2) },
+				Config:      tagsConfig([]string{tagsR1, tagsR2}, []string{"pci"}),
+				ExpectError: regexp.MustCompile(tagsR2),
+			},
+		},
+		// Destroy of the tainted resource succeeds and leaves only the
+		// pre-existing tags.
+		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
+			fake.checkTags(tagsR1, "keep"),
+			fake.checkTags(tagsR2, "keep"),
+		),
+	})
+}
+
+// Destroy skips a resource that can no longer be edited (it keeps the tag, with
+// a warning) and removes the tags from every other resource.
+func TestUnitResourceTagsResource_DestroySkipsNotEditable(t *testing.T) {
+	fake := setupFakeEntitle(t, map[string][]string{
+		tagsR1: {"keep"},
+		tagsR2: {"keep"},
+		tagsR3: {"keep"},
+	})
+	config := tagsConfig([]string{tagsR1, tagsR2, tagsR3}, []string{"pci"})
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: unitTestProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config},
+			// The API key loses access to r2's integration before destroy.
+			{
+				PreConfig: func() { fake.forbidBulk(tagsR2) },
+				Config:    config,
+			},
+		},
+		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
+			fake.checkTags(tagsR1, "keep"),
+			fake.checkTags(tagsR2, "keep", "pci"), // could not be removed
+			fake.checkTags(tagsR3, "keep"),
+		),
+	})
+}
+
+// Removing a tag skips a resource that cannot be edited and removes it from
+// the others; the apply succeeds.
+func TestUnitResourceTagsResource_RemoveTagSkipsNotEditable(t *testing.T) {
+	fake := setupFakeEntitle(t, map[string][]string{
+		tagsR1: {"keep"},
+		tagsR2: {"keep"},
+	})
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: unitTestProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: tagsConfig([]string{tagsR1, tagsR2}, []string{"pci", "sox"})},
+			{
+				PreConfig: func() { fake.forbidBulk(tagsR2) },
+				Config:    tagsConfig([]string{tagsR1, tagsR2}, []string{"pci"}),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkTags(tagsR1, "keep", "pci"),
+					fake.checkTags(tagsR2, "keep", "pci", "sox"), // could not be removed
+				),
+			},
+		},
 	})
 }
