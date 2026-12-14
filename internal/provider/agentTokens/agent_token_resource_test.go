@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
@@ -14,20 +15,21 @@ import (
 )
 
 func TestAgentTokenResource(t *testing.T) {
+	name := acctest.RandomWithPrefix("TF My Agent Token")
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testhelpers.TestAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			// Create and Read testing
 			{
-				Config: testhelpers.ProviderConfig + `
+				Config: testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_agent_token" "my_agent_token" {
-	name = "TF My Agent Token"
+	name = "%s"
 }
-`,
+`, name),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify
-					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", "TF My Agent Token"),
+					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", name),
 
 					// Verify dynamic values have any value set in the state.
 					resource.TestCheckResourceAttrSet("entitle_agent_token.my_agent_token", "id"),
@@ -36,15 +38,15 @@ resource "entitle_agent_token" "my_agent_token" {
 			},
 			// Update testing
 			{
-				Config: testhelpers.ProviderConfig + `
+				Config: testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_agent_token" "my_agent_token" {
-	name = "TF My Agent Token UPDATED"
+	name = "%s UPDATED"
 }
-`,
+`, name),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify
-					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", "TF My Agent Token UPDATED"),
+					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", name+" UPDATED"),
 				),
 			},
 		},
@@ -91,23 +93,24 @@ func TestAgentTokenResourceRotation(t *testing.T) {
 		})
 	}
 
+	name := acctest.RandomWithPrefix("TF Rotating Agent Token")
 	config := func(rotation string) string {
 		if rotation == "" {
-			return testhelpers.ProviderConfig + `
+			return testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_agent_token" "rotating_agent" {
-	name = "TF Rotating Agent Token"
+	name = "%s"
 }
-`
+`, name)
 		}
 
 		return testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_agent_token" "rotating_agent" {
-	name     = "TF Rotating Agent Token"
+	name     = "%s"
 	rotation = %q
 }
-`, rotation)
+`, name, rotation)
 	}
 
 	resource.Test(t, resource.TestCase{
