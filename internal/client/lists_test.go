@@ -545,7 +545,7 @@ func TestIntegrationsListWithResponse(t *testing.T) {
 	if it.Workflow.Id.String() != "3fa85f64-5717-4562-b3fc-2c963f66afa6" {
 		t.Errorf("workflow = %+v", it.Workflow)
 	}
-	if email, err := it.Owner.Email.Get(); it.Owner.Id.String() != uuid2 || err != nil || string(email) != "user@org.domain" {
+	if email, err := it.Owner.Email.Get(); it.Owner.Id.String() != uuid2 || err != nil || email != "user@org.domain" {
 		t.Errorf("owner = %+v", it.Owner)
 	}
 	if it.Maintainers == nil || len(*it.Maintainers) != 2 {

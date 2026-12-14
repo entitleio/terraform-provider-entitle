@@ -227,7 +227,9 @@ func testNames(ids []uuid.UUID) []string {
 	for i, u := range ids {
 		out[i] = u.String()
 		if name, ok := testIDs.Load(u.String()); ok {
-			out[i] = name.(string)
+			if s, ok := name.(string); ok {
+				out[i] = s
+			}
 		}
 	}
 	return out

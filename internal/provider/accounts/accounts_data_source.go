@@ -181,7 +181,7 @@ func (d *AccountsDataSource) Read(ctx context.Context, req datasource.ReadReques
 		accounts[i] = AccountListItem{
 			ID:          types.StringValue(a.Id.String()),
 			Name:        types.StringValue(a.Name),
-			Email:       types.StringValue(string(a.Email)),
+			Email:       types.StringValue(a.Email),
 			EUID:        types.StringValue(a.Euid),
 			Integration: integration,
 		}

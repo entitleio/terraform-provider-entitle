@@ -349,7 +349,7 @@ func (d *BundleDataSource) getBundleIDByName(ctx context.Context, name string) (
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 

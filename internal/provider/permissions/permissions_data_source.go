@@ -265,7 +265,7 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 			ID: utils.TrimmedStringValue(perm.PermissionId.String()),
 			Actor: &utils.IdEmailModel{
 				Id:    utils.TrimmedStringValue(perm.Account.Id.String()),
-				Email: utils.TrimmedStringValue(string(perm.Account.Email)),
+				Email: utils.TrimmedStringValue(perm.Account.Email),
 			},
 			Role: &utils.Role{
 				ID:       utils.TrimmedStringValue(perm.Role.Id.String()),

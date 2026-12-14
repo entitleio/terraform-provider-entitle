@@ -244,7 +244,7 @@ func mapPermissionToModel(ctx context.Context, model *PermissionResourceModel, p
 	model.ID = utils.TrimmedStringValue(perm.PermissionId.String())
 	actor := &utils.IdEmailModel{
 		Id:    utils.TrimmedStringValue(perm.Account.Id.String()),
-		Email: utils.TrimmedStringValue(string(perm.Account.Email)),
+		Email: utils.TrimmedStringValue(perm.Account.Email),
 	}
 	model.Actor, diags = actor.AsObjectValue(ctx)
 	if diags.HasError() {

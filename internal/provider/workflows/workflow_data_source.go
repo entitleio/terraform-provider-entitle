@@ -478,7 +478,7 @@ func (d *WorkflowDataSource) getWorkflowIDByName(ctx context.Context, name strin
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 

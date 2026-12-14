@@ -52,7 +52,7 @@ func IdentityOf(e *client.EntityResponseSchema) *Identity {
 	}
 	id := &Identity{ID: e.Id.String()}
 	if email, err := e.Email.Get(); err == nil {
-		id.Email = string(email)
+		id.Email = email
 	}
 	return id
 }

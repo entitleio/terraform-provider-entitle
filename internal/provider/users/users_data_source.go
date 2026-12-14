@@ -156,7 +156,7 @@ func (d *UsersDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	for _, u := range results {
 		users = append(users, UserModel{
 			Id:         utils.TrimmedStringValue(u.Id.String()),
-			Email:      utils.TrimmedStringValue(string(u.Email)),
+			Email:      utils.TrimmedStringValue(u.Email),
 			GivenName:  utils.TrimmedStringValue(u.GivenName),
 			FamilyName: utils.TrimmedStringValue(u.FamilyName),
 			CreatedAt:  utils.TrimmedStringValue(u.CreatedAt.GoString()),
