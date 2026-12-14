@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Applies the same settings to many Entitle roles at once using the asynchronous bulk API (PATCH /public/v1/roles/bulk). Use it to set the workflow or requestability of a group of roles — for example every role returned by an entitle_roles data source — without managing each one individually. It works the same way as entitle_resource_settings resource_settings.md and entitle_integration_settings integration_settings.md; roles have no owner or maintainers.
   Key Concepts
-  Only configured attributes are managed: Only the attributes set in the configuration are sent. Everything else on the roles is left untouched. At least one of requestable or workflow_id must be set.Incremental updates: Roles added to role_ids receive every configured setting. Roles that stay only receive the settings that changed.Removing an attribute stops managing it: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.Bulk & asynchronous: IDs are split into chunks of bulk.chunk_size (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports completed.All-or-nothing per chunk: If any ID in a chunk does not exist or cannot be edited — or if the workflow cannot be found — the API rejects the whole chunk, nothing in it is applied, and the error lists the offending IDs.One bulk operation per tenant: Entitle runs bulk operations one at a time per tenant (across roles, resources and integrations). While another one is queued or running, the provider waits and retries automatically. Because of this, bulk.parallelism above 1 does not make bulk jobs run concurrently; it does speed up the batched reads described below.
+  Only configured attributes are managed: Only the attributes set in the configuration are sent. Everything else on the roles is left untouched. At least one of requestable, workflow_id or inherit_workflow must be set.Inherit from the resource: inherit_workflow = true clears the roles' own workflow, so they use their resource's ("Resource default" in the Entitle UI). A role that gets its own workflow again shows as drift and is cleared on the next apply. Conflicts with workflow_id; false is the same as leaving it out.Incremental updates: Roles added to role_ids receive every configured setting. Roles that stay only receive the settings that changed.Removing an attribute stops managing it: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.Bulk & asynchronous: IDs are split into chunks of bulk.chunk_size (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports completed.All-or-nothing per chunk: If any ID in a chunk does not exist or cannot be edited — or if the workflow cannot be found — the API rejects the whole chunk, nothing in it is applied, and the error lists the offending IDs.One bulk operation per tenant: Entitle runs bulk operations one at a time per tenant (across roles, resources and integrations). While another one is queued or running, the provider waits and retries automatically. Because of this, bulk.parallelism above 1 does not make bulk jobs run concurrently; it does speed up the batched reads described below.
   Removing Roles and Destroy
   Removing an ID: Removing an ID from role_ids leaves that role's settings as they are.Destroy: Destroying this resource (or removing the block) only removes it from Terraform state. All settings stay as they are in Entitle, the same as entitle_role_synced.
   Drift Detection
@@ -48,6 +48,13 @@ description: |-
     workflow_id = data.entitle_workflow.two_step_approval.id
   }
   
+  Reset the Workflow to the Resource Default
+  
+  resource "entitle_role_settings" "inherit" {
+    role_ids         = data.entitle_roles.repo.roles[*].id
+    inherit_workflow = true
+  }
+  
   Explicit List of Roles
   
   resource "entitle_role_settings" "selected" {
@@ -69,7 +76,8 @@ Applies the same settings to many Entitle roles at once using the asynchronous b
 
 ## Key Concepts
 
-- **Only configured attributes are managed**: Only the attributes set in the configuration are sent. Everything else on the roles is left untouched. At least one of `requestable` or `workflow_id` must be set.
+- **Only configured attributes are managed**: Only the attributes set in the configuration are sent. Everything else on the roles is left untouched. At least one of `requestable`, `workflow_id` or `inherit_workflow` must be set.
+- **Inherit from the resource**: `inherit_workflow = true` clears the roles' own workflow, so they use their resource's ("Resource default" in the Entitle UI). A role that gets its own workflow again shows as drift and is cleared on the next apply. Conflicts with `workflow_id`; `false` is the same as leaving it out.
 - **Incremental updates**: Roles added to `role_ids` receive every configured setting. Roles that stay only receive the settings that changed.
 - **Removing an attribute stops managing it**: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.
 - **Bulk & asynchronous**: IDs are split into chunks of `bulk.chunk_size` (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports `completed`.
@@ -143,6 +151,15 @@ resource "entitle_role_settings" "admins" {
 }
 ```
 
+### Reset the Workflow to the Resource Default
+
+```terraform
+resource "entitle_role_settings" "inherit" {
+  role_ids         = data.entitle_roles.repo.roles[*].id
+  inherit_workflow = true
+}
+```
+
 ### Explicit List of Roles
 
 ```terraform
@@ -175,6 +192,7 @@ resource "entitle_role_settings" "selected" {
 
 ### Optional
 
+- `inherit_workflow` (Boolean) When `true`, the roles have no workflow of their own and use their resource's workflow ("Resource default" in the Entitle UI). A roles that has its own workflow again shows as drift. `false` is the same as leaving it out: the workflow is not managed. Conflicts with `workflow_id`.
 - `requestable` (Boolean) Whether users can request access to the roles.
 - `skip_missing_ids` (Boolean) When `true`, roles that no longer exist in Entitle (for example, deleted by a sync between plan and apply), and roles the API key is not allowed to edit, are skipped with a warning, and the change is applied to all other roles. When `false` (default), the apply fails and names them. Removing what this resource added always skips such roles, with a warning for those that could not be edited.
 - `workflow_id` (String) ID (UUID) of the default approval workflow for the roles.

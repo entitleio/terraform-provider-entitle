@@ -308,7 +308,7 @@ func (d *RolesDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	}
 
 	items, apiResp, err := client.ListAll(ctx, query, d.client.RolesListWithResponse,
-		func(r client.IntegrationResourceRoleListItemResponseSchema) string { return r.Id.String() })
+		func(r client.IntegrationResourceRoleListResultSchema) string { return r.Id.String() })
 	if err != nil {
 		resp.Diagnostics.AddError(
 			utils.ErrApiConnection.Error(),
@@ -325,23 +325,24 @@ func (d *RolesDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 
 	if data.Filter != nil {
 		items = utils.SearchByName(items, data.Filter.Search.ValueString(),
-			func(r client.IntegrationResourceRoleListItemResponseSchema) string { return r.Name })
+			func(r client.IntegrationResourceRoleListResultSchema) string { return r.Name })
 	}
 
 	roles := make([]RoleListItem, len(items))
 	for i, r := range items {
+		externalID, _ := r.ExternalId.Get() // "" when null
 		roles[i] = RoleListItem{
 			ID:          types.StringValue(r.Id.String()),
 			Name:        types.StringValue(r.Name),
-			ExternalID:  types.StringValue(r.GetExternalID()),
-			Requestable: types.BoolPointerValue(r.Requestable),
+			ExternalID:  types.StringValue(externalID),
+			Requestable: types.BoolValue(r.Requestable),
 			ResourceID:  types.StringValue(r.Resource.Id.String()),
 		}
 
-		if r.Workflow != nil {
+		if wf, err := r.Workflow.Get(); err == nil {
 			roles[i].Workflow = new(utils.IdNameModel{
-				ID:   utils.TrimmedStringValue(r.Workflow.Id.String()),
-				Name: utils.TrimmedStringValue(r.Workflow.Name),
+				ID:   utils.TrimmedStringValue(wf.Id.String()),
+				Name: utils.TrimmedStringValue(wf.Name),
 			})
 		}
 	}

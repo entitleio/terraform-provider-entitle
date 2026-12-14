@@ -5,14 +5,14 @@ subcategory: ""
 description: |-
   Applies the same settings to many Entitle resources at once using the asynchronous bulk API (PATCH /public/v1/resources/bulk). Use it to set the workflow, owner, maintainers or requestability of large groups of resources — for example every resource returned by an entitle_resources data source — without managing each one individually.
   Key Concepts
-  Only configured attributes are managed: Only the attributes set in the configuration are sent. Everything else on the resources is left untouched. At least one of requestable, workflow_id, owner, maintainers or additional_maintainers must be set.Incremental updates: Resources added to resource_ids receive every configured setting. Resources that stay only receive the settings that changed.Removing an attribute stops managing it: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.Bulk & asynchronous: IDs are split into chunks of bulk.chunk_size (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports completed.All-or-nothing per chunk: If any ID in a chunk does not exist, belongs to an internal Entitle integration or cannot be edited — or if the workflow, owner or a maintainer cannot be found — the API rejects the whole chunk, nothing in it is applied, and the error lists the offending IDs.One bulk operation per tenant: Entitle runs bulk operations one at a time per tenant (across roles, resources and integrations). While another one is queued or running, the provider waits and retries automatically. Because of this, bulk.parallelism above 1 does not make bulk jobs run concurrently; it does speed up the batched reads described below.
+  Only configured attributes are managed: Only the attributes set in the configuration are sent. Everything else on the resources is left untouched. At least one of requestable, workflow_id, owner, maintainers, additional_maintainers, inherit_workflow or inherit_owner must be set.Inherit from the integration: inherit_workflow = true and inherit_owner = true clear the resources' own workflow or owner, so they use their integration's ("Integration default" in the Entitle UI). A resource that gets its own workflow or owner again shows as drift and is cleared on the next apply. Each conflicts with workflow_id / owner; false is the same as leaving it out.Incremental updates: Resources added to resource_ids receive every configured setting. Resources that stay only receive the settings that changed.Removing an attribute stops managing it: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.Bulk & asynchronous: IDs are split into chunks of bulk.chunk_size (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports completed.All-or-nothing per chunk: If any ID in a chunk does not exist, belongs to an internal Entitle integration or cannot be edited — or if the workflow, owner or a maintainer cannot be found — the API rejects the whole chunk, nothing in it is applied, and the error lists the offending IDs.One bulk operation per tenant: Entitle runs bulk operations one at a time per tenant (across roles, resources and integrations). While another one is queued or running, the provider waits and retries automatically. Because of this, bulk.parallelism above 1 does not make bulk jobs run concurrently; it does speed up the batched reads described below.
   Maintainers
   There are two mutually exclusive ways to manage maintainers:
   maintainers (replace): The configured list becomes the exact maintainer list of every resource; existing maintainers not in the list are removed. An empty list (maintainers = []) removes all maintainers.additional_maintainers (add): The configured maintainers are added and existing maintainers are kept. It works like entitle_resource_tags: before adding, the provider reads the affected resources (in the same batches) and records which maintainers it already had. Taking a maintainer out of the list, or a resource out of resource_ids, removes only the maintainers this resource added. The record is kept in the provider's private state, so it does not appear in plans.
-  Maintainers, like the owner, can be given as a UUID or an email address.
+  Maintainers, like the owner, are given as a UUID or an email address. Other identifiers the API accepts, such as an EUID, are rejected at plan time: they cannot be matched against what the API returns, so every plan would show a change.
   Switching from additional_maintainers to maintainers replaces the whole list, so the maintainers added earlier are removed unless they are in the new list. Switching from maintainers to additional_maintainers keeps the current list and adds to it; the maintainers set by the earlier replace count as pre-existing and are never removed.
   Removing Resources and Destroy
-  Removing an ID: Removing an ID from resource_ids leaves that resource's settings as they are. Only additional maintainers this resource added are removed from it.Destroy: Destroying this resource (or removing the block) only removes it from Terraform state. All settings and maintainers — including additional maintainers — stay as they are in Entitle, the same as entitle_role_synced.
+  Removing an ID: Removing an ID from resource_ids leaves that resource's settings as they are. Only additional maintainers this resource added are removed from it.Destroy: Destroying this resource (or removing the block) removes the additional_maintainers it added, from every resource it manages, the same way entitle_resource_tags removes its tags. Maintainers that were already there, or were added outside Terraform, stay. All settings (requestable, workflow_id, owner, and maintainers in replace mode) stay as they are in Entitle, the same as entitle_role_synced. Resources that no longer exist are skipped; those the API key may not edit are skipped with a warning and keep the maintainers. To stop managing the resource without removing anything, use a removed block with lifecycle { destroy = false } (Terraform 1.7+) or terraform state rm.
   Drift Detection
   Every refresh reads every resource in batches: Resources are read with the list endpoint, 100 IDs per request, with up to bulk.parallelism requests at a time — about 10 requests for 1,000 resources.Changed settings are re-applied: A resource whose configured settings differ — or that is missing one of the additional_maintainers — is shown as a change in the next plan, and apply sends every configured setting to that resource only.Matching: The owner and maintainers match by UUID or email, ignoring case. A maintainer must also match its type (user or group): a maintainer configured with the wrong type never matches and shows as drift on every plan. With maintainers, any extra maintainer is drift; with additional_maintainers, extra maintainers are ignored.Unmanaged attributes are ignored: Changes to attributes not set in the configuration are not drift.Deleted resources: A resource that no longer exists is dropped from state. If its ID is still in resource_ids, the next apply fails with a 404 listing that ID; remove it from the configuration.
   Error Handling
@@ -63,6 +63,14 @@ description: |-
     ]
   }
   
+  Reset Workflow and Owner to the Integration Default
+  
+  resource "entitle_resource_settings" "aws_inherit" {
+    resource_ids     = data.entitle_resources.aws.resources[*].id
+    inherit_workflow = true
+    inherit_owner    = true
+  }
+  
   Make Resources Non-Requestable
   
   resource "entitle_resource_settings" "frozen" {
@@ -97,7 +105,8 @@ Applies the same settings to many Entitle resources at once using the asynchrono
 
 ## Key Concepts
 
-- **Only configured attributes are managed**: Only the attributes set in the configuration are sent. Everything else on the resources is left untouched. At least one of `requestable`, `workflow_id`, `owner`, `maintainers` or `additional_maintainers` must be set.
+- **Only configured attributes are managed**: Only the attributes set in the configuration are sent. Everything else on the resources is left untouched. At least one of `requestable`, `workflow_id`, `owner`, `maintainers`, `additional_maintainers`, `inherit_workflow` or `inherit_owner` must be set.
+- **Inherit from the integration**: `inherit_workflow = true` and `inherit_owner = true` clear the resources' own workflow or owner, so they use their integration's ("Integration default" in the Entitle UI). A resource that gets its own workflow or owner again shows as drift and is cleared on the next apply. Each conflicts with `workflow_id` / `owner`; `false` is the same as leaving it out.
 - **Incremental updates**: Resources added to `resource_ids` receive every configured setting. Resources that stay only receive the settings that changed.
 - **Removing an attribute stops managing it**: If an attribute is removed from the configuration, nothing is sent and its current value stays as it is.
 - **Bulk & asynchronous**: IDs are split into chunks of `bulk.chunk_size` (provider setting). Each chunk is submitted as a bulk job and the provider waits until the job reports `completed`.
@@ -111,14 +120,14 @@ There are two mutually exclusive ways to manage maintainers:
 - **`maintainers` (replace)**: The configured list becomes the exact maintainer list of every resource; existing maintainers not in the list are removed. An empty list (`maintainers = []`) removes all maintainers.
 - **`additional_maintainers` (add)**: The configured maintainers are added and existing maintainers are kept. It works like `entitle_resource_tags`: before adding, the provider reads the affected resources (in the same batches) and records which maintainers it already had. Taking a maintainer out of the list, or a resource out of `resource_ids`, removes only the maintainers this resource added. The record is kept in the provider's private state, so it does not appear in plans.
 
-Maintainers, like the owner, can be given as a UUID or an email address.
+Maintainers, like the owner, are given as a UUID or an email address. Other identifiers the API accepts, such as an EUID, are rejected at plan time: they cannot be matched against what the API returns, so every plan would show a change.
 
 Switching from `additional_maintainers` to `maintainers` replaces the whole list, so the maintainers added earlier are removed unless they are in the new list. Switching from `maintainers` to `additional_maintainers` keeps the current list and adds to it; the maintainers set by the earlier replace count as pre-existing and are never removed.
 
 ## Removing Resources and Destroy
 
 - **Removing an ID**: Removing an ID from `resource_ids` leaves that resource's settings as they are. Only additional maintainers this resource added are removed from it.
-- **Destroy**: Destroying this resource (or removing the block) only removes it from Terraform state. All settings and maintainers — including additional maintainers — stay as they are in Entitle, the same as `entitle_role_synced`.
+- **Destroy**: Destroying this resource (or removing the block) removes the `additional_maintainers` it added, from every resource it manages, the same way `entitle_resource_tags` removes its tags. Maintainers that were already there, or were added outside Terraform, stay. All settings (`requestable`, `workflow_id`, `owner`, and `maintainers` in replace mode) stay as they are in Entitle, the same as `entitle_role_synced`. Resources that no longer exist are skipped; those the API key may not edit are skipped with a warning and keep the maintainers. To stop managing the resource without removing anything, use a `removed` block with `lifecycle { destroy = false }` (Terraform 1.7+) or `terraform state rm`.
 
 ## Drift Detection
 
@@ -196,6 +205,16 @@ resource "entitle_resource_settings" "on_call" {
 }
 ```
 
+### Reset Workflow and Owner to the Integration Default
+
+```terraform
+resource "entitle_resource_settings" "aws_inherit" {
+  resource_ids     = data.entitle_resources.aws.resources[*].id
+  inherit_workflow = true
+  inherit_owner    = true
+}
+```
+
 ### Make Resources Non-Requestable
 
 ```terraform
@@ -245,6 +264,8 @@ resource "entitle_resource_settings" "aws" {
 ### Optional
 
 - `additional_maintainers` (Attributes Set) Maintainers added to every resource in `resource_ids`, keeping existing ones. Only maintainers added by this resource are removed when they are taken out of the list or a resource is removed from `resource_ids`. Conflicts with `maintainers`. (see [below for nested schema](#nestedatt--additional_maintainers))
+- `inherit_owner` (Boolean) When `true`, the resources have no owner of their own and use their integration's owner ("Integration default" in the Entitle UI). A resources that has its own owner again shows as drift. `false` is the same as leaving it out: the owner is not managed. Conflicts with `owner`.
+- `inherit_workflow` (Boolean) When `true`, the resources have no workflow of their own and use their integration's workflow ("Integration default" in the Entitle UI). A resources that has its own workflow again shows as drift. `false` is the same as leaving it out: the workflow is not managed. Conflicts with `workflow_id`.
 - `maintainers` (Attributes Set) The exact list of maintainers for every resource in `resource_ids`; replaces existing maintainers. An empty list removes all maintainers. Conflicts with `additional_maintainers`. (see [below for nested schema](#nestedatt--maintainers))
 - `owner` (String) Owner of the resources, as a user UUID or email address.
 - `requestable` (Boolean) Whether users can request access to the resources.

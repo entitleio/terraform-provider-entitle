@@ -55,7 +55,7 @@ type Kind struct {
 	// lower-cased ID; entities that do not exist are absent.
 	Fetch func(ctx context.Context, c *client.ClientWithResponses, parallelism int, ids []string) (map[string]*Entity, error)
 	// Submit returns the bulk submit function for one update.
-	Submit func(c *client.ClientWithResponses, u client.BulkSettingsUpdate) bulk.SubmitFunc
+	Submit func(c *client.ClientWithResponses, u Update) bulk.SubmitFunc
 	// WithOwner enables the owner attribute; WithMaintainers enables
 	// maintainers and additional_maintainers. requestable and workflow_id are
 	// always available.
@@ -410,7 +410,7 @@ func (r *Resource) Delete(ctx context.Context, req resource.DeleteRequest, resp 
 // (skip_missing_ids) is set. The result lists the skipped IDs.
 func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePlan, prior, desired settingsSpec, skipMissing bool) (bulk.Result, error) {
 	ids := a.IDs()
-	updates := map[string]client.BulkSettingsUpdate{}
+	updates := map[string]Update{}
 
 	full := desired.update()
 	changed := desired.changedSince(prior).update()
@@ -424,6 +424,15 @@ func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePl
 			updates[id] = changed
 		}
 	}
+	// Removing additional maintainers this resource added always skips
+	// entities that no longer exist or cannot be edited (documented for
+	// skip_missing_ids): from IDs removed from the ID list, and maintainers
+	// removed from additional_maintainers on entities that stay. Additions are
+	// part of the settings update, which skips them only with skipMissing.
+	removals := map[string]Update{}
+	for id, c := range p.RemovalsByID {
+		removals[id] = Update{Maintainers: maintainersChange(c)}
+	}
 	for id, c := range p.ChangesByID {
 		u := updates[id]
 		if u.Maintainers != nil {
@@ -431,13 +440,11 @@ func (r *Resource) apply(ctx context.Context, a bulk.Additive, p bulk.AdditivePl
 			// any add/remove of additional maintainers is superseded.
 			continue
 		}
-		u.Maintainers = maintainersChange(c)
+		if len(c.Remove) > 0 {
+			removals[id] = Update{Maintainers: maintainersChange(bulk.Change{Remove: c.Remove})}
+		}
+		u.Maintainers = maintainersChange(bulk.Change{Add: c.Add})
 		updates[id] = u
-	}
-
-	removals := map[string]client.BulkSettingsUpdate{}
-	for id, c := range p.RemovalsByID {
-		removals[id] = client.BulkSettingsUpdate{Maintainers: maintainersChange(c)}
 	}
 
 	ops := append(
@@ -463,17 +470,17 @@ func (r *Resource) removeOwnedAdditional(ctx context.Context, name string, d dec
 	if len(d.settings.additional) == 0 {
 		return bulk.Result{}, nil
 	}
-	removals := map[string]client.BulkSettingsUpdate{}
+	removals := map[string]Update{}
 	for _, g := range owned.RemoveAll(d.ids, d.additionalKeys()) {
 		for _, id := range g.IDs {
-			removals[id] = client.BulkSettingsUpdate{Maintainers: maintainersChange(g.Change)}
+			removals[id] = Update{Maintainers: maintainersChange(g.Change)}
 		}
 	}
 	return r.executor.RunAll(ctx, r.operations(name, removals, true)...)
 }
 
 // operations groups entities with identical updates into bulk operations.
-func (r *Resource) operations(name string, updates map[string]client.BulkSettingsUpdate, skipMissing bool) []bulk.Operation {
+func (r *Resource) operations(name string, updates map[string]Update, skipMissing bool) []bulk.Operation {
 	groups := bulk.GroupBy(updates, updateKey)
 	ops := make([]bulk.Operation, 0, len(groups))
 	for _, g := range groups {
@@ -488,7 +495,7 @@ func (r *Resource) operations(name string, updates map[string]client.BulkSetting
 }
 
 // updateKey identifies an update for grouping; "" means nothing to send.
-func updateKey(u client.BulkSettingsUpdate) string {
+func updateKey(u Update) string {
 	if u.IsEmpty() {
 		return ""
 	}

@@ -173,13 +173,13 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 	params := client.PermissionsIndexParams{}
 	if data.Filter != nil {
 		if data.Filter.IntegrationID.ValueString() != "" {
-			params.IntegrationId = data.Filter.IntegrationID.ValueStringPointer()
+			params.IntegrationId = utils.TerraformValueToNullableUUID(data.Filter.IntegrationID)
 		}
 		if data.Filter.ResourceID.ValueString() != "" {
-			params.ResourceId = data.Filter.ResourceID.ValueStringPointer()
+			params.ResourceId = utils.TerraformValueToNullableUUID(data.Filter.ResourceID)
 		}
 		if data.Filter.RoleID.ValueString() != "" {
-			params.RoleId = data.Filter.RoleID.ValueStringPointer()
+			params.RoleId = utils.TerraformValueToNullableUUID(data.Filter.RoleID)
 		}
 		if data.Filter.Search.ValueString() != "" {
 			params.Search = data.Filter.Search.ValueStringPointer()
@@ -194,7 +194,7 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 	if data.Filter.AccountID.ValueString() != "" {
 		accountId := uuid.MustParse(data.Filter.AccountID.ValueString())
 
-		permissionsResp, err := d.client.PermissionsIndexAccountWithResponse(ctx, accountId, &client.PermissionsIndexAccountParams{
+		permissionsResp, err := d.client.PermissionsByAccountWithResponse(ctx, accountId, &client.PermissionsByAccountParams{
 			Page:          params.Page,
 			PerPage:       params.PerPage,
 			IntegrationId: params.IntegrationId,
@@ -265,7 +265,7 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 			ID: utils.TrimmedStringValue(perm.PermissionId.String()),
 			Actor: &utils.IdEmailModel{
 				Id:    utils.TrimmedStringValue(perm.Account.Id.String()),
-				Email: utils.TrimmedStringValue(perm.Account.Email),
+				Email: utils.TrimmedStringValue(string(perm.Account.Email)),
 			},
 			Role: &utils.Role{
 				ID:       utils.TrimmedStringValue(perm.Role.Id.String()),

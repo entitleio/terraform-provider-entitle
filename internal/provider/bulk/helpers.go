@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
@@ -31,13 +33,88 @@ func NewExecutorFromProviderData(providerData any) (*Executor, *client.ClientWit
 
 // ResourcesUpdate returns a SubmitFunc that applies update to each chunk via
 // PATCH /public/v1/resources/bulk.
-func ResourcesUpdate(c *client.ClientWithResponses, update client.BulkResourceUpdate) SubmitFunc {
-	return func(ctx context.Context, ids []string) (*client.BulkSubmitResponse, error) {
-		return c.ResourcesBulkUpdateWithResponse(ctx, client.BulkUpdateResourcesRequest{
-			Ids:    ids,
+func ResourcesUpdate(c *client.ClientWithResponses, update client.IntegrationResourcesBulkUpdateFieldsSchema) SubmitFunc {
+	return func(ctx context.Context, ids []string) (Submitted, error) {
+		uuids, err := ParseIDs(ids)
+		if err != nil {
+			return Submitted{}, err
+		}
+		resp, err := c.ResourcesBulkUpdateWithResponse(ctx, client.IntegrationResourcesBulkUpdateBodySchema{
+			Ids:    uuids,
 			Update: update,
 		})
+		if err != nil {
+			return Submitted{}, err
+		}
+
+		out := Submitted{StatusCode: resp.StatusCode(), Body: resp.Body}
+		if resp.JSON202 != nil {
+			out.HasJob, out.JobID, out.Count = true, resp.JSON202.Result.JobId, resp.JSON202.Result.Count
+		}
+		return out, nil
 	}
+}
+
+// IntegrationsUpdate returns a SubmitFunc that applies update to each chunk via
+// PATCH /public/v1/integrations/bulk.
+func IntegrationsUpdate(c *client.ClientWithResponses, update client.IntegrationsBulkUpdateFieldsSchema) SubmitFunc {
+	return func(ctx context.Context, ids []string) (Submitted, error) {
+		uuids, err := ParseIDs(ids)
+		if err != nil {
+			return Submitted{}, err
+		}
+		resp, err := c.IntegrationsBulkUpdateWithResponse(ctx, client.IntegrationsBulkUpdateBodySchema{
+			Ids:    uuids,
+			Update: update,
+		})
+		if err != nil {
+			return Submitted{}, err
+		}
+
+		out := Submitted{StatusCode: resp.StatusCode(), Body: resp.Body}
+		if resp.JSON202 != nil {
+			out.HasJob, out.JobID, out.Count = true, resp.JSON202.Result.JobId, resp.JSON202.Result.Count
+		}
+		return out, nil
+	}
+}
+
+// RolesUpdate returns a SubmitFunc that applies update to each chunk via
+// PATCH /public/v1/roles/bulk.
+func RolesUpdate(c *client.ClientWithResponses, update client.IntegrationResourceRolesBulkUpdateFieldsSchema) SubmitFunc {
+	return func(ctx context.Context, ids []string) (Submitted, error) {
+		uuids, err := ParseIDs(ids)
+		if err != nil {
+			return Submitted{}, err
+		}
+		resp, err := c.RolesBulkUpdateWithResponse(ctx, client.IntegrationResourceRolesBulkUpdateBodySchema{
+			Ids:    uuids,
+			Update: update,
+		})
+		if err != nil {
+			return Submitted{}, err
+		}
+
+		out := Submitted{StatusCode: resp.StatusCode(), Body: resp.Body}
+		if resp.JSON202 != nil {
+			out.HasJob, out.JobID, out.Count = true, resp.JSON202.Result.JobId, resp.JSON202.Result.Count
+		}
+		return out, nil
+	}
+}
+
+// ParseIDs converts entity IDs (validated as UUIDs in the schemas) into the
+// UUIDs the generated bulk bodies take.
+func ParseIDs(ids []string) ([]openapi_types.UUID, error) {
+	out := make([]openapi_types.UUID, len(ids))
+	for i, id := range ids {
+		u, err := uuid.Parse(id)
+		if err != nil {
+			return nil, fmt.Errorf("invalid id %q: %w", id, err)
+		}
+		out[i] = u
+	}
+	return out, nil
 }
 
 // StringSet converts a known types.Set of strings into a slice. Null/unknown sets yield nil.

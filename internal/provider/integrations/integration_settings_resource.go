@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/entitleio/terraform-provider-entitle/docs"
@@ -31,19 +32,15 @@ func integrationSettingsKind() bulksettings.Kind {
 		Fetch:               fetchIntegrationSettings,
 		WithOwner:           true,
 		WithMaintainers:     true,
-		Submit: func(c *client.ClientWithResponses, u client.BulkSettingsUpdate) bulk.SubmitFunc {
-			return func(ctx context.Context, ids []string) (*client.BulkSubmitResponse, error) {
-				return c.IntegrationsBulkUpdateWithResponse(ctx, client.BulkUpdateIntegrationsRequest{Ids: ids, Update: u})
-			}
-		},
+		Submit:              bulksettings.SubmitIntegrations,
 	}
 }
 
 // fetchIntegrationSettings reads integrations (100 per list request) into the common settings view.
 func fetchIntegrationSettings(ctx context.Context, c *client.ClientWithResponses, parallelism int, ids []string) (map[string]*bulksettings.Entity, error) {
 	found, err := bulk.FetchByIDs(ctx, parallelism, ids,
-		func(ctx context.Context, chunk []string) ([]client.BulkIntegrationItem, error) {
-			resp, err := c.IntegrationsBulkListWithResponse(ctx, client.ListQuery{IDs: chunk, PerPage: client.MaxListPerPage})
+		func(ctx context.Context, chunk []string) ([]client.IntegrationListItemResponseSchema, error) {
+			resp, err := c.IntegrationsListWithResponse(ctx, client.ListQuery{IDs: chunk, PerPage: client.MaxListPerPage})
 			if err != nil {
 				return nil, fmt.Errorf("listing integrations: %w", err)
 			}
@@ -52,7 +49,7 @@ func fetchIntegrationSettings(ctx context.Context, c *client.ClientWithResponses
 			}
 			return resp.Result, nil
 		},
-		func(it client.BulkIntegrationItem) string { return it.Id.String() },
+		func(it client.IntegrationListItemResponseSchema) string { return it.Id.String() },
 	)
 	if err != nil {
 		return nil, err
@@ -60,17 +57,20 @@ func fetchIntegrationSettings(ctx context.Context, c *client.ClientWithResponses
 
 	out := make(map[string]*bulksettings.Entity, len(found))
 	for id, it := range found {
-		maintainers, err := bulksettings.ParseMaintainers(it.Maintainers)
-		if err != nil {
-			return nil, fmt.Errorf("integration %s: reading maintainers: %w", id, err)
+		var maintainers []bulksettings.Maintainer
+		if it.Maintainers != nil {
+			if maintainers, err = bulksettings.ParseMaintainers(*it.Maintainers); err != nil {
+				return nil, fmt.Errorf("integration %s: reading maintainers: %w", id, err)
+			}
 		}
-		e := &bulksettings.Entity{
-			Requestable: it.Requestable,
-			Owner:       bulksettings.IdentityOf(it.Owner),
-			Maintainers: maintainers,
-		}
-		if it.Workflow != nil {
+		// The spec types workflow and owner as required objects, so a null
+		// from the API decodes to a zero value: treat the zero ID as none.
+		e := &bulksettings.Entity{Requestable: it.Requestable, Maintainers: maintainers}
+		if it.Workflow.Id != uuid.Nil {
 			e.WorkflowID = it.Workflow.Id.String()
+		}
+		if it.Owner.Id != uuid.Nil {
+			e.Owner = bulksettings.IdentityOf(&it.Owner)
 		}
 		out[id] = e
 	}

@@ -144,7 +144,7 @@ func (d *AccountsDataSource) Read(ctx context.Context, req datasource.ReadReques
 	}
 
 	params := client.AccountsIndexParams{
-		IntegrationId: data.IntegrationID.ValueString(),
+		IntegrationId: utils.TerraformValueToUUID(data.IntegrationID),
 	}
 
 	if data.Filter != nil {
@@ -181,7 +181,7 @@ func (d *AccountsDataSource) Read(ctx context.Context, req datasource.ReadReques
 		accounts[i] = AccountListItem{
 			ID:          types.StringValue(a.Id.String()),
 			Name:        types.StringValue(a.Name),
-			Email:       types.StringValue(a.Email),
+			Email:       types.StringValue(string(a.Email)),
 			EUID:        types.StringValue(a.Euid),
 			Integration: integration,
 		}

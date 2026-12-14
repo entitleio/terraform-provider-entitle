@@ -13,9 +13,9 @@ import (
 // fetchResourcesForBulk reads the given resources with the list endpoint,
 // up to client.MaxListIDs per request and parallelism requests at a time.
 // The result is keyed by lower-cased ID; resources that do not exist are absent.
-func fetchResourcesForBulk(ctx context.Context, c *client.ClientWithResponses, parallelism int, ids []string) (map[string]*client.IntegrationResourceResultSchema, error) {
+func fetchResourcesForBulk(ctx context.Context, c *client.ClientWithResponses, parallelism int, ids []string) (map[string]*client.IntegrationResourceDetailedListItemResponseSchema, error) {
 	found, err := bulk.FetchByIDs(ctx, parallelism, ids,
-		func(ctx context.Context, chunk []string) ([]client.IntegrationResourceResultSchema, error) {
+		func(ctx context.Context, chunk []string) ([]client.IntegrationResourceDetailedListItemResponseSchema, error) {
 			resp, err := c.ResourcesListWithResponse(ctx, client.ListQuery{IDs: chunk, PerPage: client.MaxListPerPage})
 			if err != nil {
 				return nil, fmt.Errorf("listing resources: %w", err)
@@ -25,13 +25,13 @@ func fetchResourcesForBulk(ctx context.Context, c *client.ClientWithResponses, p
 			}
 			return resp.Result, nil
 		},
-		func(r client.IntegrationResourceResultSchema) string { return r.Id.String() },
+		func(r client.IntegrationResourceDetailedListItemResponseSchema) string { return r.Id.String() },
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	out := make(map[string]*client.IntegrationResourceResultSchema, len(found))
+	out := make(map[string]*client.IntegrationResourceDetailedListItemResponseSchema, len(found))
 	for id, res := range found {
 		out[id] = &res
 	}
@@ -46,7 +46,7 @@ func inspectResources(
 	c *client.ClientWithResponses,
 	parallelism int,
 	want map[string][]string,
-	check func(res *client.IntegrationResourceResultSchema, values []string) (bulk.Presence, error),
+	check func(res *client.IntegrationResourceDetailedListItemResponseSchema, values []string) (bulk.Presence, error),
 ) (map[string]bulk.Presence, error) {
 	found, err := fetchResourcesForBulk(ctx, c, parallelism, bulk.SortedKeys(want))
 	if err != nil {

@@ -51,8 +51,8 @@ func IdentityOf(e *client.EntityResponseSchema) *Identity {
 		return nil
 	}
 	id := &Identity{ID: e.Id.String()}
-	if e.Email != nil {
-		id.Email = string(*e.Email)
+	if email, err := e.Email.Get(); err == nil {
+		id.Email = string(email)
 	}
 	return id
 }
@@ -145,14 +145,11 @@ func (s settingsSpec) changedSince(prior settingsSpec) settingsSpec {
 
 // update converts the replace-mode settings into a bulk update body.
 // Additional maintainers are handled by the additive planner.
-func (s settingsSpec) update() client.BulkSettingsUpdate {
-	var u client.BulkSettingsUpdate
-	u.Requestable = s.requestable
-	u.Workflow = nullableRef(s.workflowID)
-	u.Owner = nullableRef(s.owner)
+func (s settingsSpec) update() Update {
+	u := Update{Requestable: s.requestable, Workflow: s.workflowID, Owner: s.owner}
 	if s.maintainers != nil {
-		list := toBulkMaintainers(*s.maintainers)
-		u.Maintainers = &client.BulkMaintainersUpdate{Replace: &list}
+		list := slices.Clone(*s.maintainers)
+		u.Maintainers = &MaintainersUpdate{Replace: &list}
 	}
 	return u
 }
@@ -180,19 +177,6 @@ func (s settingsSpec) matches(e *Entity) bool {
 		return false
 	}
 	return true
-}
-
-// nullableRef converts a configured workflow or owner into a bulk field: left
-// out when unmanaged, null for inheritValue, otherwise a reference.
-func nullableRef(v *string) client.NullableRef {
-	switch {
-	case v == nil:
-		return client.NullableRef{}
-	case *v == inheritValue:
-		return client.Inherit()
-	default:
-		return client.RefTo(*v)
-	}
 }
 
 // ---------------------------------------------------------------------------
@@ -272,26 +256,8 @@ func unionMaintainers(a, b []maintainerRef) []maintainerRef {
 	return out
 }
 
-func toBulkMaintainers(refs []maintainerRef) []client.BulkMaintainer {
-	sorted := slices.Clone(refs)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].key() < sorted[j].key() })
-
-	out := make([]client.BulkMaintainer, 0, len(sorted))
-	for _, m := range sorted {
-		ref := &client.BulkEntityRef{Id: m.ID}
-		bm := client.BulkMaintainer{Type: strings.ToLower(m.Type)}
-		if bm.Type == MaintainerTypeGroup {
-			bm.Group = ref
-		} else {
-			bm.User = ref
-		}
-		out = append(out, bm)
-	}
-	return out
-}
-
 // maintainersChange converts an additive change of maintainer keys into a bulk body.
-func maintainersChange(c bulk.Change) *client.BulkMaintainersUpdate {
+func maintainersChange(c bulk.Change) *MaintainersUpdate {
 	if c.IsEmpty() {
 		return nil
 	}
@@ -305,13 +271,13 @@ func maintainersChange(c bulk.Change) *client.BulkMaintainersUpdate {
 		return refs
 	}
 
-	u := &client.BulkMaintainersUpdate{}
+	u := &MaintainersUpdate{}
 	if len(c.Add) > 0 {
-		add := toBulkMaintainers(toRefs(c.Add))
+		add := toRefs(c.Add)
 		u.Add = &add
 	}
 	if len(c.Remove) > 0 {
-		remove := toBulkMaintainers(toRefs(c.Remove))
+		remove := toRefs(c.Remove)
 		u.Remove = &remove
 	}
 	return u

@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk/bulktest"
 )
 
 // Unit tests for entitle_resource_settings against the fake Entitle API.
@@ -47,9 +47,9 @@ func newResources(ids ...string) map[string][]string {
 
 // expectUpdates checks the bulk requests sent since *mark. want maps each
 // resource ID to a check of the update it received (exactly once).
-func expectUpdates(f *fakeEntitle, mark *int, want map[string]func(u client.BulkResourceUpdate) error) resource.TestCheckFunc {
+func expectUpdates(f *fakeEntitle, mark *int, want map[string]func(u bulktest.BulkResourceUpdate) error) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		got := map[string][]client.BulkResourceUpdate{}
+		got := map[string][]bulktest.BulkResourceUpdate{}
 		for _, call := range f.callsSince(*mark) {
 			for _, id := range call.Ids {
 				got[id] = append(got[id], call.Update)
@@ -80,7 +80,7 @@ type sent struct {
 	maintainers bool
 }
 
-func (s sent) check(u client.BulkResourceUpdate) error {
+func (s sent) check(u bulktest.BulkResourceUpdate) error {
 	switch {
 	case (s.requestable == nil) != (u.Requestable == nil):
 		return fmt.Errorf("requestable sent = %v, want %v", u.Requestable != nil, s.requestable != nil)
@@ -105,7 +105,7 @@ const sentNull = "null"
 
 // checkRef compares a sent workflow/owner with want: "" not sent, sentNull
 // null, otherwise the referenced ID.
-func checkRef(name, want string, got client.NullableRef) error {
+func checkRef(name, want string, got bulktest.NullableRef) error {
 	switch {
 	case want == "" && got.Set:
 		return fmt.Errorf("%s sent = %+v, want not sent", name, got)
@@ -201,7 +201,7 @@ func TestUnitResourceSettingsResource_CreateSendsOnlyConfigured(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, all(expectRequestable(false), expectWorkflow(settingsWF1), expectOwner(settingsDave))),
 					fake.checkResource(tagsR2, all(expectRequestable(false), expectWorkflow(settingsWF1))),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR1: sent{requestable: boolp(false), workflow: settingsWF1}.check,
 						tagsR2: sent{requestable: boolp(false), workflow: settingsWF1}.check,
 					}),
@@ -239,7 +239,7 @@ func TestUnitResourceSettingsResource_UpdateSendsOnlyChanges(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, all(expectRequestable(false), expectWorkflow(settingsWF2))),
 					fake.checkResource(tagsR3, all(expectRequestable(false), expectWorkflow(settingsWF2))),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR1: sent{workflow: settingsWF2}.check,
 						tagsR2: sent{workflow: settingsWF2}.check,
 						tagsR3: sent{requestable: boolp(false), workflow: settingsWF2}.check,
@@ -313,7 +313,7 @@ func TestUnitResourceSettingsResource_Drift(t *testing.T) {
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, expectWorkflow(settingsWF1)),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR1: sent{requestable: boolp(false), workflow: settingsWF1}.check,
 					}),
 				),
@@ -430,7 +430,7 @@ func TestUnitResourceSettingsResource_AdditionalMaintainers(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, expectMaintainers("user:"+settingsDave, "user:"+settingsAlice)),
 					fake.checkResource(tagsR2, expectMaintainers("user:"+settingsAlice, "user:"+settingsBob)),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR2: sent{maintainers: true}.check,
 					}),
 				),
@@ -613,7 +613,7 @@ func TestUnitResourceSettingsResource_Inherit(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, all(expectWorkflow(""), expectNoOwner)),
 					fake.checkResource(tagsR2, all(expectWorkflow(""), expectNoOwner)),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR1: sent{workflow: sentNull, owner: sentNull}.check,
 						tagsR2: sent{workflow: sentNull, owner: sentNull}.check,
 					}),
@@ -628,7 +628,7 @@ func TestUnitResourceSettingsResource_Inherit(t *testing.T) {
 				Config: settingsConfig([]string{tagsR1, tagsR2}, inheritBoth),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR2, expectWorkflow("")),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR2: sent{workflow: sentNull, owner: sentNull}.check,
 					}),
 				),
@@ -639,7 +639,7 @@ func TestUnitResourceSettingsResource_Inherit(t *testing.T) {
 				Config:    settingsConfig([]string{tagsR1, tagsR2}, fmt.Sprintf("  workflow_id   = %q\n  inherit_owner = true\n", settingsWF1)),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, all(expectWorkflow(settingsWF1), expectNoOwner)),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR1: sent{workflow: settingsWF1}.check,
 						tagsR2: sent{workflow: settingsWF1}.check,
 					}),
@@ -651,7 +651,7 @@ func TestUnitResourceSettingsResource_Inherit(t *testing.T) {
 				Config:    settingsConfig([]string{tagsR1, tagsR2}, inheritBoth),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.checkResource(tagsR1, expectWorkflow("")),
-					expectUpdates(fake, &mark, map[string]func(client.BulkResourceUpdate) error{
+					expectUpdates(fake, &mark, map[string]func(bulktest.BulkResourceUpdate) error{
 						tagsR1: sent{workflow: sentNull}.check,
 						tagsR2: sent{workflow: sentNull}.check,
 					}),

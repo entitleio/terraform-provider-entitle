@@ -161,7 +161,7 @@ func (d *UserDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
 	data = UserDataSourceModel{
 		Id:         utils.TrimmedStringValue(results[0].Id.String()),
-		Email:      utils.TrimmedStringValue(results[0].Email),
+		Email:      utils.TrimmedStringValue(string(results[0].Email)),
 		FamilyName: utils.TrimmedStringValue(results[0].FamilyName),
 		GivenName:  utils.TrimmedStringValue(results[0].GivenName),
 		CreatedAt:  utils.TrimmedStringValue(results[0].CreatedAt.GoString()),

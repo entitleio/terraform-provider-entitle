@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
@@ -22,1140 +23,24 @@ const (
 	BearerScopes bearerContextKey = "bearer.Scopes"
 )
 
-// Defines values for AccessReviewAuditLogResponseSchemaType.
+// Defines values for BulkOperationState.
 const (
-	AccessReviewAuditLogResponseSchemaTypeAccessReviewActivated                                      AccessReviewAuditLogResponseSchemaType = "accessReview.activated"
-	AccessReviewAuditLogResponseSchemaTypeAccessReviewCreated                                        AccessReviewAuditLogResponseSchemaType = "accessReview.created"
-	AccessReviewAuditLogResponseSchemaTypeAccessReviewDeleted                                        AccessReviewAuditLogResponseSchemaType = "accessReview.deleted"
-	AccessReviewAuditLogResponseSchemaTypeAccessReviewDone                                           AccessReviewAuditLogResponseSchemaType = "accessReview.done"
-	AccessReviewAuditLogResponseSchemaTypeAccessReviewUpdated                                        AccessReviewAuditLogResponseSchemaType = "accessReview.updated"
-	AccessReviewAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   AccessReviewAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	AccessReviewAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   AccessReviewAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	AccessReviewAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   AccessReviewAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	AccessReviewAuditLogResponseSchemaTypeBundleCreated                                              AccessReviewAuditLogResponseSchemaType = "bundle.created"
-	AccessReviewAuditLogResponseSchemaTypeBundleDeleted                                              AccessReviewAuditLogResponseSchemaType = "bundle.deleted"
-	AccessReviewAuditLogResponseSchemaTypeBundleUpdated                                              AccessReviewAuditLogResponseSchemaType = "bundle.updated"
-	AccessReviewAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         AccessReviewAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	AccessReviewAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          AccessReviewAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	AccessReviewAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          AccessReviewAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	AccessReviewAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            AccessReviewAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	AccessReviewAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             AccessReviewAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	AccessReviewAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               AccessReviewAuditLogResponseSchemaType = "company.sync.directories.groups"
-	AccessReviewAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                AccessReviewAuditLogResponseSchemaType = "company.sync.directories.users"
-	AccessReviewAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                AccessReviewAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationCreated                                         AccessReviewAuditLogResponseSchemaType = "integration.created"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationDeleted                                         AccessReviewAuditLogResponseSchemaType = "integration.deleted"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                AccessReviewAuditLogResponseSchemaType = "integration.failed.access.give"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              AccessReviewAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                AccessReviewAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                AccessReviewAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           AccessReviewAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         AccessReviewAuditLogResponseSchemaType = "integrationResource.created.manually"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         AccessReviewAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     AccessReviewAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     AccessReviewAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             AccessReviewAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               AccessReviewAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            AccessReviewAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         AccessReviewAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.name"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  AccessReviewAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationSyncActors                                      AccessReviewAuditLogResponseSchemaType = "integration.sync.actors"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationSyncAssets                                      AccessReviewAuditLogResponseSchemaType = "integration.sync.assets"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 AccessReviewAuditLogResponseSchemaType = "integration.sync.permissions"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         AccessReviewAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           AccessReviewAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        AccessReviewAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers AccessReviewAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       AccessReviewAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          AccessReviewAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       AccessReviewAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            AccessReviewAuditLogResponseSchemaType = "integration.updated.configuration"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    AccessReviewAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                AccessReviewAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              AccessReviewAuditLogResponseSchemaType = "integration.updated.maintainers"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedName                                     AccessReviewAuditLogResponseSchemaType = "integration.updated.name"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           AccessReviewAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    AccessReviewAuditLogResponseSchemaType = "integration.updated.owner"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 AccessReviewAuditLogResponseSchemaType = "integration.updated.readonly"
-	AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             AccessReviewAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	AccessReviewAuditLogResponseSchemaTypePolicyCreated                                              AccessReviewAuditLogResponseSchemaType = "policy.created"
-	AccessReviewAuditLogResponseSchemaTypePolicyDeleted                                              AccessReviewAuditLogResponseSchemaType = "policy.deleted"
-	AccessReviewAuditLogResponseSchemaTypePolicyUpdatedData                                          AccessReviewAuditLogResponseSchemaType = "policy.updated.data"
-	AccessReviewAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     AccessReviewAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	AccessReviewAuditLogResponseSchemaTypeTicketAutomaticApproval                                    AccessReviewAuditLogResponseSchemaType = "ticket.automaticApproval"
-	AccessReviewAuditLogResponseSchemaTypeTicketCreated                                              AccessReviewAuditLogResponseSchemaType = "ticket.created"
-	AccessReviewAuditLogResponseSchemaTypeTicketDeleted                                              AccessReviewAuditLogResponseSchemaType = "ticket.deleted"
-	AccessReviewAuditLogResponseSchemaTypeTicketFailedGrant                                          AccessReviewAuditLogResponseSchemaType = "ticket.failed.grant"
-	AccessReviewAuditLogResponseSchemaTypeTicketFailedRevoke                                         AccessReviewAuditLogResponseSchemaType = "ticket.failed.revoke"
-	AccessReviewAuditLogResponseSchemaTypeTicketFinalApproved                                        AccessReviewAuditLogResponseSchemaType = "ticket.finalApproved"
-	AccessReviewAuditLogResponseSchemaTypeTicketGranted                                              AccessReviewAuditLogResponseSchemaType = "ticket.granted"
-	AccessReviewAuditLogResponseSchemaTypeTicketPassedStage                                          AccessReviewAuditLogResponseSchemaType = "ticket.passedStage"
-	AccessReviewAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               AccessReviewAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	AccessReviewAuditLogResponseSchemaTypeTicketPermissionReverted                                   AccessReviewAuditLogResponseSchemaType = "ticket.permissionReverted"
-	AccessReviewAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 AccessReviewAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	AccessReviewAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   AccessReviewAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	AccessReviewAuditLogResponseSchemaTypeTicketRedirectForward                                      AccessReviewAuditLogResponseSchemaType = "ticket.redirect.forward"
-	AccessReviewAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   AccessReviewAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	AccessReviewAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                AccessReviewAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	AccessReviewAuditLogResponseSchemaTypeTicketRedirectToUser                                       AccessReviewAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	AccessReviewAuditLogResponseSchemaTypeTicketRetryGrant                                           AccessReviewAuditLogResponseSchemaType = "ticket.retry.grant"
-	AccessReviewAuditLogResponseSchemaTypeTicketRetryRevoke                                          AccessReviewAuditLogResponseSchemaType = "ticket.retry.revoke"
-	AccessReviewAuditLogResponseSchemaTypeTicketRevoked                                              AccessReviewAuditLogResponseSchemaType = "ticket.revoked"
-	AccessReviewAuditLogResponseSchemaTypeTicketSentGrant                                            AccessReviewAuditLogResponseSchemaType = "ticket.sent.grant"
-	AccessReviewAuditLogResponseSchemaTypeTicketSentRevert                                           AccessReviewAuditLogResponseSchemaType = "ticket.sent.revert"
-	AccessReviewAuditLogResponseSchemaTypeTicketSentRevoke                                           AccessReviewAuditLogResponseSchemaType = "ticket.sent.revoke"
-	AccessReviewAuditLogResponseSchemaTypeTicketStatusChanged                                        AccessReviewAuditLogResponseSchemaType = "ticket.statusChanged"
-	AccessReviewAuditLogResponseSchemaTypeTicketTaskCreated                                          AccessReviewAuditLogResponseSchemaType = "ticket.taskCreated"
-	AccessReviewAuditLogResponseSchemaTypeTicketUserApproved                                         AccessReviewAuditLogResponseSchemaType = "ticket.userApproved"
-	AccessReviewAuditLogResponseSchemaTypeTicketUserDeclined                                         AccessReviewAuditLogResponseSchemaType = "ticket.userDeclined"
+	BulkOperationStateCompleted BulkOperationState = "completed"
+	BulkOperationStateFailed    BulkOperationState = "failed"
+	BulkOperationStateQueued    BulkOperationState = "queued"
+	BulkOperationStateRunning   BulkOperationState = "running"
 )
 
-// Valid indicates whether the value is a known member of the AccessReviewAuditLogResponseSchemaType enum.
-func (e AccessReviewAuditLogResponseSchemaType) Valid() bool {
+// Valid indicates whether the value is a known member of the BulkOperationState enum.
+func (e BulkOperationState) Valid() bool {
 	switch e {
-	case AccessReviewAuditLogResponseSchemaTypeAccessReviewActivated:
+	case BulkOperationStateCompleted:
 		return true
-	case AccessReviewAuditLogResponseSchemaTypeAccessReviewCreated:
+	case BulkOperationStateFailed:
 		return true
-	case AccessReviewAuditLogResponseSchemaTypeAccessReviewDeleted:
+	case BulkOperationStateQueued:
 		return true
-	case AccessReviewAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case AccessReviewAuditLogResponseSchemaTypeTicketUserDeclined:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ApprovalAlgorithmAuditLogResponseSchemaType.
-const (
-	ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewActivated                                      ApprovalAlgorithmAuditLogResponseSchemaType = "accessReview.activated"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewCreated                                        ApprovalAlgorithmAuditLogResponseSchemaType = "accessReview.created"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewDeleted                                        ApprovalAlgorithmAuditLogResponseSchemaType = "accessReview.deleted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewDone                                           ApprovalAlgorithmAuditLogResponseSchemaType = "accessReview.done"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewUpdated                                        ApprovalAlgorithmAuditLogResponseSchemaType = "accessReview.updated"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   ApprovalAlgorithmAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   ApprovalAlgorithmAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   ApprovalAlgorithmAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeBundleCreated                                              ApprovalAlgorithmAuditLogResponseSchemaType = "bundle.created"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeBundleDeleted                                              ApprovalAlgorithmAuditLogResponseSchemaType = "bundle.deleted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeBundleUpdated                                              ApprovalAlgorithmAuditLogResponseSchemaType = "bundle.updated"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         ApprovalAlgorithmAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          ApprovalAlgorithmAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          ApprovalAlgorithmAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            ApprovalAlgorithmAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             ApprovalAlgorithmAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               ApprovalAlgorithmAuditLogResponseSchemaType = "company.sync.directories.groups"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                ApprovalAlgorithmAuditLogResponseSchemaType = "company.sync.directories.users"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                ApprovalAlgorithmAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationCreated                                         ApprovalAlgorithmAuditLogResponseSchemaType = "integration.created"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationDeleted                                         ApprovalAlgorithmAuditLogResponseSchemaType = "integration.deleted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                ApprovalAlgorithmAuditLogResponseSchemaType = "integration.failed.access.give"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              ApprovalAlgorithmAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                ApprovalAlgorithmAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                ApprovalAlgorithmAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           ApprovalAlgorithmAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.created.manually"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.name"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  ApprovalAlgorithmAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationSyncActors                                      ApprovalAlgorithmAuditLogResponseSchemaType = "integration.sync.actors"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationSyncAssets                                      ApprovalAlgorithmAuditLogResponseSchemaType = "integration.sync.assets"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 ApprovalAlgorithmAuditLogResponseSchemaType = "integration.sync.permissions"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.configuration"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.maintainers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedName                                     ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.name"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.owner"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.readonly"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             ApprovalAlgorithmAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	ApprovalAlgorithmAuditLogResponseSchemaTypePolicyCreated                                              ApprovalAlgorithmAuditLogResponseSchemaType = "policy.created"
-	ApprovalAlgorithmAuditLogResponseSchemaTypePolicyDeleted                                              ApprovalAlgorithmAuditLogResponseSchemaType = "policy.deleted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypePolicyUpdatedData                                          ApprovalAlgorithmAuditLogResponseSchemaType = "policy.updated.data"
-	ApprovalAlgorithmAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     ApprovalAlgorithmAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketAutomaticApproval                                    ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.automaticApproval"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketCreated                                              ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.created"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketDeleted                                              ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.deleted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketFailedGrant                                          ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.failed.grant"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketFailedRevoke                                         ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.failed.revoke"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketFinalApproved                                        ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.finalApproved"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketGranted                                              ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.granted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPassedStage                                          ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.passedStage"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPermissionReverted                                   ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.permissionReverted"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectForward                                      ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.redirect.forward"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectToUser                                       ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRetryGrant                                           ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.retry.grant"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRetryRevoke                                          ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.retry.revoke"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRevoked                                              ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.revoked"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketSentGrant                                            ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.sent.grant"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketSentRevert                                           ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.sent.revert"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketSentRevoke                                           ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.sent.revoke"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketStatusChanged                                        ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.statusChanged"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketTaskCreated                                          ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.taskCreated"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketUserApproved                                         ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.userApproved"
-	ApprovalAlgorithmAuditLogResponseSchemaTypeTicketUserDeclined                                         ApprovalAlgorithmAuditLogResponseSchemaType = "ticket.userDeclined"
-)
-
-// Valid indicates whether the value is a known member of the ApprovalAlgorithmAuditLogResponseSchemaType enum.
-func (e ApprovalAlgorithmAuditLogResponseSchemaType) Valid() bool {
-	switch e {
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewActivated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewDeleted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case ApprovalAlgorithmAuditLogResponseSchemaTypeTicketUserDeclined:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for AuditLogBaseSchemaType.
-const (
-	AuditLogBaseSchemaTypeAccessReviewActivated                                      AuditLogBaseSchemaType = "accessReview.activated"
-	AuditLogBaseSchemaTypeAccessReviewCreated                                        AuditLogBaseSchemaType = "accessReview.created"
-	AuditLogBaseSchemaTypeAccessReviewDeleted                                        AuditLogBaseSchemaType = "accessReview.deleted"
-	AuditLogBaseSchemaTypeAccessReviewDone                                           AuditLogBaseSchemaType = "accessReview.done"
-	AuditLogBaseSchemaTypeAccessReviewUpdated                                        AuditLogBaseSchemaType = "accessReview.updated"
-	AuditLogBaseSchemaTypeApprovalAlgorithmCreated                                   AuditLogBaseSchemaType = "approvalAlgorithm.created"
-	AuditLogBaseSchemaTypeApprovalAlgorithmDeleted                                   AuditLogBaseSchemaType = "approvalAlgorithm.deleted"
-	AuditLogBaseSchemaTypeApprovalAlgorithmUpdated                                   AuditLogBaseSchemaType = "approvalAlgorithm.updated"
-	AuditLogBaseSchemaTypeBundleCreated                                              AuditLogBaseSchemaType = "bundle.created"
-	AuditLogBaseSchemaTypeBundleDeleted                                              AuditLogBaseSchemaType = "bundle.deleted"
-	AuditLogBaseSchemaTypeBundleUpdated                                              AuditLogBaseSchemaType = "bundle.updated"
-	AuditLogBaseSchemaTypeCompanyFailedSyncDirectoriesGroups                         AuditLogBaseSchemaType = "company.failed.sync.directories.groups"
-	AuditLogBaseSchemaTypeCompanyFailedSyncDirectoriesUsers                          AuditLogBaseSchemaType = "company.failed.sync.directories.users"
-	AuditLogBaseSchemaTypeCompanyFailedSyncHrDirectManagers                          AuditLogBaseSchemaType = "company.failed.sync.hr.directManagers"
-	AuditLogBaseSchemaTypeCompanyPolicyPermissionsUpdated                            AuditLogBaseSchemaType = "company.policy.permissions.updated"
-	AuditLogBaseSchemaTypeCompanyPolicyUserMissingActors                             AuditLogBaseSchemaType = "company.policy.user.missingActors"
-	AuditLogBaseSchemaTypeCompanySyncDirectoriesGroups                               AuditLogBaseSchemaType = "company.sync.directories.groups"
-	AuditLogBaseSchemaTypeCompanySyncDirectoriesUsers                                AuditLogBaseSchemaType = "company.sync.directories.users"
-	AuditLogBaseSchemaTypeCompanySyncHrDirectManagers                                AuditLogBaseSchemaType = "company.sync.hr.directManagers"
-	AuditLogBaseSchemaTypeIntegrationCreated                                         AuditLogBaseSchemaType = "integration.created"
-	AuditLogBaseSchemaTypeIntegrationDeleted                                         AuditLogBaseSchemaType = "integration.deleted"
-	AuditLogBaseSchemaTypeIntegrationFailedAccessGive                                AuditLogBaseSchemaType = "integration.failed.access.give"
-	AuditLogBaseSchemaTypeIntegrationFailedAccessRevoke                              AuditLogBaseSchemaType = "integration.failed.access.revoke"
-	AuditLogBaseSchemaTypeIntegrationFailedSyncActors                                AuditLogBaseSchemaType = "integration.failed.sync.actors"
-	AuditLogBaseSchemaTypeIntegrationFailedSyncAssets                                AuditLogBaseSchemaType = "integration.failed.sync.assets"
-	AuditLogBaseSchemaTypeIntegrationFailedSyncPermissions                           AuditLogBaseSchemaType = "integration.failed.sync.permissions"
-	AuditLogBaseSchemaTypeIntegrationResourceCreatedManually                         AuditLogBaseSchemaType = "integrationResource.created.manually"
-	AuditLogBaseSchemaTypeIntegrationResourceDeletedManually                         AuditLogBaseSchemaType = "integrationResource.deleted.manually"
-	AuditLogBaseSchemaTypeIntegrationResourceRoleCreatedManually                     AuditLogBaseSchemaType = "integrationResourceRole.created.manually"
-	AuditLogBaseSchemaTypeIntegrationResourceRoleDeletedManually                     AuditLogBaseSchemaType = "integrationResourceRole.deleted.manually"
-	AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             AuditLogBaseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               AuditLogBaseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            AuditLogBaseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedName                         AuditLogBaseSchemaType = "integrationResourceRole.updated.name"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 AuditLogBaseSchemaType = "integrationResource.updated.allowedDurations"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   AuditLogBaseSchemaType = "integrationResource.updated.allowsRequests"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                AuditLogBaseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedMaintainers                      AuditLogBaseSchemaType = "integrationResource.updated.maintainers"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedName                             AuditLogBaseSchemaType = "integrationResource.updated.name"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedOwner                            AuditLogBaseSchemaType = "integrationResource.updated.owner"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           AuditLogBaseSchemaType = "integrationResource.updated.userDefinedDescription"
-	AuditLogBaseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  AuditLogBaseSchemaType = "integrationResource.updated.userDefinedTags"
-	AuditLogBaseSchemaTypeIntegrationSyncActors                                      AuditLogBaseSchemaType = "integration.sync.actors"
-	AuditLogBaseSchemaTypeIntegrationSyncAssets                                      AuditLogBaseSchemaType = "integration.sync.assets"
-	AuditLogBaseSchemaTypeIntegrationSyncPermissions                                 AuditLogBaseSchemaType = "integration.sync.permissions"
-	AuditLogBaseSchemaTypeIntegrationUpdatedAllowedDurations                         AuditLogBaseSchemaType = "integration.updated.allowedDurations"
-	AuditLogBaseSchemaTypeIntegrationUpdatedAllowsRequests                           AuditLogBaseSchemaType = "integration.updated.allowsRequests"
-	AuditLogBaseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        AuditLogBaseSchemaType = "integration.updated.approvalAlgorithm"
-	AuditLogBaseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers AuditLogBaseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	AuditLogBaseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       AuditLogBaseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	AuditLogBaseSchemaTypeIntegrationUpdatedCanCreateActors                          AuditLogBaseSchemaType = "integration.updated.canCreateActors"
-	AuditLogBaseSchemaTypeIntegrationUpdatedCanEditPermissions                       AuditLogBaseSchemaType = "integration.updated.canEditPermissions"
-	AuditLogBaseSchemaTypeIntegrationUpdatedConfiguration                            AuditLogBaseSchemaType = "integration.updated.configuration"
-	AuditLogBaseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    AuditLogBaseSchemaType = "integration.updated.defaultAllowsRequests"
-	AuditLogBaseSchemaTypeIntegrationUpdatedIsVirtual                                AuditLogBaseSchemaType = "integration.updated.isVirtual"
-	AuditLogBaseSchemaTypeIntegrationUpdatedMaintainers                              AuditLogBaseSchemaType = "integration.updated.maintainers"
-	AuditLogBaseSchemaTypeIntegrationUpdatedName                                     AuditLogBaseSchemaType = "integration.updated.name"
-	AuditLogBaseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           AuditLogBaseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	AuditLogBaseSchemaTypeIntegrationUpdatedOwner                                    AuditLogBaseSchemaType = "integration.updated.owner"
-	AuditLogBaseSchemaTypeIntegrationUpdatedReadonly                                 AuditLogBaseSchemaType = "integration.updated.readonly"
-	AuditLogBaseSchemaTypeIntegrationUpdatedRestoreImage                             AuditLogBaseSchemaType = "integration.updated.restoreImage"
-	AuditLogBaseSchemaTypePolicyCreated                                              AuditLogBaseSchemaType = "policy.created"
-	AuditLogBaseSchemaTypePolicyDeleted                                              AuditLogBaseSchemaType = "policy.deleted"
-	AuditLogBaseSchemaTypePolicyUpdatedData                                          AuditLogBaseSchemaType = "policy.updated.data"
-	AuditLogBaseSchemaTypePolicyUpdatedSortOrder                                     AuditLogBaseSchemaType = "policy.updated.sortOrder"
-	AuditLogBaseSchemaTypeTicketAutomaticApproval                                    AuditLogBaseSchemaType = "ticket.automaticApproval"
-	AuditLogBaseSchemaTypeTicketCreated                                              AuditLogBaseSchemaType = "ticket.created"
-	AuditLogBaseSchemaTypeTicketDeleted                                              AuditLogBaseSchemaType = "ticket.deleted"
-	AuditLogBaseSchemaTypeTicketFailedGrant                                          AuditLogBaseSchemaType = "ticket.failed.grant"
-	AuditLogBaseSchemaTypeTicketFailedRevoke                                         AuditLogBaseSchemaType = "ticket.failed.revoke"
-	AuditLogBaseSchemaTypeTicketFinalApproved                                        AuditLogBaseSchemaType = "ticket.finalApproved"
-	AuditLogBaseSchemaTypeTicketGranted                                              AuditLogBaseSchemaType = "ticket.granted"
-	AuditLogBaseSchemaTypeTicketPassedStage                                          AuditLogBaseSchemaType = "ticket.passedStage"
-	AuditLogBaseSchemaTypeTicketPermissionAlreadyExist                               AuditLogBaseSchemaType = "ticket.permissionAlreadyExist"
-	AuditLogBaseSchemaTypeTicketPermissionReverted                                   AuditLogBaseSchemaType = "ticket.permissionReverted"
-	AuditLogBaseSchemaTypeTicketPermissionWontRevoke                                 AuditLogBaseSchemaType = "ticket.permissionWontRevoke"
-	AuditLogBaseSchemaTypeTicketRedirectEmptyGroup                                   AuditLogBaseSchemaType = "ticket.redirect.emptyGroup"
-	AuditLogBaseSchemaTypeTicketRedirectForward                                      AuditLogBaseSchemaType = "ticket.redirect.forward"
-	AuditLogBaseSchemaTypeTicketRedirectNoManagers                                   AuditLogBaseSchemaType = "ticket.redirect.noManagers"
-	AuditLogBaseSchemaTypeTicketRedirectNoTeamMembers                                AuditLogBaseSchemaType = "ticket.redirect.noTeamMembers"
-	AuditLogBaseSchemaTypeTicketRedirectToUser                                       AuditLogBaseSchemaType = "ticket.redirect.toUser"
-	AuditLogBaseSchemaTypeTicketRetryGrant                                           AuditLogBaseSchemaType = "ticket.retry.grant"
-	AuditLogBaseSchemaTypeTicketRetryRevoke                                          AuditLogBaseSchemaType = "ticket.retry.revoke"
-	AuditLogBaseSchemaTypeTicketRevoked                                              AuditLogBaseSchemaType = "ticket.revoked"
-	AuditLogBaseSchemaTypeTicketSentGrant                                            AuditLogBaseSchemaType = "ticket.sent.grant"
-	AuditLogBaseSchemaTypeTicketSentRevert                                           AuditLogBaseSchemaType = "ticket.sent.revert"
-	AuditLogBaseSchemaTypeTicketSentRevoke                                           AuditLogBaseSchemaType = "ticket.sent.revoke"
-	AuditLogBaseSchemaTypeTicketStatusChanged                                        AuditLogBaseSchemaType = "ticket.statusChanged"
-	AuditLogBaseSchemaTypeTicketTaskCreated                                          AuditLogBaseSchemaType = "ticket.taskCreated"
-	AuditLogBaseSchemaTypeTicketUserApproved                                         AuditLogBaseSchemaType = "ticket.userApproved"
-	AuditLogBaseSchemaTypeTicketUserDeclined                                         AuditLogBaseSchemaType = "ticket.userDeclined"
-)
-
-// Valid indicates whether the value is a known member of the AuditLogBaseSchemaType enum.
-func (e AuditLogBaseSchemaType) Valid() bool {
-	switch e {
-	case AuditLogBaseSchemaTypeAccessReviewActivated:
-		return true
-	case AuditLogBaseSchemaTypeAccessReviewCreated:
-		return true
-	case AuditLogBaseSchemaTypeAccessReviewDeleted:
-		return true
-	case AuditLogBaseSchemaTypeAccessReviewDone:
-		return true
-	case AuditLogBaseSchemaTypeAccessReviewUpdated:
-		return true
-	case AuditLogBaseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case AuditLogBaseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case AuditLogBaseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case AuditLogBaseSchemaTypeBundleCreated:
-		return true
-	case AuditLogBaseSchemaTypeBundleDeleted:
-		return true
-	case AuditLogBaseSchemaTypeBundleUpdated:
-		return true
-	case AuditLogBaseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case AuditLogBaseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case AuditLogBaseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case AuditLogBaseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case AuditLogBaseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case AuditLogBaseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case AuditLogBaseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case AuditLogBaseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationCreated:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationDeleted:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationSyncActors:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationSyncAssets:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedName:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case AuditLogBaseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case AuditLogBaseSchemaTypePolicyCreated:
-		return true
-	case AuditLogBaseSchemaTypePolicyDeleted:
-		return true
-	case AuditLogBaseSchemaTypePolicyUpdatedData:
-		return true
-	case AuditLogBaseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case AuditLogBaseSchemaTypeTicketAutomaticApproval:
-		return true
-	case AuditLogBaseSchemaTypeTicketCreated:
-		return true
-	case AuditLogBaseSchemaTypeTicketDeleted:
-		return true
-	case AuditLogBaseSchemaTypeTicketFailedGrant:
-		return true
-	case AuditLogBaseSchemaTypeTicketFailedRevoke:
-		return true
-	case AuditLogBaseSchemaTypeTicketFinalApproved:
-		return true
-	case AuditLogBaseSchemaTypeTicketGranted:
-		return true
-	case AuditLogBaseSchemaTypeTicketPassedStage:
-		return true
-	case AuditLogBaseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case AuditLogBaseSchemaTypeTicketPermissionReverted:
-		return true
-	case AuditLogBaseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case AuditLogBaseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case AuditLogBaseSchemaTypeTicketRedirectForward:
-		return true
-	case AuditLogBaseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case AuditLogBaseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case AuditLogBaseSchemaTypeTicketRedirectToUser:
-		return true
-	case AuditLogBaseSchemaTypeTicketRetryGrant:
-		return true
-	case AuditLogBaseSchemaTypeTicketRetryRevoke:
-		return true
-	case AuditLogBaseSchemaTypeTicketRevoked:
-		return true
-	case AuditLogBaseSchemaTypeTicketSentGrant:
-		return true
-	case AuditLogBaseSchemaTypeTicketSentRevert:
-		return true
-	case AuditLogBaseSchemaTypeTicketSentRevoke:
-		return true
-	case AuditLogBaseSchemaTypeTicketStatusChanged:
-		return true
-	case AuditLogBaseSchemaTypeTicketTaskCreated:
-		return true
-	case AuditLogBaseSchemaTypeTicketUserApproved:
-		return true
-	case AuditLogBaseSchemaTypeTicketUserDeclined:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for BundleAuditLogResponseSchemaType.
-const (
-	BundleAuditLogResponseSchemaTypeAccessReviewActivated                                      BundleAuditLogResponseSchemaType = "accessReview.activated"
-	BundleAuditLogResponseSchemaTypeAccessReviewCreated                                        BundleAuditLogResponseSchemaType = "accessReview.created"
-	BundleAuditLogResponseSchemaTypeAccessReviewDeleted                                        BundleAuditLogResponseSchemaType = "accessReview.deleted"
-	BundleAuditLogResponseSchemaTypeAccessReviewDone                                           BundleAuditLogResponseSchemaType = "accessReview.done"
-	BundleAuditLogResponseSchemaTypeAccessReviewUpdated                                        BundleAuditLogResponseSchemaType = "accessReview.updated"
-	BundleAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   BundleAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	BundleAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   BundleAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	BundleAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   BundleAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	BundleAuditLogResponseSchemaTypeBundleCreated                                              BundleAuditLogResponseSchemaType = "bundle.created"
-	BundleAuditLogResponseSchemaTypeBundleDeleted                                              BundleAuditLogResponseSchemaType = "bundle.deleted"
-	BundleAuditLogResponseSchemaTypeBundleUpdated                                              BundleAuditLogResponseSchemaType = "bundle.updated"
-	BundleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         BundleAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	BundleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          BundleAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	BundleAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          BundleAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	BundleAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            BundleAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	BundleAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             BundleAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	BundleAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               BundleAuditLogResponseSchemaType = "company.sync.directories.groups"
-	BundleAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                BundleAuditLogResponseSchemaType = "company.sync.directories.users"
-	BundleAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                BundleAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	BundleAuditLogResponseSchemaTypeIntegrationCreated                                         BundleAuditLogResponseSchemaType = "integration.created"
-	BundleAuditLogResponseSchemaTypeIntegrationDeleted                                         BundleAuditLogResponseSchemaType = "integration.deleted"
-	BundleAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                BundleAuditLogResponseSchemaType = "integration.failed.access.give"
-	BundleAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              BundleAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	BundleAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                BundleAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	BundleAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                BundleAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	BundleAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           BundleAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         BundleAuditLogResponseSchemaType = "integrationResource.created.manually"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         BundleAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     BundleAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     BundleAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             BundleAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               BundleAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            BundleAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         BundleAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 BundleAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   BundleAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                BundleAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      BundleAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             BundleAuditLogResponseSchemaType = "integrationResource.updated.name"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            BundleAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           BundleAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  BundleAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	BundleAuditLogResponseSchemaTypeIntegrationSyncActors                                      BundleAuditLogResponseSchemaType = "integration.sync.actors"
-	BundleAuditLogResponseSchemaTypeIntegrationSyncAssets                                      BundleAuditLogResponseSchemaType = "integration.sync.assets"
-	BundleAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 BundleAuditLogResponseSchemaType = "integration.sync.permissions"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         BundleAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           BundleAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        BundleAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers BundleAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       BundleAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          BundleAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       BundleAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            BundleAuditLogResponseSchemaType = "integration.updated.configuration"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    BundleAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                BundleAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              BundleAuditLogResponseSchemaType = "integration.updated.maintainers"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedName                                     BundleAuditLogResponseSchemaType = "integration.updated.name"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           BundleAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    BundleAuditLogResponseSchemaType = "integration.updated.owner"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 BundleAuditLogResponseSchemaType = "integration.updated.readonly"
-	BundleAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             BundleAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	BundleAuditLogResponseSchemaTypePolicyCreated                                              BundleAuditLogResponseSchemaType = "policy.created"
-	BundleAuditLogResponseSchemaTypePolicyDeleted                                              BundleAuditLogResponseSchemaType = "policy.deleted"
-	BundleAuditLogResponseSchemaTypePolicyUpdatedData                                          BundleAuditLogResponseSchemaType = "policy.updated.data"
-	BundleAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     BundleAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	BundleAuditLogResponseSchemaTypeTicketAutomaticApproval                                    BundleAuditLogResponseSchemaType = "ticket.automaticApproval"
-	BundleAuditLogResponseSchemaTypeTicketCreated                                              BundleAuditLogResponseSchemaType = "ticket.created"
-	BundleAuditLogResponseSchemaTypeTicketDeleted                                              BundleAuditLogResponseSchemaType = "ticket.deleted"
-	BundleAuditLogResponseSchemaTypeTicketFailedGrant                                          BundleAuditLogResponseSchemaType = "ticket.failed.grant"
-	BundleAuditLogResponseSchemaTypeTicketFailedRevoke                                         BundleAuditLogResponseSchemaType = "ticket.failed.revoke"
-	BundleAuditLogResponseSchemaTypeTicketFinalApproved                                        BundleAuditLogResponseSchemaType = "ticket.finalApproved"
-	BundleAuditLogResponseSchemaTypeTicketGranted                                              BundleAuditLogResponseSchemaType = "ticket.granted"
-	BundleAuditLogResponseSchemaTypeTicketPassedStage                                          BundleAuditLogResponseSchemaType = "ticket.passedStage"
-	BundleAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               BundleAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	BundleAuditLogResponseSchemaTypeTicketPermissionReverted                                   BundleAuditLogResponseSchemaType = "ticket.permissionReverted"
-	BundleAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 BundleAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	BundleAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   BundleAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	BundleAuditLogResponseSchemaTypeTicketRedirectForward                                      BundleAuditLogResponseSchemaType = "ticket.redirect.forward"
-	BundleAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   BundleAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	BundleAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                BundleAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	BundleAuditLogResponseSchemaTypeTicketRedirectToUser                                       BundleAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	BundleAuditLogResponseSchemaTypeTicketRetryGrant                                           BundleAuditLogResponseSchemaType = "ticket.retry.grant"
-	BundleAuditLogResponseSchemaTypeTicketRetryRevoke                                          BundleAuditLogResponseSchemaType = "ticket.retry.revoke"
-	BundleAuditLogResponseSchemaTypeTicketRevoked                                              BundleAuditLogResponseSchemaType = "ticket.revoked"
-	BundleAuditLogResponseSchemaTypeTicketSentGrant                                            BundleAuditLogResponseSchemaType = "ticket.sent.grant"
-	BundleAuditLogResponseSchemaTypeTicketSentRevert                                           BundleAuditLogResponseSchemaType = "ticket.sent.revert"
-	BundleAuditLogResponseSchemaTypeTicketSentRevoke                                           BundleAuditLogResponseSchemaType = "ticket.sent.revoke"
-	BundleAuditLogResponseSchemaTypeTicketStatusChanged                                        BundleAuditLogResponseSchemaType = "ticket.statusChanged"
-	BundleAuditLogResponseSchemaTypeTicketTaskCreated                                          BundleAuditLogResponseSchemaType = "ticket.taskCreated"
-	BundleAuditLogResponseSchemaTypeTicketUserApproved                                         BundleAuditLogResponseSchemaType = "ticket.userApproved"
-	BundleAuditLogResponseSchemaTypeTicketUserDeclined                                         BundleAuditLogResponseSchemaType = "ticket.userDeclined"
-)
-
-// Valid indicates whether the value is a known member of the BundleAuditLogResponseSchemaType enum.
-func (e BundleAuditLogResponseSchemaType) Valid() bool {
-	switch e {
-	case BundleAuditLogResponseSchemaTypeAccessReviewActivated:
-		return true
-	case BundleAuditLogResponseSchemaTypeAccessReviewCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypeAccessReviewDeleted:
-		return true
-	case BundleAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case BundleAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case BundleAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case BundleAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case BundleAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case BundleAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case BundleAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case BundleAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case BundleAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case BundleAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case BundleAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case BundleAuditLogResponseSchemaTypeTicketUserDeclined:
+	case BulkOperationStateRunning:
 		return true
 	default:
 		return false
@@ -1264,21 +149,6 @@ func (e EnumApprovalEntitySlackChannel) Valid() bool {
 	}
 }
 
-// Defines values for EnumApprovalEntityTeamsChannel.
-const (
-	TeamsChannel EnumApprovalEntityTeamsChannel = "TeamsChannel"
-)
-
-// Valid indicates whether the value is a known member of the EnumApprovalEntityTeamsChannel enum.
-func (e EnumApprovalEntityTeamsChannel) Valid() bool {
-	switch e {
-	case TeamsChannel:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for EnumApprovalEntityUserUser.
 const (
 	EnumApprovalEntityUserUserUser EnumApprovalEntityUserUser = "User"
@@ -1365,283 +235,295 @@ func (e EnumApprovalFlowStepOperator) Valid() bool {
 
 // Defines values for EnumAuditLogEventType.
 const (
-	EnumAuditLogEventTypeAccessReviewActivated                                      EnumAuditLogEventType = "accessReview.activated"
-	EnumAuditLogEventTypeAccessReviewCreated                                        EnumAuditLogEventType = "accessReview.created"
-	EnumAuditLogEventTypeAccessReviewDeleted                                        EnumAuditLogEventType = "accessReview.deleted"
-	EnumAuditLogEventTypeAccessReviewDone                                           EnumAuditLogEventType = "accessReview.done"
-	EnumAuditLogEventTypeAccessReviewUpdated                                        EnumAuditLogEventType = "accessReview.updated"
-	EnumAuditLogEventTypeApprovalAlgorithmCreated                                   EnumAuditLogEventType = "approvalAlgorithm.created"
-	EnumAuditLogEventTypeApprovalAlgorithmDeleted                                   EnumAuditLogEventType = "approvalAlgorithm.deleted"
-	EnumAuditLogEventTypeApprovalAlgorithmUpdated                                   EnumAuditLogEventType = "approvalAlgorithm.updated"
-	EnumAuditLogEventTypeBundleCreated                                              EnumAuditLogEventType = "bundle.created"
-	EnumAuditLogEventTypeBundleDeleted                                              EnumAuditLogEventType = "bundle.deleted"
-	EnumAuditLogEventTypeBundleUpdated                                              EnumAuditLogEventType = "bundle.updated"
-	EnumAuditLogEventTypeCompanyFailedSyncDirectoriesGroups                         EnumAuditLogEventType = "company.failed.sync.directories.groups"
-	EnumAuditLogEventTypeCompanyFailedSyncDirectoriesUsers                          EnumAuditLogEventType = "company.failed.sync.directories.users"
-	EnumAuditLogEventTypeCompanyFailedSyncHrDirectManagers                          EnumAuditLogEventType = "company.failed.sync.hr.directManagers"
-	EnumAuditLogEventTypeCompanyPolicyPermissionsUpdated                            EnumAuditLogEventType = "company.policy.permissions.updated"
-	EnumAuditLogEventTypeCompanyPolicyUserMissingActors                             EnumAuditLogEventType = "company.policy.user.missingActors"
-	EnumAuditLogEventTypeCompanySyncDirectoriesGroups                               EnumAuditLogEventType = "company.sync.directories.groups"
-	EnumAuditLogEventTypeCompanySyncDirectoriesUsers                                EnumAuditLogEventType = "company.sync.directories.users"
-	EnumAuditLogEventTypeCompanySyncHrDirectManagers                                EnumAuditLogEventType = "company.sync.hr.directManagers"
-	EnumAuditLogEventTypeIntegrationCreated                                         EnumAuditLogEventType = "integration.created"
-	EnumAuditLogEventTypeIntegrationDeleted                                         EnumAuditLogEventType = "integration.deleted"
-	EnumAuditLogEventTypeIntegrationFailedAccessGive                                EnumAuditLogEventType = "integration.failed.access.give"
-	EnumAuditLogEventTypeIntegrationFailedAccessRevoke                              EnumAuditLogEventType = "integration.failed.access.revoke"
-	EnumAuditLogEventTypeIntegrationFailedSyncActors                                EnumAuditLogEventType = "integration.failed.sync.actors"
-	EnumAuditLogEventTypeIntegrationFailedSyncAssets                                EnumAuditLogEventType = "integration.failed.sync.assets"
-	EnumAuditLogEventTypeIntegrationFailedSyncPermissions                           EnumAuditLogEventType = "integration.failed.sync.permissions"
-	EnumAuditLogEventTypeIntegrationResourceCreatedManually                         EnumAuditLogEventType = "integrationResource.created.manually"
-	EnumAuditLogEventTypeIntegrationResourceDeletedManually                         EnumAuditLogEventType = "integrationResource.deleted.manually"
-	EnumAuditLogEventTypeIntegrationResourceRoleCreatedManually                     EnumAuditLogEventType = "integrationResourceRole.created.manually"
-	EnumAuditLogEventTypeIntegrationResourceRoleDeletedManually                     EnumAuditLogEventType = "integrationResourceRole.deleted.manually"
-	EnumAuditLogEventTypeIntegrationResourceRoleUpdatedAllowedDurations             EnumAuditLogEventType = "integrationResourceRole.updated.allowedDurations"
-	EnumAuditLogEventTypeIntegrationResourceRoleUpdatedAllowsRequests               EnumAuditLogEventType = "integrationResourceRole.updated.allowsRequests"
-	EnumAuditLogEventTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            EnumAuditLogEventType = "integrationResourceRole.updated.approvalAlgorithm"
-	EnumAuditLogEventTypeIntegrationResourceRoleUpdatedName                         EnumAuditLogEventType = "integrationResourceRole.updated.name"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedAllowedDurations                 EnumAuditLogEventType = "integrationResource.updated.allowedDurations"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedAllowsRequests                   EnumAuditLogEventType = "integrationResource.updated.allowsRequests"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedApprovalAlgorithm                EnumAuditLogEventType = "integrationResource.updated.approvalAlgorithm"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedMaintainers                      EnumAuditLogEventType = "integrationResource.updated.maintainers"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedName                             EnumAuditLogEventType = "integrationResource.updated.name"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedOwner                            EnumAuditLogEventType = "integrationResource.updated.owner"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedUserDefinedDescription           EnumAuditLogEventType = "integrationResource.updated.userDefinedDescription"
-	EnumAuditLogEventTypeIntegrationResourceUpdatedUserDefinedTags                  EnumAuditLogEventType = "integrationResource.updated.userDefinedTags"
-	EnumAuditLogEventTypeIntegrationSyncActors                                      EnumAuditLogEventType = "integration.sync.actors"
-	EnumAuditLogEventTypeIntegrationSyncAssets                                      EnumAuditLogEventType = "integration.sync.assets"
-	EnumAuditLogEventTypeIntegrationSyncPermissions                                 EnumAuditLogEventType = "integration.sync.permissions"
-	EnumAuditLogEventTypeIntegrationUpdatedAllowedDurations                         EnumAuditLogEventType = "integration.updated.allowedDurations"
-	EnumAuditLogEventTypeIntegrationUpdatedAllowsRequests                           EnumAuditLogEventType = "integration.updated.allowsRequests"
-	EnumAuditLogEventTypeIntegrationUpdatedApprovalAlgorithm                        EnumAuditLogEventType = "integration.updated.approvalAlgorithm"
-	EnumAuditLogEventTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers EnumAuditLogEventType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	EnumAuditLogEventTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       EnumAuditLogEventType = "integration.updated.autoAssignRecommendedResourceOwner"
-	EnumAuditLogEventTypeIntegrationUpdatedCanCreateActors                          EnumAuditLogEventType = "integration.updated.canCreateActors"
-	EnumAuditLogEventTypeIntegrationUpdatedCanEditPermissions                       EnumAuditLogEventType = "integration.updated.canEditPermissions"
-	EnumAuditLogEventTypeIntegrationUpdatedConfiguration                            EnumAuditLogEventType = "integration.updated.configuration"
-	EnumAuditLogEventTypeIntegrationUpdatedDefaultAllowsRequests                    EnumAuditLogEventType = "integration.updated.defaultAllowsRequests"
-	EnumAuditLogEventTypeIntegrationUpdatedIsVirtual                                EnumAuditLogEventType = "integration.updated.isVirtual"
-	EnumAuditLogEventTypeIntegrationUpdatedMaintainers                              EnumAuditLogEventType = "integration.updated.maintainers"
-	EnumAuditLogEventTypeIntegrationUpdatedName                                     EnumAuditLogEventType = "integration.updated.name"
-	EnumAuditLogEventTypeIntegrationUpdatedNotifyAboutExternalPermissions           EnumAuditLogEventType = "integration.updated.notifyAboutExternalPermissions"
-	EnumAuditLogEventTypeIntegrationUpdatedOwner                                    EnumAuditLogEventType = "integration.updated.owner"
-	EnumAuditLogEventTypeIntegrationUpdatedReadonly                                 EnumAuditLogEventType = "integration.updated.readonly"
-	EnumAuditLogEventTypeIntegrationUpdatedRestoreImage                             EnumAuditLogEventType = "integration.updated.restoreImage"
-	EnumAuditLogEventTypePolicyCreated                                              EnumAuditLogEventType = "policy.created"
-	EnumAuditLogEventTypePolicyDeleted                                              EnumAuditLogEventType = "policy.deleted"
-	EnumAuditLogEventTypePolicyUpdatedData                                          EnumAuditLogEventType = "policy.updated.data"
-	EnumAuditLogEventTypePolicyUpdatedSortOrder                                     EnumAuditLogEventType = "policy.updated.sortOrder"
-	EnumAuditLogEventTypeTicketAutomaticApproval                                    EnumAuditLogEventType = "ticket.automaticApproval"
-	EnumAuditLogEventTypeTicketCreated                                              EnumAuditLogEventType = "ticket.created"
-	EnumAuditLogEventTypeTicketDeleted                                              EnumAuditLogEventType = "ticket.deleted"
-	EnumAuditLogEventTypeTicketFailedGrant                                          EnumAuditLogEventType = "ticket.failed.grant"
-	EnumAuditLogEventTypeTicketFailedRevoke                                         EnumAuditLogEventType = "ticket.failed.revoke"
-	EnumAuditLogEventTypeTicketFinalApproved                                        EnumAuditLogEventType = "ticket.finalApproved"
-	EnumAuditLogEventTypeTicketGranted                                              EnumAuditLogEventType = "ticket.granted"
-	EnumAuditLogEventTypeTicketPassedStage                                          EnumAuditLogEventType = "ticket.passedStage"
-	EnumAuditLogEventTypeTicketPermissionAlreadyExist                               EnumAuditLogEventType = "ticket.permissionAlreadyExist"
-	EnumAuditLogEventTypeTicketPermissionReverted                                   EnumAuditLogEventType = "ticket.permissionReverted"
-	EnumAuditLogEventTypeTicketPermissionWontRevoke                                 EnumAuditLogEventType = "ticket.permissionWontRevoke"
-	EnumAuditLogEventTypeTicketRedirectEmptyGroup                                   EnumAuditLogEventType = "ticket.redirect.emptyGroup"
-	EnumAuditLogEventTypeTicketRedirectForward                                      EnumAuditLogEventType = "ticket.redirect.forward"
-	EnumAuditLogEventTypeTicketRedirectNoManagers                                   EnumAuditLogEventType = "ticket.redirect.noManagers"
-	EnumAuditLogEventTypeTicketRedirectNoTeamMembers                                EnumAuditLogEventType = "ticket.redirect.noTeamMembers"
-	EnumAuditLogEventTypeTicketRedirectToUser                                       EnumAuditLogEventType = "ticket.redirect.toUser"
-	EnumAuditLogEventTypeTicketRetryGrant                                           EnumAuditLogEventType = "ticket.retry.grant"
-	EnumAuditLogEventTypeTicketRetryRevoke                                          EnumAuditLogEventType = "ticket.retry.revoke"
-	EnumAuditLogEventTypeTicketRevoked                                              EnumAuditLogEventType = "ticket.revoked"
-	EnumAuditLogEventTypeTicketSentGrant                                            EnumAuditLogEventType = "ticket.sent.grant"
-	EnumAuditLogEventTypeTicketSentRevert                                           EnumAuditLogEventType = "ticket.sent.revert"
-	EnumAuditLogEventTypeTicketSentRevoke                                           EnumAuditLogEventType = "ticket.sent.revoke"
-	EnumAuditLogEventTypeTicketStatusChanged                                        EnumAuditLogEventType = "ticket.statusChanged"
-	EnumAuditLogEventTypeTicketTaskCreated                                          EnumAuditLogEventType = "ticket.taskCreated"
-	EnumAuditLogEventTypeTicketUserApproved                                         EnumAuditLogEventType = "ticket.userApproved"
-	EnumAuditLogEventTypeTicketUserDeclined                                         EnumAuditLogEventType = "ticket.userDeclined"
+	AccessReviewActivated                                      EnumAuditLogEventType = "accessReview.activated"
+	AccessReviewCreated                                        EnumAuditLogEventType = "accessReview.created"
+	AccessReviewDeleted                                        EnumAuditLogEventType = "accessReview.deleted"
+	AccessReviewDone                                           EnumAuditLogEventType = "accessReview.done"
+	AccessReviewUpdated                                        EnumAuditLogEventType = "accessReview.updated"
+	ApprovalAlgorithmCreated                                   EnumAuditLogEventType = "approvalAlgorithm.created"
+	ApprovalAlgorithmDeleted                                   EnumAuditLogEventType = "approvalAlgorithm.deleted"
+	ApprovalAlgorithmUpdated                                   EnumAuditLogEventType = "approvalAlgorithm.updated"
+	BundleCreated                                              EnumAuditLogEventType = "bundle.created"
+	BundleDeleted                                              EnumAuditLogEventType = "bundle.deleted"
+	BundleUpdated                                              EnumAuditLogEventType = "bundle.updated"
+	CompanyFailedSyncDirectoriesGroups                         EnumAuditLogEventType = "company.failed.sync.directories.groups"
+	CompanyFailedSyncDirectoriesUsers                          EnumAuditLogEventType = "company.failed.sync.directories.users"
+	CompanyFailedSyncHrDirectManagers                          EnumAuditLogEventType = "company.failed.sync.hr.directManagers"
+	CompanyPolicyPermissionsUpdated                            EnumAuditLogEventType = "company.policy.permissions.updated"
+	CompanyPolicyUserMissingActors                             EnumAuditLogEventType = "company.policy.user.missingActors"
+	CompanySyncDirectoriesGroups                               EnumAuditLogEventType = "company.sync.directories.groups"
+	CompanySyncDirectoriesUsers                                EnumAuditLogEventType = "company.sync.directories.users"
+	CompanySyncHrDirectManagers                                EnumAuditLogEventType = "company.sync.hr.directManagers"
+	IntegrationCreated                                         EnumAuditLogEventType = "integration.created"
+	IntegrationDeleted                                         EnumAuditLogEventType = "integration.deleted"
+	IntegrationFailedAccessGive                                EnumAuditLogEventType = "integration.failed.access.give"
+	IntegrationFailedAccessRevoke                              EnumAuditLogEventType = "integration.failed.access.revoke"
+	IntegrationFailedSyncActors                                EnumAuditLogEventType = "integration.failed.sync.actors"
+	IntegrationFailedSyncAssets                                EnumAuditLogEventType = "integration.failed.sync.assets"
+	IntegrationFailedSyncPermissions                           EnumAuditLogEventType = "integration.failed.sync.permissions"
+	IntegrationResourceCreatedManually                         EnumAuditLogEventType = "integrationResource.created.manually"
+	IntegrationResourceDeletedManually                         EnumAuditLogEventType = "integrationResource.deleted.manually"
+	IntegrationResourceRoleCreatedManually                     EnumAuditLogEventType = "integrationResourceRole.created.manually"
+	IntegrationResourceRoleDeletedManually                     EnumAuditLogEventType = "integrationResourceRole.deleted.manually"
+	IntegrationResourceRoleUpdatedAllowedDurations             EnumAuditLogEventType = "integrationResourceRole.updated.allowedDurations"
+	IntegrationResourceRoleUpdatedAllowsRequests               EnumAuditLogEventType = "integrationResourceRole.updated.allowsRequests"
+	IntegrationResourceRoleUpdatedApprovalAlgorithm            EnumAuditLogEventType = "integrationResourceRole.updated.approvalAlgorithm"
+	IntegrationResourceRoleUpdatedName                         EnumAuditLogEventType = "integrationResourceRole.updated.name"
+	IntegrationResourceUpdatedAllowedDurations                 EnumAuditLogEventType = "integrationResource.updated.allowedDurations"
+	IntegrationResourceUpdatedAllowsRequests                   EnumAuditLogEventType = "integrationResource.updated.allowsRequests"
+	IntegrationResourceUpdatedApprovalAlgorithm                EnumAuditLogEventType = "integrationResource.updated.approvalAlgorithm"
+	IntegrationResourceUpdatedMaintainers                      EnumAuditLogEventType = "integrationResource.updated.maintainers"
+	IntegrationResourceUpdatedMultirole                        EnumAuditLogEventType = "integrationResource.updated.multirole"
+	IntegrationResourceUpdatedName                             EnumAuditLogEventType = "integrationResource.updated.name"
+	IntegrationResourceUpdatedOwner                            EnumAuditLogEventType = "integrationResource.updated.owner"
+	IntegrationResourceUpdatedUserDefinedDescription           EnumAuditLogEventType = "integrationResource.updated.userDefinedDescription"
+	IntegrationResourceUpdatedUserDefinedTags                  EnumAuditLogEventType = "integrationResource.updated.userDefinedTags"
+	IntegrationSyncActors                                      EnumAuditLogEventType = "integration.sync.actors"
+	IntegrationSyncAssets                                      EnumAuditLogEventType = "integration.sync.assets"
+	IntegrationSyncPermissions                                 EnumAuditLogEventType = "integration.sync.permissions"
+	IntegrationUpdatedAllowedDurations                         EnumAuditLogEventType = "integration.updated.allowedDurations"
+	IntegrationUpdatedAllowsRequests                           EnumAuditLogEventType = "integration.updated.allowsRequests"
+	IntegrationUpdatedApprovalAlgorithm                        EnumAuditLogEventType = "integration.updated.approvalAlgorithm"
+	IntegrationUpdatedAutoAssignRecommendedResourceMaintainers EnumAuditLogEventType = "integration.updated.autoAssignRecommendedResourceMaintainers"
+	IntegrationUpdatedAutoAssignRecommendedResourceOwner       EnumAuditLogEventType = "integration.updated.autoAssignRecommendedResourceOwner"
+	IntegrationUpdatedCanCreateActors                          EnumAuditLogEventType = "integration.updated.canCreateActors"
+	IntegrationUpdatedCanEditPermissions                       EnumAuditLogEventType = "integration.updated.canEditPermissions"
+	IntegrationUpdatedConfiguration                            EnumAuditLogEventType = "integration.updated.configuration"
+	IntegrationUpdatedDefaultAllowsRequests                    EnumAuditLogEventType = "integration.updated.defaultAllowsRequests"
+	IntegrationUpdatedIsVirtual                                EnumAuditLogEventType = "integration.updated.isVirtual"
+	IntegrationUpdatedMaintainers                              EnumAuditLogEventType = "integration.updated.maintainers"
+	IntegrationUpdatedName                                     EnumAuditLogEventType = "integration.updated.name"
+	IntegrationUpdatedNotifyAboutExternalPermissions           EnumAuditLogEventType = "integration.updated.notifyAboutExternalPermissions"
+	IntegrationUpdatedOwner                                    EnumAuditLogEventType = "integration.updated.owner"
+	IntegrationUpdatedReadonly                                 EnumAuditLogEventType = "integration.updated.readonly"
+	IntegrationUpdatedRestoreImage                             EnumAuditLogEventType = "integration.updated.restoreImage"
+	IntegrationUpdatedSyncTimeResourcesRoles                   EnumAuditLogEventType = "integration.updated.syncTimeResourcesRoles"
+	PolicyCreated                                              EnumAuditLogEventType = "policy.created"
+	PolicyDeleted                                              EnumAuditLogEventType = "policy.deleted"
+	PolicyUpdatedData                                          EnumAuditLogEventType = "policy.updated.data"
+	PolicyUpdatedSortOrder                                     EnumAuditLogEventType = "policy.updated.sortOrder"
+	TicketAutomaticApproval                                    EnumAuditLogEventType = "ticket.automaticApproval"
+	TicketCreated                                              EnumAuditLogEventType = "ticket.created"
+	TicketDeleted                                              EnumAuditLogEventType = "ticket.deleted"
+	TicketFailedGrant                                          EnumAuditLogEventType = "ticket.failed.grant"
+	TicketFailedRevoke                                         EnumAuditLogEventType = "ticket.failed.revoke"
+	TicketFinalApproved                                        EnumAuditLogEventType = "ticket.finalApproved"
+	TicketGranted                                              EnumAuditLogEventType = "ticket.granted"
+	TicketPassedStage                                          EnumAuditLogEventType = "ticket.passedStage"
+	TicketPermissionAlreadyExist                               EnumAuditLogEventType = "ticket.permissionAlreadyExist"
+	TicketPermissionReverted                                   EnumAuditLogEventType = "ticket.permissionReverted"
+	TicketPermissionWontRevoke                                 EnumAuditLogEventType = "ticket.permissionWontRevoke"
+	TicketRedirectEmptyGroup                                   EnumAuditLogEventType = "ticket.redirect.emptyGroup"
+	TicketRedirectForward                                      EnumAuditLogEventType = "ticket.redirect.forward"
+	TicketRedirectNoManagers                                   EnumAuditLogEventType = "ticket.redirect.noManagers"
+	TicketRedirectNoTeamMembers                                EnumAuditLogEventType = "ticket.redirect.noTeamMembers"
+	TicketRedirectToUser                                       EnumAuditLogEventType = "ticket.redirect.toUser"
+	TicketRetryGrant                                           EnumAuditLogEventType = "ticket.retry.grant"
+	TicketRetryRevoke                                          EnumAuditLogEventType = "ticket.retry.revoke"
+	TicketRevoked                                              EnumAuditLogEventType = "ticket.revoked"
+	TicketSentGrant                                            EnumAuditLogEventType = "ticket.sent.grant"
+	TicketSentRevert                                           EnumAuditLogEventType = "ticket.sent.revert"
+	TicketSentRevoke                                           EnumAuditLogEventType = "ticket.sent.revoke"
+	TicketStatusChanged                                        EnumAuditLogEventType = "ticket.statusChanged"
+	TicketStepAutoApproved                                     EnumAuditLogEventType = "ticket.stepAutoApproved"
+	TicketTaskCreated                                          EnumAuditLogEventType = "ticket.taskCreated"
+	TicketUserApproved                                         EnumAuditLogEventType = "ticket.userApproved"
+	TicketUserCancelled                                        EnumAuditLogEventType = "ticket.userCancelled"
+	TicketUserDeclined                                         EnumAuditLogEventType = "ticket.userDeclined"
 )
 
 // Valid indicates whether the value is a known member of the EnumAuditLogEventType enum.
 func (e EnumAuditLogEventType) Valid() bool {
 	switch e {
-	case EnumAuditLogEventTypeAccessReviewActivated:
+	case AccessReviewActivated:
 		return true
-	case EnumAuditLogEventTypeAccessReviewCreated:
+	case AccessReviewCreated:
 		return true
-	case EnumAuditLogEventTypeAccessReviewDeleted:
+	case AccessReviewDeleted:
 		return true
-	case EnumAuditLogEventTypeAccessReviewDone:
+	case AccessReviewDone:
 		return true
-	case EnumAuditLogEventTypeAccessReviewUpdated:
+	case AccessReviewUpdated:
 		return true
-	case EnumAuditLogEventTypeApprovalAlgorithmCreated:
+	case ApprovalAlgorithmCreated:
 		return true
-	case EnumAuditLogEventTypeApprovalAlgorithmDeleted:
+	case ApprovalAlgorithmDeleted:
 		return true
-	case EnumAuditLogEventTypeApprovalAlgorithmUpdated:
+	case ApprovalAlgorithmUpdated:
 		return true
-	case EnumAuditLogEventTypeBundleCreated:
+	case BundleCreated:
 		return true
-	case EnumAuditLogEventTypeBundleDeleted:
+	case BundleDeleted:
 		return true
-	case EnumAuditLogEventTypeBundleUpdated:
+	case BundleUpdated:
 		return true
-	case EnumAuditLogEventTypeCompanyFailedSyncDirectoriesGroups:
+	case CompanyFailedSyncDirectoriesGroups:
 		return true
-	case EnumAuditLogEventTypeCompanyFailedSyncDirectoriesUsers:
+	case CompanyFailedSyncDirectoriesUsers:
 		return true
-	case EnumAuditLogEventTypeCompanyFailedSyncHrDirectManagers:
+	case CompanyFailedSyncHrDirectManagers:
 		return true
-	case EnumAuditLogEventTypeCompanyPolicyPermissionsUpdated:
+	case CompanyPolicyPermissionsUpdated:
 		return true
-	case EnumAuditLogEventTypeCompanyPolicyUserMissingActors:
+	case CompanyPolicyUserMissingActors:
 		return true
-	case EnumAuditLogEventTypeCompanySyncDirectoriesGroups:
+	case CompanySyncDirectoriesGroups:
 		return true
-	case EnumAuditLogEventTypeCompanySyncDirectoriesUsers:
+	case CompanySyncDirectoriesUsers:
 		return true
-	case EnumAuditLogEventTypeCompanySyncHrDirectManagers:
+	case CompanySyncHrDirectManagers:
 		return true
-	case EnumAuditLogEventTypeIntegrationCreated:
+	case IntegrationCreated:
 		return true
-	case EnumAuditLogEventTypeIntegrationDeleted:
+	case IntegrationDeleted:
 		return true
-	case EnumAuditLogEventTypeIntegrationFailedAccessGive:
+	case IntegrationFailedAccessGive:
 		return true
-	case EnumAuditLogEventTypeIntegrationFailedAccessRevoke:
+	case IntegrationFailedAccessRevoke:
 		return true
-	case EnumAuditLogEventTypeIntegrationFailedSyncActors:
+	case IntegrationFailedSyncActors:
 		return true
-	case EnumAuditLogEventTypeIntegrationFailedSyncAssets:
+	case IntegrationFailedSyncAssets:
 		return true
-	case EnumAuditLogEventTypeIntegrationFailedSyncPermissions:
+	case IntegrationFailedSyncPermissions:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceCreatedManually:
+	case IntegrationResourceCreatedManually:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceDeletedManually:
+	case IntegrationResourceDeletedManually:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceRoleCreatedManually:
+	case IntegrationResourceRoleCreatedManually:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceRoleDeletedManually:
+	case IntegrationResourceRoleDeletedManually:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceRoleUpdatedAllowedDurations:
+	case IntegrationResourceRoleUpdatedAllowedDurations:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceRoleUpdatedAllowsRequests:
+	case IntegrationResourceRoleUpdatedAllowsRequests:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
+	case IntegrationResourceRoleUpdatedApprovalAlgorithm:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceRoleUpdatedName:
+	case IntegrationResourceRoleUpdatedName:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedAllowedDurations:
+	case IntegrationResourceUpdatedAllowedDurations:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedAllowsRequests:
+	case IntegrationResourceUpdatedAllowsRequests:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedApprovalAlgorithm:
+	case IntegrationResourceUpdatedApprovalAlgorithm:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedMaintainers:
+	case IntegrationResourceUpdatedMaintainers:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedName:
+	case IntegrationResourceUpdatedMultirole:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedOwner:
+	case IntegrationResourceUpdatedName:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedUserDefinedDescription:
+	case IntegrationResourceUpdatedOwner:
 		return true
-	case EnumAuditLogEventTypeIntegrationResourceUpdatedUserDefinedTags:
+	case IntegrationResourceUpdatedUserDefinedDescription:
 		return true
-	case EnumAuditLogEventTypeIntegrationSyncActors:
+	case IntegrationResourceUpdatedUserDefinedTags:
 		return true
-	case EnumAuditLogEventTypeIntegrationSyncAssets:
+	case IntegrationSyncActors:
 		return true
-	case EnumAuditLogEventTypeIntegrationSyncPermissions:
+	case IntegrationSyncAssets:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedAllowedDurations:
+	case IntegrationSyncPermissions:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedAllowsRequests:
+	case IntegrationUpdatedAllowedDurations:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedApprovalAlgorithm:
+	case IntegrationUpdatedAllowsRequests:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
+	case IntegrationUpdatedApprovalAlgorithm:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
+	case IntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedCanCreateActors:
+	case IntegrationUpdatedAutoAssignRecommendedResourceOwner:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedCanEditPermissions:
+	case IntegrationUpdatedCanCreateActors:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedConfiguration:
+	case IntegrationUpdatedCanEditPermissions:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedDefaultAllowsRequests:
+	case IntegrationUpdatedConfiguration:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedIsVirtual:
+	case IntegrationUpdatedDefaultAllowsRequests:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedMaintainers:
+	case IntegrationUpdatedIsVirtual:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedName:
+	case IntegrationUpdatedMaintainers:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedNotifyAboutExternalPermissions:
+	case IntegrationUpdatedName:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedOwner:
+	case IntegrationUpdatedNotifyAboutExternalPermissions:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedReadonly:
+	case IntegrationUpdatedOwner:
 		return true
-	case EnumAuditLogEventTypeIntegrationUpdatedRestoreImage:
+	case IntegrationUpdatedReadonly:
 		return true
-	case EnumAuditLogEventTypePolicyCreated:
+	case IntegrationUpdatedRestoreImage:
 		return true
-	case EnumAuditLogEventTypePolicyDeleted:
+	case IntegrationUpdatedSyncTimeResourcesRoles:
 		return true
-	case EnumAuditLogEventTypePolicyUpdatedData:
+	case PolicyCreated:
 		return true
-	case EnumAuditLogEventTypePolicyUpdatedSortOrder:
+	case PolicyDeleted:
 		return true
-	case EnumAuditLogEventTypeTicketAutomaticApproval:
+	case PolicyUpdatedData:
 		return true
-	case EnumAuditLogEventTypeTicketCreated:
+	case PolicyUpdatedSortOrder:
 		return true
-	case EnumAuditLogEventTypeTicketDeleted:
+	case TicketAutomaticApproval:
 		return true
-	case EnumAuditLogEventTypeTicketFailedGrant:
+	case TicketCreated:
 		return true
-	case EnumAuditLogEventTypeTicketFailedRevoke:
+	case TicketDeleted:
 		return true
-	case EnumAuditLogEventTypeTicketFinalApproved:
+	case TicketFailedGrant:
 		return true
-	case EnumAuditLogEventTypeTicketGranted:
+	case TicketFailedRevoke:
 		return true
-	case EnumAuditLogEventTypeTicketPassedStage:
+	case TicketFinalApproved:
 		return true
-	case EnumAuditLogEventTypeTicketPermissionAlreadyExist:
+	case TicketGranted:
 		return true
-	case EnumAuditLogEventTypeTicketPermissionReverted:
+	case TicketPassedStage:
 		return true
-	case EnumAuditLogEventTypeTicketPermissionWontRevoke:
+	case TicketPermissionAlreadyExist:
 		return true
-	case EnumAuditLogEventTypeTicketRedirectEmptyGroup:
+	case TicketPermissionReverted:
 		return true
-	case EnumAuditLogEventTypeTicketRedirectForward:
+	case TicketPermissionWontRevoke:
 		return true
-	case EnumAuditLogEventTypeTicketRedirectNoManagers:
+	case TicketRedirectEmptyGroup:
 		return true
-	case EnumAuditLogEventTypeTicketRedirectNoTeamMembers:
+	case TicketRedirectForward:
 		return true
-	case EnumAuditLogEventTypeTicketRedirectToUser:
+	case TicketRedirectNoManagers:
 		return true
-	case EnumAuditLogEventTypeTicketRetryGrant:
+	case TicketRedirectNoTeamMembers:
 		return true
-	case EnumAuditLogEventTypeTicketRetryRevoke:
+	case TicketRedirectToUser:
 		return true
-	case EnumAuditLogEventTypeTicketRevoked:
+	case TicketRetryGrant:
 		return true
-	case EnumAuditLogEventTypeTicketSentGrant:
+	case TicketRetryRevoke:
 		return true
-	case EnumAuditLogEventTypeTicketSentRevert:
+	case TicketRevoked:
 		return true
-	case EnumAuditLogEventTypeTicketSentRevoke:
+	case TicketSentGrant:
 		return true
-	case EnumAuditLogEventTypeTicketStatusChanged:
+	case TicketSentRevert:
 		return true
-	case EnumAuditLogEventTypeTicketTaskCreated:
+	case TicketSentRevoke:
 		return true
-	case EnumAuditLogEventTypeTicketUserApproved:
+	case TicketStatusChanged:
 		return true
-	case EnumAuditLogEventTypeTicketUserDeclined:
+	case TicketStepAutoApproved:
+		return true
+	case TicketTaskCreated:
+		return true
+	case TicketUserApproved:
+		return true
+	case TicketUserCancelled:
+		return true
+	case TicketUserDeclined:
 		return true
 	default:
 		return false
@@ -1728,37 +610,37 @@ func (e EnumPolicyGroupType) Valid() bool {
 
 // Defines values for EnumPublicTicketStatus.
 const (
-	Approved             EnumPublicTicketStatus = "approved"
-	Cancelled            EnumPublicTicketStatus = "cancelled"
-	Failed               EnumPublicTicketStatus = "failed"
-	Granted              EnumPublicTicketStatus = "granted"
-	PermissionInProgress EnumPublicTicketStatus = "permissionInProgress"
-	Rejected             EnumPublicTicketStatus = "rejected"
-	Revoked              EnumPublicTicketStatus = "revoked"
-	WaitingForApproval   EnumPublicTicketStatus = "waitingForApproval"
-	WaitingForIT         EnumPublicTicketStatus = "waitingForIT"
+	EnumPublicTicketStatusApproved             EnumPublicTicketStatus = "approved"
+	EnumPublicTicketStatusCancelled            EnumPublicTicketStatus = "cancelled"
+	EnumPublicTicketStatusFailed               EnumPublicTicketStatus = "failed"
+	EnumPublicTicketStatusGranted              EnumPublicTicketStatus = "granted"
+	EnumPublicTicketStatusPermissionInProgress EnumPublicTicketStatus = "permissionInProgress"
+	EnumPublicTicketStatusRejected             EnumPublicTicketStatus = "rejected"
+	EnumPublicTicketStatusRevoked              EnumPublicTicketStatus = "revoked"
+	EnumPublicTicketStatusWaitingForApproval   EnumPublicTicketStatus = "waitingForApproval"
+	EnumPublicTicketStatusWaitingForIT         EnumPublicTicketStatus = "waitingForIT"
 )
 
 // Valid indicates whether the value is a known member of the EnumPublicTicketStatus enum.
 func (e EnumPublicTicketStatus) Valid() bool {
 	switch e {
-	case Approved:
+	case EnumPublicTicketStatusApproved:
 		return true
-	case Cancelled:
+	case EnumPublicTicketStatusCancelled:
 		return true
-	case Failed:
+	case EnumPublicTicketStatusFailed:
 		return true
-	case Granted:
+	case EnumPublicTicketStatusGranted:
 		return true
-	case PermissionInProgress:
+	case EnumPublicTicketStatusPermissionInProgress:
 		return true
-	case Rejected:
+	case EnumPublicTicketStatusRejected:
 		return true
-	case Revoked:
+	case EnumPublicTicketStatusRevoked:
 		return true
-	case WaitingForApproval:
+	case EnumPublicTicketStatusWaitingForApproval:
 		return true
-	case WaitingForIT:
+	case EnumPublicTicketStatusWaitingForIT:
 		return true
 	default:
 		return false
@@ -1767,871 +649,91 @@ func (e EnumPublicTicketStatus) Valid() bool {
 
 // Defines values for EnumPublicTicketType.
 const (
-	Bundle EnumPublicTicketType = "bundle"
-	Role   EnumPublicTicketType = "role"
+	EnumPublicTicketTypeBundle EnumPublicTicketType = "bundle"
+	EnumPublicTicketTypeRole   EnumPublicTicketType = "role"
 )
 
 // Valid indicates whether the value is a known member of the EnumPublicTicketType enum.
 func (e EnumPublicTicketType) Valid() bool {
 	switch e {
-	case Bundle:
+	case EnumPublicTicketTypeBundle:
 		return true
-	case Role:
+	case EnumPublicTicketTypeRole:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for IntegrationAuditLogResponseSchemaType.
+// Defines values for EnumWorkflowRuleUserRiskLevel.
 const (
-	IntegrationAuditLogResponseSchemaTypeAccessReviewActivated                                      IntegrationAuditLogResponseSchemaType = "accessReview.activated"
-	IntegrationAuditLogResponseSchemaTypeAccessReviewCreated                                        IntegrationAuditLogResponseSchemaType = "accessReview.created"
-	IntegrationAuditLogResponseSchemaTypeAccessReviewDeleted                                        IntegrationAuditLogResponseSchemaType = "accessReview.deleted"
-	IntegrationAuditLogResponseSchemaTypeAccessReviewDone                                           IntegrationAuditLogResponseSchemaType = "accessReview.done"
-	IntegrationAuditLogResponseSchemaTypeAccessReviewUpdated                                        IntegrationAuditLogResponseSchemaType = "accessReview.updated"
-	IntegrationAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   IntegrationAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	IntegrationAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   IntegrationAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	IntegrationAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   IntegrationAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	IntegrationAuditLogResponseSchemaTypeBundleCreated                                              IntegrationAuditLogResponseSchemaType = "bundle.created"
-	IntegrationAuditLogResponseSchemaTypeBundleDeleted                                              IntegrationAuditLogResponseSchemaType = "bundle.deleted"
-	IntegrationAuditLogResponseSchemaTypeBundleUpdated                                              IntegrationAuditLogResponseSchemaType = "bundle.updated"
-	IntegrationAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         IntegrationAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	IntegrationAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          IntegrationAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	IntegrationAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          IntegrationAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	IntegrationAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            IntegrationAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	IntegrationAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             IntegrationAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	IntegrationAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               IntegrationAuditLogResponseSchemaType = "company.sync.directories.groups"
-	IntegrationAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                IntegrationAuditLogResponseSchemaType = "company.sync.directories.users"
-	IntegrationAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                IntegrationAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	IntegrationAuditLogResponseSchemaTypeIntegrationCreated                                         IntegrationAuditLogResponseSchemaType = "integration.created"
-	IntegrationAuditLogResponseSchemaTypeIntegrationDeleted                                         IntegrationAuditLogResponseSchemaType = "integration.deleted"
-	IntegrationAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                IntegrationAuditLogResponseSchemaType = "integration.failed.access.give"
-	IntegrationAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              IntegrationAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	IntegrationAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                IntegrationAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	IntegrationAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                IntegrationAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	IntegrationAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           IntegrationAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         IntegrationAuditLogResponseSchemaType = "integrationResource.created.manually"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         IntegrationAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     IntegrationAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     IntegrationAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             IntegrationAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               IntegrationAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            IntegrationAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         IntegrationAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 IntegrationAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   IntegrationAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                IntegrationAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      IntegrationAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             IntegrationAuditLogResponseSchemaType = "integrationResource.updated.name"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            IntegrationAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           IntegrationAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  IntegrationAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	IntegrationAuditLogResponseSchemaTypeIntegrationSyncActors                                      IntegrationAuditLogResponseSchemaType = "integration.sync.actors"
-	IntegrationAuditLogResponseSchemaTypeIntegrationSyncAssets                                      IntegrationAuditLogResponseSchemaType = "integration.sync.assets"
-	IntegrationAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 IntegrationAuditLogResponseSchemaType = "integration.sync.permissions"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         IntegrationAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           IntegrationAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        IntegrationAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers IntegrationAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       IntegrationAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          IntegrationAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       IntegrationAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            IntegrationAuditLogResponseSchemaType = "integration.updated.configuration"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    IntegrationAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                IntegrationAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              IntegrationAuditLogResponseSchemaType = "integration.updated.maintainers"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedName                                     IntegrationAuditLogResponseSchemaType = "integration.updated.name"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           IntegrationAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    IntegrationAuditLogResponseSchemaType = "integration.updated.owner"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 IntegrationAuditLogResponseSchemaType = "integration.updated.readonly"
-	IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             IntegrationAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	IntegrationAuditLogResponseSchemaTypePolicyCreated                                              IntegrationAuditLogResponseSchemaType = "policy.created"
-	IntegrationAuditLogResponseSchemaTypePolicyDeleted                                              IntegrationAuditLogResponseSchemaType = "policy.deleted"
-	IntegrationAuditLogResponseSchemaTypePolicyUpdatedData                                          IntegrationAuditLogResponseSchemaType = "policy.updated.data"
-	IntegrationAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     IntegrationAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	IntegrationAuditLogResponseSchemaTypeTicketAutomaticApproval                                    IntegrationAuditLogResponseSchemaType = "ticket.automaticApproval"
-	IntegrationAuditLogResponseSchemaTypeTicketCreated                                              IntegrationAuditLogResponseSchemaType = "ticket.created"
-	IntegrationAuditLogResponseSchemaTypeTicketDeleted                                              IntegrationAuditLogResponseSchemaType = "ticket.deleted"
-	IntegrationAuditLogResponseSchemaTypeTicketFailedGrant                                          IntegrationAuditLogResponseSchemaType = "ticket.failed.grant"
-	IntegrationAuditLogResponseSchemaTypeTicketFailedRevoke                                         IntegrationAuditLogResponseSchemaType = "ticket.failed.revoke"
-	IntegrationAuditLogResponseSchemaTypeTicketFinalApproved                                        IntegrationAuditLogResponseSchemaType = "ticket.finalApproved"
-	IntegrationAuditLogResponseSchemaTypeTicketGranted                                              IntegrationAuditLogResponseSchemaType = "ticket.granted"
-	IntegrationAuditLogResponseSchemaTypeTicketPassedStage                                          IntegrationAuditLogResponseSchemaType = "ticket.passedStage"
-	IntegrationAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               IntegrationAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	IntegrationAuditLogResponseSchemaTypeTicketPermissionReverted                                   IntegrationAuditLogResponseSchemaType = "ticket.permissionReverted"
-	IntegrationAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 IntegrationAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	IntegrationAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   IntegrationAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	IntegrationAuditLogResponseSchemaTypeTicketRedirectForward                                      IntegrationAuditLogResponseSchemaType = "ticket.redirect.forward"
-	IntegrationAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   IntegrationAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	IntegrationAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                IntegrationAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	IntegrationAuditLogResponseSchemaTypeTicketRedirectToUser                                       IntegrationAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	IntegrationAuditLogResponseSchemaTypeTicketRetryGrant                                           IntegrationAuditLogResponseSchemaType = "ticket.retry.grant"
-	IntegrationAuditLogResponseSchemaTypeTicketRetryRevoke                                          IntegrationAuditLogResponseSchemaType = "ticket.retry.revoke"
-	IntegrationAuditLogResponseSchemaTypeTicketRevoked                                              IntegrationAuditLogResponseSchemaType = "ticket.revoked"
-	IntegrationAuditLogResponseSchemaTypeTicketSentGrant                                            IntegrationAuditLogResponseSchemaType = "ticket.sent.grant"
-	IntegrationAuditLogResponseSchemaTypeTicketSentRevert                                           IntegrationAuditLogResponseSchemaType = "ticket.sent.revert"
-	IntegrationAuditLogResponseSchemaTypeTicketSentRevoke                                           IntegrationAuditLogResponseSchemaType = "ticket.sent.revoke"
-	IntegrationAuditLogResponseSchemaTypeTicketStatusChanged                                        IntegrationAuditLogResponseSchemaType = "ticket.statusChanged"
-	IntegrationAuditLogResponseSchemaTypeTicketTaskCreated                                          IntegrationAuditLogResponseSchemaType = "ticket.taskCreated"
-	IntegrationAuditLogResponseSchemaTypeTicketUserApproved                                         IntegrationAuditLogResponseSchemaType = "ticket.userApproved"
-	IntegrationAuditLogResponseSchemaTypeTicketUserDeclined                                         IntegrationAuditLogResponseSchemaType = "ticket.userDeclined"
+	CRITICAL EnumWorkflowRuleUserRiskLevel = "CRITICAL"
+	HIGH     EnumWorkflowRuleUserRiskLevel = "HIGH"
+	LOW      EnumWorkflowRuleUserRiskLevel = "LOW"
+	MODERATE EnumWorkflowRuleUserRiskLevel = "MODERATE"
+	NONE     EnumWorkflowRuleUserRiskLevel = "NONE"
 )
 
-// Valid indicates whether the value is a known member of the IntegrationAuditLogResponseSchemaType enum.
-func (e IntegrationAuditLogResponseSchemaType) Valid() bool {
+// Valid indicates whether the value is a known member of the EnumWorkflowRuleUserRiskLevel enum.
+func (e EnumWorkflowRuleUserRiskLevel) Valid() bool {
 	switch e {
-	case IntegrationAuditLogResponseSchemaTypeAccessReviewActivated:
+	case CRITICAL:
 		return true
-	case IntegrationAuditLogResponseSchemaTypeAccessReviewCreated:
+	case HIGH:
 		return true
-	case IntegrationAuditLogResponseSchemaTypeAccessReviewDeleted:
+	case LOW:
 		return true
-	case IntegrationAuditLogResponseSchemaTypeAccessReviewDone:
+	case MODERATE:
 		return true
-	case IntegrationAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case IntegrationAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case IntegrationAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case IntegrationAuditLogResponseSchemaTypeTicketUserDeclined:
+	case NONE:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for IntegrationResourceAuditLogResponseSchemaType.
+// Defines values for OrgRoleRowSchemaType.
 const (
-	IntegrationResourceAuditLogResponseSchemaTypeAccessReviewActivated                                      IntegrationResourceAuditLogResponseSchemaType = "accessReview.activated"
-	IntegrationResourceAuditLogResponseSchemaTypeAccessReviewCreated                                        IntegrationResourceAuditLogResponseSchemaType = "accessReview.created"
-	IntegrationResourceAuditLogResponseSchemaTypeAccessReviewDeleted                                        IntegrationResourceAuditLogResponseSchemaType = "accessReview.deleted"
-	IntegrationResourceAuditLogResponseSchemaTypeAccessReviewDone                                           IntegrationResourceAuditLogResponseSchemaType = "accessReview.done"
-	IntegrationResourceAuditLogResponseSchemaTypeAccessReviewUpdated                                        IntegrationResourceAuditLogResponseSchemaType = "accessReview.updated"
-	IntegrationResourceAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   IntegrationResourceAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	IntegrationResourceAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   IntegrationResourceAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	IntegrationResourceAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   IntegrationResourceAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	IntegrationResourceAuditLogResponseSchemaTypeBundleCreated                                              IntegrationResourceAuditLogResponseSchemaType = "bundle.created"
-	IntegrationResourceAuditLogResponseSchemaTypeBundleDeleted                                              IntegrationResourceAuditLogResponseSchemaType = "bundle.deleted"
-	IntegrationResourceAuditLogResponseSchemaTypeBundleUpdated                                              IntegrationResourceAuditLogResponseSchemaType = "bundle.updated"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         IntegrationResourceAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          IntegrationResourceAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          IntegrationResourceAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            IntegrationResourceAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             IntegrationResourceAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               IntegrationResourceAuditLogResponseSchemaType = "company.sync.directories.groups"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                IntegrationResourceAuditLogResponseSchemaType = "company.sync.directories.users"
-	IntegrationResourceAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                IntegrationResourceAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationCreated                                         IntegrationResourceAuditLogResponseSchemaType = "integration.created"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationDeleted                                         IntegrationResourceAuditLogResponseSchemaType = "integration.deleted"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                IntegrationResourceAuditLogResponseSchemaType = "integration.failed.access.give"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              IntegrationResourceAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                IntegrationResourceAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                IntegrationResourceAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           IntegrationResourceAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         IntegrationResourceAuditLogResponseSchemaType = "integrationResource.created.manually"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         IntegrationResourceAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     IntegrationResourceAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     IntegrationResourceAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             IntegrationResourceAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               IntegrationResourceAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            IntegrationResourceAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         IntegrationResourceAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.name"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  IntegrationResourceAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationSyncActors                                      IntegrationResourceAuditLogResponseSchemaType = "integration.sync.actors"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationSyncAssets                                      IntegrationResourceAuditLogResponseSchemaType = "integration.sync.assets"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 IntegrationResourceAuditLogResponseSchemaType = "integration.sync.permissions"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         IntegrationResourceAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           IntegrationResourceAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        IntegrationResourceAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers IntegrationResourceAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       IntegrationResourceAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          IntegrationResourceAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       IntegrationResourceAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            IntegrationResourceAuditLogResponseSchemaType = "integration.updated.configuration"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    IntegrationResourceAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                IntegrationResourceAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              IntegrationResourceAuditLogResponseSchemaType = "integration.updated.maintainers"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedName                                     IntegrationResourceAuditLogResponseSchemaType = "integration.updated.name"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           IntegrationResourceAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    IntegrationResourceAuditLogResponseSchemaType = "integration.updated.owner"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 IntegrationResourceAuditLogResponseSchemaType = "integration.updated.readonly"
-	IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             IntegrationResourceAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	IntegrationResourceAuditLogResponseSchemaTypePolicyCreated                                              IntegrationResourceAuditLogResponseSchemaType = "policy.created"
-	IntegrationResourceAuditLogResponseSchemaTypePolicyDeleted                                              IntegrationResourceAuditLogResponseSchemaType = "policy.deleted"
-	IntegrationResourceAuditLogResponseSchemaTypePolicyUpdatedData                                          IntegrationResourceAuditLogResponseSchemaType = "policy.updated.data"
-	IntegrationResourceAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     IntegrationResourceAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketAutomaticApproval                                    IntegrationResourceAuditLogResponseSchemaType = "ticket.automaticApproval"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketCreated                                              IntegrationResourceAuditLogResponseSchemaType = "ticket.created"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketDeleted                                              IntegrationResourceAuditLogResponseSchemaType = "ticket.deleted"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketFailedGrant                                          IntegrationResourceAuditLogResponseSchemaType = "ticket.failed.grant"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketFailedRevoke                                         IntegrationResourceAuditLogResponseSchemaType = "ticket.failed.revoke"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketFinalApproved                                        IntegrationResourceAuditLogResponseSchemaType = "ticket.finalApproved"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketGranted                                              IntegrationResourceAuditLogResponseSchemaType = "ticket.granted"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketPassedStage                                          IntegrationResourceAuditLogResponseSchemaType = "ticket.passedStage"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               IntegrationResourceAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketPermissionReverted                                   IntegrationResourceAuditLogResponseSchemaType = "ticket.permissionReverted"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 IntegrationResourceAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   IntegrationResourceAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectForward                                      IntegrationResourceAuditLogResponseSchemaType = "ticket.redirect.forward"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   IntegrationResourceAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                IntegrationResourceAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectToUser                                       IntegrationResourceAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRetryGrant                                           IntegrationResourceAuditLogResponseSchemaType = "ticket.retry.grant"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRetryRevoke                                          IntegrationResourceAuditLogResponseSchemaType = "ticket.retry.revoke"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketRevoked                                              IntegrationResourceAuditLogResponseSchemaType = "ticket.revoked"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketSentGrant                                            IntegrationResourceAuditLogResponseSchemaType = "ticket.sent.grant"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketSentRevert                                           IntegrationResourceAuditLogResponseSchemaType = "ticket.sent.revert"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketSentRevoke                                           IntegrationResourceAuditLogResponseSchemaType = "ticket.sent.revoke"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketStatusChanged                                        IntegrationResourceAuditLogResponseSchemaType = "ticket.statusChanged"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketTaskCreated                                          IntegrationResourceAuditLogResponseSchemaType = "ticket.taskCreated"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketUserApproved                                         IntegrationResourceAuditLogResponseSchemaType = "ticket.userApproved"
-	IntegrationResourceAuditLogResponseSchemaTypeTicketUserDeclined                                         IntegrationResourceAuditLogResponseSchemaType = "ticket.userDeclined"
+	OrgRoleRowSchemaTypeAdmin            OrgRoleRowSchemaType = "admin"
+	OrgRoleRowSchemaTypeIntegrationAdmin OrgRoleRowSchemaType = "integrationAdmin"
+	OrgRoleRowSchemaTypeManager          OrgRoleRowSchemaType = "manager"
+	OrgRoleRowSchemaTypeReadOnlyAdmin    OrgRoleRowSchemaType = "readOnlyAdmin"
 )
 
-// Valid indicates whether the value is a known member of the IntegrationResourceAuditLogResponseSchemaType enum.
-func (e IntegrationResourceAuditLogResponseSchemaType) Valid() bool {
+// Valid indicates whether the value is a known member of the OrgRoleRowSchemaType enum.
+func (e OrgRoleRowSchemaType) Valid() bool {
 	switch e {
-	case IntegrationResourceAuditLogResponseSchemaTypeAccessReviewActivated:
+	case OrgRoleRowSchemaTypeAdmin:
 		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeAccessReviewCreated:
+	case OrgRoleRowSchemaTypeIntegrationAdmin:
 		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeAccessReviewDeleted:
+	case OrgRoleRowSchemaTypeManager:
 		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case IntegrationResourceAuditLogResponseSchemaTypeTicketUserDeclined:
+	case OrgRoleRowSchemaTypeReadOnlyAdmin:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for IntegrationResourceRoleAuditLogResponseSchemaType.
+// Defines values for OrgRoleSchemaType.
 const (
-	IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewActivated                                      IntegrationResourceRoleAuditLogResponseSchemaType = "accessReview.activated"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewCreated                                        IntegrationResourceRoleAuditLogResponseSchemaType = "accessReview.created"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewDeleted                                        IntegrationResourceRoleAuditLogResponseSchemaType = "accessReview.deleted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewDone                                           IntegrationResourceRoleAuditLogResponseSchemaType = "accessReview.done"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewUpdated                                        IntegrationResourceRoleAuditLogResponseSchemaType = "accessReview.updated"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   IntegrationResourceRoleAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   IntegrationResourceRoleAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   IntegrationResourceRoleAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeBundleCreated                                              IntegrationResourceRoleAuditLogResponseSchemaType = "bundle.created"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeBundleDeleted                                              IntegrationResourceRoleAuditLogResponseSchemaType = "bundle.deleted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeBundleUpdated                                              IntegrationResourceRoleAuditLogResponseSchemaType = "bundle.updated"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         IntegrationResourceRoleAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          IntegrationResourceRoleAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          IntegrationResourceRoleAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            IntegrationResourceRoleAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             IntegrationResourceRoleAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               IntegrationResourceRoleAuditLogResponseSchemaType = "company.sync.directories.groups"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                IntegrationResourceRoleAuditLogResponseSchemaType = "company.sync.directories.users"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                IntegrationResourceRoleAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationCreated                                         IntegrationResourceRoleAuditLogResponseSchemaType = "integration.created"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationDeleted                                         IntegrationResourceRoleAuditLogResponseSchemaType = "integration.deleted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                IntegrationResourceRoleAuditLogResponseSchemaType = "integration.failed.access.give"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              IntegrationResourceRoleAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                IntegrationResourceRoleAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                IntegrationResourceRoleAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           IntegrationResourceRoleAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.created.manually"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.name"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  IntegrationResourceRoleAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationSyncActors                                      IntegrationResourceRoleAuditLogResponseSchemaType = "integration.sync.actors"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationSyncAssets                                      IntegrationResourceRoleAuditLogResponseSchemaType = "integration.sync.assets"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 IntegrationResourceRoleAuditLogResponseSchemaType = "integration.sync.permissions"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.configuration"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.maintainers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedName                                     IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.name"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.owner"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.readonly"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             IntegrationResourceRoleAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	IntegrationResourceRoleAuditLogResponseSchemaTypePolicyCreated                                              IntegrationResourceRoleAuditLogResponseSchemaType = "policy.created"
-	IntegrationResourceRoleAuditLogResponseSchemaTypePolicyDeleted                                              IntegrationResourceRoleAuditLogResponseSchemaType = "policy.deleted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypePolicyUpdatedData                                          IntegrationResourceRoleAuditLogResponseSchemaType = "policy.updated.data"
-	IntegrationResourceRoleAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     IntegrationResourceRoleAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketAutomaticApproval                                    IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.automaticApproval"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketCreated                                              IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.created"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketDeleted                                              IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.deleted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketFailedGrant                                          IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.failed.grant"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketFailedRevoke                                         IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.failed.revoke"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketFinalApproved                                        IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.finalApproved"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketGranted                                              IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.granted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPassedStage                                          IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.passedStage"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPermissionReverted                                   IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.permissionReverted"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectForward                                      IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.redirect.forward"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectToUser                                       IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRetryGrant                                           IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.retry.grant"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRetryRevoke                                          IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.retry.revoke"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRevoked                                              IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.revoked"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketSentGrant                                            IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.sent.grant"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketSentRevert                                           IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.sent.revert"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketSentRevoke                                           IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.sent.revoke"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketStatusChanged                                        IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.statusChanged"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketTaskCreated                                          IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.taskCreated"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketUserApproved                                         IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.userApproved"
-	IntegrationResourceRoleAuditLogResponseSchemaTypeTicketUserDeclined                                         IntegrationResourceRoleAuditLogResponseSchemaType = "ticket.userDeclined"
+	OrgRoleSchemaTypeAdmin            OrgRoleSchemaType = "admin"
+	OrgRoleSchemaTypeIntegrationAdmin OrgRoleSchemaType = "integrationAdmin"
+	OrgRoleSchemaTypeManager          OrgRoleSchemaType = "manager"
+	OrgRoleSchemaTypeReadOnlyAdmin    OrgRoleSchemaType = "readOnlyAdmin"
 )
 
-// Valid indicates whether the value is a known member of the IntegrationResourceRoleAuditLogResponseSchemaType enum.
-func (e IntegrationResourceRoleAuditLogResponseSchemaType) Valid() bool {
+// Valid indicates whether the value is a known member of the OrgRoleSchemaType enum.
+func (e OrgRoleSchemaType) Valid() bool {
 	switch e {
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewActivated:
+	case OrgRoleSchemaTypeAdmin:
 		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewCreated:
+	case OrgRoleSchemaTypeIntegrationAdmin:
 		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewDeleted:
+	case OrgRoleSchemaTypeManager:
 		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case IntegrationResourceRoleAuditLogResponseSchemaTypeTicketUserDeclined:
+	case OrgRoleSchemaTypeReadOnlyAdmin:
 		return true
 	default:
 		return false
@@ -2680,291 +782,6 @@ func (e PermissionSchemaTypes) Valid() bool {
 	}
 }
 
-// Defines values for PolicyAuditLogResponseSchemaType.
-const (
-	PolicyAuditLogResponseSchemaTypeAccessReviewActivated                                      PolicyAuditLogResponseSchemaType = "accessReview.activated"
-	PolicyAuditLogResponseSchemaTypeAccessReviewCreated                                        PolicyAuditLogResponseSchemaType = "accessReview.created"
-	PolicyAuditLogResponseSchemaTypeAccessReviewDeleted                                        PolicyAuditLogResponseSchemaType = "accessReview.deleted"
-	PolicyAuditLogResponseSchemaTypeAccessReviewDone                                           PolicyAuditLogResponseSchemaType = "accessReview.done"
-	PolicyAuditLogResponseSchemaTypeAccessReviewUpdated                                        PolicyAuditLogResponseSchemaType = "accessReview.updated"
-	PolicyAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   PolicyAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	PolicyAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   PolicyAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	PolicyAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   PolicyAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	PolicyAuditLogResponseSchemaTypeBundleCreated                                              PolicyAuditLogResponseSchemaType = "bundle.created"
-	PolicyAuditLogResponseSchemaTypeBundleDeleted                                              PolicyAuditLogResponseSchemaType = "bundle.deleted"
-	PolicyAuditLogResponseSchemaTypeBundleUpdated                                              PolicyAuditLogResponseSchemaType = "bundle.updated"
-	PolicyAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         PolicyAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	PolicyAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          PolicyAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	PolicyAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          PolicyAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	PolicyAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            PolicyAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	PolicyAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             PolicyAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	PolicyAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               PolicyAuditLogResponseSchemaType = "company.sync.directories.groups"
-	PolicyAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                PolicyAuditLogResponseSchemaType = "company.sync.directories.users"
-	PolicyAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                PolicyAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	PolicyAuditLogResponseSchemaTypeIntegrationCreated                                         PolicyAuditLogResponseSchemaType = "integration.created"
-	PolicyAuditLogResponseSchemaTypeIntegrationDeleted                                         PolicyAuditLogResponseSchemaType = "integration.deleted"
-	PolicyAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                PolicyAuditLogResponseSchemaType = "integration.failed.access.give"
-	PolicyAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              PolicyAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	PolicyAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                PolicyAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	PolicyAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                PolicyAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	PolicyAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           PolicyAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         PolicyAuditLogResponseSchemaType = "integrationResource.created.manually"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         PolicyAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     PolicyAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     PolicyAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             PolicyAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               PolicyAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            PolicyAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         PolicyAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 PolicyAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   PolicyAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                PolicyAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      PolicyAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             PolicyAuditLogResponseSchemaType = "integrationResource.updated.name"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            PolicyAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           PolicyAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  PolicyAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	PolicyAuditLogResponseSchemaTypeIntegrationSyncActors                                      PolicyAuditLogResponseSchemaType = "integration.sync.actors"
-	PolicyAuditLogResponseSchemaTypeIntegrationSyncAssets                                      PolicyAuditLogResponseSchemaType = "integration.sync.assets"
-	PolicyAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 PolicyAuditLogResponseSchemaType = "integration.sync.permissions"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         PolicyAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           PolicyAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        PolicyAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers PolicyAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       PolicyAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          PolicyAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       PolicyAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            PolicyAuditLogResponseSchemaType = "integration.updated.configuration"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    PolicyAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                PolicyAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              PolicyAuditLogResponseSchemaType = "integration.updated.maintainers"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedName                                     PolicyAuditLogResponseSchemaType = "integration.updated.name"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           PolicyAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    PolicyAuditLogResponseSchemaType = "integration.updated.owner"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 PolicyAuditLogResponseSchemaType = "integration.updated.readonly"
-	PolicyAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             PolicyAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	PolicyAuditLogResponseSchemaTypePolicyCreated                                              PolicyAuditLogResponseSchemaType = "policy.created"
-	PolicyAuditLogResponseSchemaTypePolicyDeleted                                              PolicyAuditLogResponseSchemaType = "policy.deleted"
-	PolicyAuditLogResponseSchemaTypePolicyUpdatedData                                          PolicyAuditLogResponseSchemaType = "policy.updated.data"
-	PolicyAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     PolicyAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	PolicyAuditLogResponseSchemaTypeTicketAutomaticApproval                                    PolicyAuditLogResponseSchemaType = "ticket.automaticApproval"
-	PolicyAuditLogResponseSchemaTypeTicketCreated                                              PolicyAuditLogResponseSchemaType = "ticket.created"
-	PolicyAuditLogResponseSchemaTypeTicketDeleted                                              PolicyAuditLogResponseSchemaType = "ticket.deleted"
-	PolicyAuditLogResponseSchemaTypeTicketFailedGrant                                          PolicyAuditLogResponseSchemaType = "ticket.failed.grant"
-	PolicyAuditLogResponseSchemaTypeTicketFailedRevoke                                         PolicyAuditLogResponseSchemaType = "ticket.failed.revoke"
-	PolicyAuditLogResponseSchemaTypeTicketFinalApproved                                        PolicyAuditLogResponseSchemaType = "ticket.finalApproved"
-	PolicyAuditLogResponseSchemaTypeTicketGranted                                              PolicyAuditLogResponseSchemaType = "ticket.granted"
-	PolicyAuditLogResponseSchemaTypeTicketPassedStage                                          PolicyAuditLogResponseSchemaType = "ticket.passedStage"
-	PolicyAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               PolicyAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	PolicyAuditLogResponseSchemaTypeTicketPermissionReverted                                   PolicyAuditLogResponseSchemaType = "ticket.permissionReverted"
-	PolicyAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 PolicyAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	PolicyAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   PolicyAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	PolicyAuditLogResponseSchemaTypeTicketRedirectForward                                      PolicyAuditLogResponseSchemaType = "ticket.redirect.forward"
-	PolicyAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   PolicyAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	PolicyAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                PolicyAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	PolicyAuditLogResponseSchemaTypeTicketRedirectToUser                                       PolicyAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	PolicyAuditLogResponseSchemaTypeTicketRetryGrant                                           PolicyAuditLogResponseSchemaType = "ticket.retry.grant"
-	PolicyAuditLogResponseSchemaTypeTicketRetryRevoke                                          PolicyAuditLogResponseSchemaType = "ticket.retry.revoke"
-	PolicyAuditLogResponseSchemaTypeTicketRevoked                                              PolicyAuditLogResponseSchemaType = "ticket.revoked"
-	PolicyAuditLogResponseSchemaTypeTicketSentGrant                                            PolicyAuditLogResponseSchemaType = "ticket.sent.grant"
-	PolicyAuditLogResponseSchemaTypeTicketSentRevert                                           PolicyAuditLogResponseSchemaType = "ticket.sent.revert"
-	PolicyAuditLogResponseSchemaTypeTicketSentRevoke                                           PolicyAuditLogResponseSchemaType = "ticket.sent.revoke"
-	PolicyAuditLogResponseSchemaTypeTicketStatusChanged                                        PolicyAuditLogResponseSchemaType = "ticket.statusChanged"
-	PolicyAuditLogResponseSchemaTypeTicketTaskCreated                                          PolicyAuditLogResponseSchemaType = "ticket.taskCreated"
-	PolicyAuditLogResponseSchemaTypeTicketUserApproved                                         PolicyAuditLogResponseSchemaType = "ticket.userApproved"
-	PolicyAuditLogResponseSchemaTypeTicketUserDeclined                                         PolicyAuditLogResponseSchemaType = "ticket.userDeclined"
-)
-
-// Valid indicates whether the value is a known member of the PolicyAuditLogResponseSchemaType enum.
-func (e PolicyAuditLogResponseSchemaType) Valid() bool {
-	switch e {
-	case PolicyAuditLogResponseSchemaTypeAccessReviewActivated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeAccessReviewCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeAccessReviewDeleted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case PolicyAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case PolicyAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case PolicyAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case PolicyAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case PolicyAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case PolicyAuditLogResponseSchemaTypeTicketUserDeclined:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for RevokePermissionResultResponseSchemaPath.
 const (
 	RevokePermissionResultResponseSchemaPathBoth     RevokePermissionResultResponseSchemaPath = "both"
@@ -3007,285 +824,126 @@ func (e RevokePermissionResultResponseSchemaTypes) Valid() bool {
 	}
 }
 
-// Defines values for TicketAuditLogResponseSchemaType.
+// Defines values for TaskIndexResponseSchemaStatus.
 const (
-	TicketAuditLogResponseSchemaTypeAccessReviewActivated                                      TicketAuditLogResponseSchemaType = "accessReview.activated"
-	TicketAuditLogResponseSchemaTypeAccessReviewCreated                                        TicketAuditLogResponseSchemaType = "accessReview.created"
-	TicketAuditLogResponseSchemaTypeAccessReviewDeleted                                        TicketAuditLogResponseSchemaType = "accessReview.deleted"
-	TicketAuditLogResponseSchemaTypeAccessReviewDone                                           TicketAuditLogResponseSchemaType = "accessReview.done"
-	TicketAuditLogResponseSchemaTypeAccessReviewUpdated                                        TicketAuditLogResponseSchemaType = "accessReview.updated"
-	TicketAuditLogResponseSchemaTypeApprovalAlgorithmCreated                                   TicketAuditLogResponseSchemaType = "approvalAlgorithm.created"
-	TicketAuditLogResponseSchemaTypeApprovalAlgorithmDeleted                                   TicketAuditLogResponseSchemaType = "approvalAlgorithm.deleted"
-	TicketAuditLogResponseSchemaTypeApprovalAlgorithmUpdated                                   TicketAuditLogResponseSchemaType = "approvalAlgorithm.updated"
-	TicketAuditLogResponseSchemaTypeBundleCreated                                              TicketAuditLogResponseSchemaType = "bundle.created"
-	TicketAuditLogResponseSchemaTypeBundleDeleted                                              TicketAuditLogResponseSchemaType = "bundle.deleted"
-	TicketAuditLogResponseSchemaTypeBundleUpdated                                              TicketAuditLogResponseSchemaType = "bundle.updated"
-	TicketAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups                         TicketAuditLogResponseSchemaType = "company.failed.sync.directories.groups"
-	TicketAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers                          TicketAuditLogResponseSchemaType = "company.failed.sync.directories.users"
-	TicketAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers                          TicketAuditLogResponseSchemaType = "company.failed.sync.hr.directManagers"
-	TicketAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated                            TicketAuditLogResponseSchemaType = "company.policy.permissions.updated"
-	TicketAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors                             TicketAuditLogResponseSchemaType = "company.policy.user.missingActors"
-	TicketAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups                               TicketAuditLogResponseSchemaType = "company.sync.directories.groups"
-	TicketAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers                                TicketAuditLogResponseSchemaType = "company.sync.directories.users"
-	TicketAuditLogResponseSchemaTypeCompanySyncHrDirectManagers                                TicketAuditLogResponseSchemaType = "company.sync.hr.directManagers"
-	TicketAuditLogResponseSchemaTypeIntegrationCreated                                         TicketAuditLogResponseSchemaType = "integration.created"
-	TicketAuditLogResponseSchemaTypeIntegrationDeleted                                         TicketAuditLogResponseSchemaType = "integration.deleted"
-	TicketAuditLogResponseSchemaTypeIntegrationFailedAccessGive                                TicketAuditLogResponseSchemaType = "integration.failed.access.give"
-	TicketAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke                              TicketAuditLogResponseSchemaType = "integration.failed.access.revoke"
-	TicketAuditLogResponseSchemaTypeIntegrationFailedSyncActors                                TicketAuditLogResponseSchemaType = "integration.failed.sync.actors"
-	TicketAuditLogResponseSchemaTypeIntegrationFailedSyncAssets                                TicketAuditLogResponseSchemaType = "integration.failed.sync.assets"
-	TicketAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions                           TicketAuditLogResponseSchemaType = "integration.failed.sync.permissions"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceCreatedManually                         TicketAuditLogResponseSchemaType = "integrationResource.created.manually"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceDeletedManually                         TicketAuditLogResponseSchemaType = "integrationResource.deleted.manually"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually                     TicketAuditLogResponseSchemaType = "integrationResourceRole.created.manually"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually                     TicketAuditLogResponseSchemaType = "integrationResourceRole.deleted.manually"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations             TicketAuditLogResponseSchemaType = "integrationResourceRole.updated.allowedDurations"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests               TicketAuditLogResponseSchemaType = "integrationResourceRole.updated.allowsRequests"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm            TicketAuditLogResponseSchemaType = "integrationResourceRole.updated.approvalAlgorithm"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName                         TicketAuditLogResponseSchemaType = "integrationResourceRole.updated.name"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations                 TicketAuditLogResponseSchemaType = "integrationResource.updated.allowedDurations"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests                   TicketAuditLogResponseSchemaType = "integrationResource.updated.allowsRequests"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm                TicketAuditLogResponseSchemaType = "integrationResource.updated.approvalAlgorithm"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers                      TicketAuditLogResponseSchemaType = "integrationResource.updated.maintainers"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedName                             TicketAuditLogResponseSchemaType = "integrationResource.updated.name"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner                            TicketAuditLogResponseSchemaType = "integrationResource.updated.owner"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription           TicketAuditLogResponseSchemaType = "integrationResource.updated.userDefinedDescription"
-	TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags                  TicketAuditLogResponseSchemaType = "integrationResource.updated.userDefinedTags"
-	TicketAuditLogResponseSchemaTypeIntegrationSyncActors                                      TicketAuditLogResponseSchemaType = "integration.sync.actors"
-	TicketAuditLogResponseSchemaTypeIntegrationSyncAssets                                      TicketAuditLogResponseSchemaType = "integration.sync.assets"
-	TicketAuditLogResponseSchemaTypeIntegrationSyncPermissions                                 TicketAuditLogResponseSchemaType = "integration.sync.permissions"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations                         TicketAuditLogResponseSchemaType = "integration.updated.allowedDurations"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests                           TicketAuditLogResponseSchemaType = "integration.updated.allowsRequests"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm                        TicketAuditLogResponseSchemaType = "integration.updated.approvalAlgorithm"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers TicketAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceMaintainers"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner       TicketAuditLogResponseSchemaType = "integration.updated.autoAssignRecommendedResourceOwner"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors                          TicketAuditLogResponseSchemaType = "integration.updated.canCreateActors"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions                       TicketAuditLogResponseSchemaType = "integration.updated.canEditPermissions"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration                            TicketAuditLogResponseSchemaType = "integration.updated.configuration"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests                    TicketAuditLogResponseSchemaType = "integration.updated.defaultAllowsRequests"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual                                TicketAuditLogResponseSchemaType = "integration.updated.isVirtual"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers                              TicketAuditLogResponseSchemaType = "integration.updated.maintainers"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedName                                     TicketAuditLogResponseSchemaType = "integration.updated.name"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions           TicketAuditLogResponseSchemaType = "integration.updated.notifyAboutExternalPermissions"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedOwner                                    TicketAuditLogResponseSchemaType = "integration.updated.owner"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedReadonly                                 TicketAuditLogResponseSchemaType = "integration.updated.readonly"
-	TicketAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage                             TicketAuditLogResponseSchemaType = "integration.updated.restoreImage"
-	TicketAuditLogResponseSchemaTypePolicyCreated                                              TicketAuditLogResponseSchemaType = "policy.created"
-	TicketAuditLogResponseSchemaTypePolicyDeleted                                              TicketAuditLogResponseSchemaType = "policy.deleted"
-	TicketAuditLogResponseSchemaTypePolicyUpdatedData                                          TicketAuditLogResponseSchemaType = "policy.updated.data"
-	TicketAuditLogResponseSchemaTypePolicyUpdatedSortOrder                                     TicketAuditLogResponseSchemaType = "policy.updated.sortOrder"
-	TicketAuditLogResponseSchemaTypeTicketAutomaticApproval                                    TicketAuditLogResponseSchemaType = "ticket.automaticApproval"
-	TicketAuditLogResponseSchemaTypeTicketCreated                                              TicketAuditLogResponseSchemaType = "ticket.created"
-	TicketAuditLogResponseSchemaTypeTicketDeleted                                              TicketAuditLogResponseSchemaType = "ticket.deleted"
-	TicketAuditLogResponseSchemaTypeTicketFailedGrant                                          TicketAuditLogResponseSchemaType = "ticket.failed.grant"
-	TicketAuditLogResponseSchemaTypeTicketFailedRevoke                                         TicketAuditLogResponseSchemaType = "ticket.failed.revoke"
-	TicketAuditLogResponseSchemaTypeTicketFinalApproved                                        TicketAuditLogResponseSchemaType = "ticket.finalApproved"
-	TicketAuditLogResponseSchemaTypeTicketGranted                                              TicketAuditLogResponseSchemaType = "ticket.granted"
-	TicketAuditLogResponseSchemaTypeTicketPassedStage                                          TicketAuditLogResponseSchemaType = "ticket.passedStage"
-	TicketAuditLogResponseSchemaTypeTicketPermissionAlreadyExist                               TicketAuditLogResponseSchemaType = "ticket.permissionAlreadyExist"
-	TicketAuditLogResponseSchemaTypeTicketPermissionReverted                                   TicketAuditLogResponseSchemaType = "ticket.permissionReverted"
-	TicketAuditLogResponseSchemaTypeTicketPermissionWontRevoke                                 TicketAuditLogResponseSchemaType = "ticket.permissionWontRevoke"
-	TicketAuditLogResponseSchemaTypeTicketRedirectEmptyGroup                                   TicketAuditLogResponseSchemaType = "ticket.redirect.emptyGroup"
-	TicketAuditLogResponseSchemaTypeTicketRedirectForward                                      TicketAuditLogResponseSchemaType = "ticket.redirect.forward"
-	TicketAuditLogResponseSchemaTypeTicketRedirectNoManagers                                   TicketAuditLogResponseSchemaType = "ticket.redirect.noManagers"
-	TicketAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers                                TicketAuditLogResponseSchemaType = "ticket.redirect.noTeamMembers"
-	TicketAuditLogResponseSchemaTypeTicketRedirectToUser                                       TicketAuditLogResponseSchemaType = "ticket.redirect.toUser"
-	TicketAuditLogResponseSchemaTypeTicketRetryGrant                                           TicketAuditLogResponseSchemaType = "ticket.retry.grant"
-	TicketAuditLogResponseSchemaTypeTicketRetryRevoke                                          TicketAuditLogResponseSchemaType = "ticket.retry.revoke"
-	TicketAuditLogResponseSchemaTypeTicketRevoked                                              TicketAuditLogResponseSchemaType = "ticket.revoked"
-	TicketAuditLogResponseSchemaTypeTicketSentGrant                                            TicketAuditLogResponseSchemaType = "ticket.sent.grant"
-	TicketAuditLogResponseSchemaTypeTicketSentRevert                                           TicketAuditLogResponseSchemaType = "ticket.sent.revert"
-	TicketAuditLogResponseSchemaTypeTicketSentRevoke                                           TicketAuditLogResponseSchemaType = "ticket.sent.revoke"
-	TicketAuditLogResponseSchemaTypeTicketStatusChanged                                        TicketAuditLogResponseSchemaType = "ticket.statusChanged"
-	TicketAuditLogResponseSchemaTypeTicketTaskCreated                                          TicketAuditLogResponseSchemaType = "ticket.taskCreated"
-	TicketAuditLogResponseSchemaTypeTicketUserApproved                                         TicketAuditLogResponseSchemaType = "ticket.userApproved"
-	TicketAuditLogResponseSchemaTypeTicketUserDeclined                                         TicketAuditLogResponseSchemaType = "ticket.userDeclined"
+	TaskIndexResponseSchemaStatusDone       TaskIndexResponseSchemaStatus = "done"
+	TaskIndexResponseSchemaStatusInProgress TaskIndexResponseSchemaStatus = "inProgress"
+	TaskIndexResponseSchemaStatusTodo       TaskIndexResponseSchemaStatus = "todo"
 )
 
-// Valid indicates whether the value is a known member of the TicketAuditLogResponseSchemaType enum.
-func (e TicketAuditLogResponseSchemaType) Valid() bool {
+// Valid indicates whether the value is a known member of the TaskIndexResponseSchemaStatus enum.
+func (e TaskIndexResponseSchemaStatus) Valid() bool {
 	switch e {
-	case TicketAuditLogResponseSchemaTypeAccessReviewActivated:
-		return true
-	case TicketAuditLogResponseSchemaTypeAccessReviewCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypeAccessReviewDeleted:
-		return true
-	case TicketAuditLogResponseSchemaTypeAccessReviewDone:
-		return true
-	case TicketAuditLogResponseSchemaTypeAccessReviewUpdated:
-		return true
-	case TicketAuditLogResponseSchemaTypeApprovalAlgorithmCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypeApprovalAlgorithmDeleted:
-		return true
-	case TicketAuditLogResponseSchemaTypeApprovalAlgorithmUpdated:
-		return true
-	case TicketAuditLogResponseSchemaTypeBundleCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypeBundleDeleted:
-		return true
-	case TicketAuditLogResponseSchemaTypeBundleUpdated:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesGroups:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanyFailedSyncDirectoriesUsers:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanyFailedSyncHrDirectManagers:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanyPolicyPermissionsUpdated:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanyPolicyUserMissingActors:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanySyncDirectoriesGroups:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanySyncDirectoriesUsers:
-		return true
-	case TicketAuditLogResponseSchemaTypeCompanySyncHrDirectManagers:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationDeleted:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationFailedAccessGive:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationFailedAccessRevoke:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationFailedSyncActors:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationFailedSyncAssets:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationFailedSyncPermissions:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceCreatedManually:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceDeletedManually:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceRoleCreatedManually:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceRoleDeletedManually:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowedDurations:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedAllowsRequests:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedApprovalAlgorithm:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceRoleUpdatedName:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowedDurations:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedAllowsRequests:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedApprovalAlgorithm:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedMaintainers:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedName:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedOwner:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedDescription:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationResourceUpdatedUserDefinedTags:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationSyncActors:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationSyncAssets:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationSyncPermissions:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedAllowedDurations:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedAllowsRequests:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedApprovalAlgorithm:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceMaintainers:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedAutoAssignRecommendedResourceOwner:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedCanCreateActors:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedCanEditPermissions:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedConfiguration:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedDefaultAllowsRequests:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedIsVirtual:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedMaintainers:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedName:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedNotifyAboutExternalPermissions:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedOwner:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedReadonly:
-		return true
-	case TicketAuditLogResponseSchemaTypeIntegrationUpdatedRestoreImage:
-		return true
-	case TicketAuditLogResponseSchemaTypePolicyCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypePolicyDeleted:
-		return true
-	case TicketAuditLogResponseSchemaTypePolicyUpdatedData:
-		return true
-	case TicketAuditLogResponseSchemaTypePolicyUpdatedSortOrder:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketAutomaticApproval:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketDeleted:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketFailedGrant:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketFailedRevoke:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketFinalApproved:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketGranted:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketPassedStage:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketPermissionAlreadyExist:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketPermissionReverted:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketPermissionWontRevoke:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRedirectEmptyGroup:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRedirectForward:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRedirectNoManagers:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRedirectNoTeamMembers:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRedirectToUser:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRetryGrant:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRetryRevoke:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketRevoked:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketSentGrant:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketSentRevert:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketSentRevoke:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketStatusChanged:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketTaskCreated:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketUserApproved:
-		return true
-	case TicketAuditLogResponseSchemaTypeTicketUserDeclined:
+	case TaskIndexResponseSchemaStatusDone:
+		return true
+	case TaskIndexResponseSchemaStatusInProgress:
+		return true
+	case TaskIndexResponseSchemaStatusTodo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskIndexResponseSchemaType.
+const (
+	Grant  TaskIndexResponseSchemaType = "grant"
+	Revert TaskIndexResponseSchemaType = "revert"
+	Revoke TaskIndexResponseSchemaType = "revoke"
+)
+
+// Valid indicates whether the value is a known member of the TaskIndexResponseSchemaType enum.
+func (e TaskIndexResponseSchemaType) Valid() bool {
+	switch e {
+	case Grant:
+		return true
+	case Revert:
+		return true
+	case Revoke:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaskUpdateStatusBodySchemaStatus.
+const (
+	TaskUpdateStatusBodySchemaStatusDone       TaskUpdateStatusBodySchemaStatus = "done"
+	TaskUpdateStatusBodySchemaStatusInProgress TaskUpdateStatusBodySchemaStatus = "inProgress"
+	TaskUpdateStatusBodySchemaStatusTodo       TaskUpdateStatusBodySchemaStatus = "todo"
+)
+
+// Valid indicates whether the value is a known member of the TaskUpdateStatusBodySchemaStatus enum.
+func (e TaskUpdateStatusBodySchemaStatus) Valid() bool {
+	switch e {
+	case TaskUpdateStatusBodySchemaStatusDone:
+		return true
+	case TaskUpdateStatusBodySchemaStatusInProgress:
+		return true
+	case TaskUpdateStatusBodySchemaStatusTodo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserResultSchemaRisk.
+const (
+	UserResultSchemaRiskN1 UserResultSchemaRisk = 1
+	UserResultSchemaRiskN2 UserResultSchemaRisk = 2
+	UserResultSchemaRiskN3 UserResultSchemaRisk = 3
+	UserResultSchemaRiskN4 UserResultSchemaRisk = 4
+)
+
+// Valid indicates whether the value is a known member of the UserResultSchemaRisk enum.
+func (e UserResultSchemaRisk) Valid() bool {
+	switch e {
+	case UserResultSchemaRiskN1:
+		return true
+	case UserResultSchemaRiskN2:
+		return true
+	case UserResultSchemaRiskN3:
+		return true
+	case UserResultSchemaRiskN4:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserResultSchemaSensitivity.
+const (
+	UserResultSchemaSensitivityN1 UserResultSchemaSensitivity = 1
+	UserResultSchemaSensitivityN2 UserResultSchemaSensitivity = 2
+	UserResultSchemaSensitivityN3 UserResultSchemaSensitivity = 3
+	UserResultSchemaSensitivityN4 UserResultSchemaSensitivity = 4
+)
+
+// Valid indicates whether the value is a known member of the UserResultSchemaSensitivity enum.
+func (e UserResultSchemaSensitivity) Valid() bool {
+	switch e {
+	case UserResultSchemaSensitivityN1:
+		return true
+	case UserResultSchemaSensitivityN2:
+		return true
+	case UserResultSchemaSensitivityN3:
+		return true
+	case UserResultSchemaSensitivityN4:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatsGetChannelsParamsIntegrationType.
+const (
+	Slack ChatsGetChannelsParamsIntegrationType = "slack"
+)
+
+// Valid indicates whether the value is a known member of the ChatsGetChannelsParamsIntegrationType enum.
+func (e ChatsGetChannelsParamsIntegrationType) Valid() bool {
+	switch e {
+	case Slack:
 		return true
 	default:
 		return false
@@ -3316,6 +974,156 @@ func (e DirectoryGroupsIndexParamsSortOrder) Valid() bool {
 	}
 }
 
+// Defines values for EligibleJitAccessIndexParamsType.
+const (
+	EligibleJitAccessIndexParamsTypeBundle EligibleJitAccessIndexParamsType = "bundle"
+	EligibleJitAccessIndexParamsTypeRole   EligibleJitAccessIndexParamsType = "role"
+)
+
+// Valid indicates whether the value is a known member of the EligibleJitAccessIndexParamsType enum.
+func (e EligibleJitAccessIndexParamsType) Valid() bool {
+	switch e {
+	case EligibleJitAccessIndexParamsTypeBundle:
+		return true
+	case EligibleJitAccessIndexParamsTypeRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsIdsOperator.
+const (
+	IntegrationsIndexParamsIdsOperatorIs    IntegrationsIndexParamsIdsOperator = "is"
+	IntegrationsIndexParamsIdsOperatorIsNot IntegrationsIndexParamsIdsOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsIdsOperator enum.
+func (e IntegrationsIndexParamsIdsOperator) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsIdsOperatorIs:
+		return true
+	case IntegrationsIndexParamsIdsOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsNameOperator.
+const (
+	IntegrationsIndexParamsNameOperatorContains    IntegrationsIndexParamsNameOperator = "contains"
+	IntegrationsIndexParamsNameOperatorNotContains IntegrationsIndexParamsNameOperator = "notContains"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsNameOperator enum.
+func (e IntegrationsIndexParamsNameOperator) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsNameOperatorContains:
+		return true
+	case IntegrationsIndexParamsNameOperatorNotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsNameRelation.
+const (
+	IntegrationsIndexParamsNameRelationAnd IntegrationsIndexParamsNameRelation = "and"
+	IntegrationsIndexParamsNameRelationOr  IntegrationsIndexParamsNameRelation = "or"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsNameRelation enum.
+func (e IntegrationsIndexParamsNameRelation) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsNameRelationAnd:
+		return true
+	case IntegrationsIndexParamsNameRelationOr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsWorkflowIdOperator.
+const (
+	IntegrationsIndexParamsWorkflowIdOperatorIs    IntegrationsIndexParamsWorkflowIdOperator = "is"
+	IntegrationsIndexParamsWorkflowIdOperatorIsNot IntegrationsIndexParamsWorkflowIdOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsWorkflowIdOperator enum.
+func (e IntegrationsIndexParamsWorkflowIdOperator) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsWorkflowIdOperatorIs:
+		return true
+	case IntegrationsIndexParamsWorkflowIdOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsOwnerIdOperator.
+const (
+	IntegrationsIndexParamsOwnerIdOperatorIs    IntegrationsIndexParamsOwnerIdOperator = "is"
+	IntegrationsIndexParamsOwnerIdOperatorIsNot IntegrationsIndexParamsOwnerIdOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsOwnerIdOperator enum.
+func (e IntegrationsIndexParamsOwnerIdOperator) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsOwnerIdOperatorIs:
+		return true
+	case IntegrationsIndexParamsOwnerIdOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsMaintainerIdOperator.
+const (
+	IntegrationsIndexParamsMaintainerIdOperatorContains    IntegrationsIndexParamsMaintainerIdOperator = "contains"
+	IntegrationsIndexParamsMaintainerIdOperatorIs          IntegrationsIndexParamsMaintainerIdOperator = "is"
+	IntegrationsIndexParamsMaintainerIdOperatorIsNot       IntegrationsIndexParamsMaintainerIdOperator = "isNot"
+	IntegrationsIndexParamsMaintainerIdOperatorNotContains IntegrationsIndexParamsMaintainerIdOperator = "notContains"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsMaintainerIdOperator enum.
+func (e IntegrationsIndexParamsMaintainerIdOperator) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsMaintainerIdOperatorContains:
+		return true
+	case IntegrationsIndexParamsMaintainerIdOperatorIs:
+		return true
+	case IntegrationsIndexParamsMaintainerIdOperatorIsNot:
+		return true
+	case IntegrationsIndexParamsMaintainerIdOperatorNotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntegrationsIndexParamsApplicationIdOperator.
+const (
+	IntegrationsIndexParamsApplicationIdOperatorIs    IntegrationsIndexParamsApplicationIdOperator = "is"
+	IntegrationsIndexParamsApplicationIdOperatorIsNot IntegrationsIndexParamsApplicationIdOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the IntegrationsIndexParamsApplicationIdOperator enum.
+func (e IntegrationsIndexParamsApplicationIdOperator) Valid() bool {
+	switch e {
+	case IntegrationsIndexParamsApplicationIdOperatorIs:
+		return true
+	case IntegrationsIndexParamsApplicationIdOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PermissionsIndexParamsSortOrder.
 const (
 	PermissionsIndexParamsSortOrderASC  PermissionsIndexParamsSortOrder = "ASC"
@@ -3340,16 +1148,16 @@ func (e PermissionsIndexParamsSortOrder) Valid() bool {
 	}
 }
 
-// Defines values for PermissionsIndexAccountParamsSortOrder.
+// Defines values for PermissionsByAccountParamsSortOrder.
 const (
-	ASC  PermissionsIndexAccountParamsSortOrder = "ASC"
-	Asc  PermissionsIndexAccountParamsSortOrder = "asc"
-	DESC PermissionsIndexAccountParamsSortOrder = "DESC"
-	Desc PermissionsIndexAccountParamsSortOrder = "desc"
+	ASC  PermissionsByAccountParamsSortOrder = "ASC"
+	Asc  PermissionsByAccountParamsSortOrder = "asc"
+	DESC PermissionsByAccountParamsSortOrder = "DESC"
+	Desc PermissionsByAccountParamsSortOrder = "desc"
 )
 
-// Valid indicates whether the value is a known member of the PermissionsIndexAccountParamsSortOrder enum.
-func (e PermissionsIndexAccountParamsSortOrder) Valid() bool {
+// Valid indicates whether the value is a known member of the PermissionsByAccountParamsSortOrder enum.
+func (e PermissionsByAccountParamsSortOrder) Valid() bool {
 	switch e {
 	case ASC:
 		return true
@@ -3364,9 +1172,243 @@ func (e PermissionsIndexAccountParamsSortOrder) Valid() bool {
 	}
 }
 
+// Defines values for ResourcesIndexParamsIdsOperator.
+const (
+	ResourcesIndexParamsIdsOperatorIs    ResourcesIndexParamsIdsOperator = "is"
+	ResourcesIndexParamsIdsOperatorIsNot ResourcesIndexParamsIdsOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsIdsOperator enum.
+func (e ResourcesIndexParamsIdsOperator) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsIdsOperatorIs:
+		return true
+	case ResourcesIndexParamsIdsOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesIndexParamsWorkflowIdOperator.
+const (
+	ResourcesIndexParamsWorkflowIdOperatorIs    ResourcesIndexParamsWorkflowIdOperator = "is"
+	ResourcesIndexParamsWorkflowIdOperatorIsNot ResourcesIndexParamsWorkflowIdOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsWorkflowIdOperator enum.
+func (e ResourcesIndexParamsWorkflowIdOperator) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsWorkflowIdOperatorIs:
+		return true
+	case ResourcesIndexParamsWorkflowIdOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesIndexParamsOwnerIdOperator.
+const (
+	ResourcesIndexParamsOwnerIdOperatorIs    ResourcesIndexParamsOwnerIdOperator = "is"
+	ResourcesIndexParamsOwnerIdOperatorIsNot ResourcesIndexParamsOwnerIdOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsOwnerIdOperator enum.
+func (e ResourcesIndexParamsOwnerIdOperator) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsOwnerIdOperatorIs:
+		return true
+	case ResourcesIndexParamsOwnerIdOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesIndexParamsMaintainerIdOperator.
+const (
+	ResourcesIndexParamsMaintainerIdOperatorContains    ResourcesIndexParamsMaintainerIdOperator = "contains"
+	ResourcesIndexParamsMaintainerIdOperatorIs          ResourcesIndexParamsMaintainerIdOperator = "is"
+	ResourcesIndexParamsMaintainerIdOperatorIsNot       ResourcesIndexParamsMaintainerIdOperator = "isNot"
+	ResourcesIndexParamsMaintainerIdOperatorNotContains ResourcesIndexParamsMaintainerIdOperator = "notContains"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsMaintainerIdOperator enum.
+func (e ResourcesIndexParamsMaintainerIdOperator) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsMaintainerIdOperatorContains:
+		return true
+	case ResourcesIndexParamsMaintainerIdOperatorIs:
+		return true
+	case ResourcesIndexParamsMaintainerIdOperatorIsNot:
+		return true
+	case ResourcesIndexParamsMaintainerIdOperatorNotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesIndexParamsTypeOperator.
+const (
+	ResourcesIndexParamsTypeOperatorContains    ResourcesIndexParamsTypeOperator = "contains"
+	ResourcesIndexParamsTypeOperatorIs          ResourcesIndexParamsTypeOperator = "is"
+	ResourcesIndexParamsTypeOperatorIsNot       ResourcesIndexParamsTypeOperator = "isNot"
+	ResourcesIndexParamsTypeOperatorNotContains ResourcesIndexParamsTypeOperator = "notContains"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsTypeOperator enum.
+func (e ResourcesIndexParamsTypeOperator) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsTypeOperatorContains:
+		return true
+	case ResourcesIndexParamsTypeOperatorIs:
+		return true
+	case ResourcesIndexParamsTypeOperatorIsNot:
+		return true
+	case ResourcesIndexParamsTypeOperatorNotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesIndexParamsTagsOperator.
+const (
+	ResourcesIndexParamsTagsOperatorIs    ResourcesIndexParamsTagsOperator = "is"
+	ResourcesIndexParamsTagsOperatorIsNot ResourcesIndexParamsTagsOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsTagsOperator enum.
+func (e ResourcesIndexParamsTagsOperator) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsTagsOperatorIs:
+		return true
+	case ResourcesIndexParamsTagsOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResourcesIndexParamsTagsRelation.
+const (
+	ResourcesIndexParamsTagsRelationAnd ResourcesIndexParamsTagsRelation = "and"
+	ResourcesIndexParamsTagsRelationOr  ResourcesIndexParamsTagsRelation = "or"
+)
+
+// Valid indicates whether the value is a known member of the ResourcesIndexParamsTagsRelation enum.
+func (e ResourcesIndexParamsTagsRelation) Valid() bool {
+	switch e {
+	case ResourcesIndexParamsTagsRelationAnd:
+		return true
+	case ResourcesIndexParamsTagsRelationOr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RolesIndexParamsIdsOperator.
+const (
+	RolesIndexParamsIdsOperatorIs    RolesIndexParamsIdsOperator = "is"
+	RolesIndexParamsIdsOperatorIsNot RolesIndexParamsIdsOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the RolesIndexParamsIdsOperator enum.
+func (e RolesIndexParamsIdsOperator) Valid() bool {
+	switch e {
+	case RolesIndexParamsIdsOperatorIs:
+		return true
+	case RolesIndexParamsIdsOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RolesIndexParamsWorkflowIdOperator.
+const (
+	RolesIndexParamsWorkflowIdOperatorIs    RolesIndexParamsWorkflowIdOperator = "is"
+	RolesIndexParamsWorkflowIdOperatorIsNot RolesIndexParamsWorkflowIdOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the RolesIndexParamsWorkflowIdOperator enum.
+func (e RolesIndexParamsWorkflowIdOperator) Valid() bool {
+	switch e {
+	case RolesIndexParamsWorkflowIdOperatorIs:
+		return true
+	case RolesIndexParamsWorkflowIdOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RolesIndexParamsResourceTypeOperator.
+const (
+	RolesIndexParamsResourceTypeOperatorContains    RolesIndexParamsResourceTypeOperator = "contains"
+	RolesIndexParamsResourceTypeOperatorIs          RolesIndexParamsResourceTypeOperator = "is"
+	RolesIndexParamsResourceTypeOperatorIsNot       RolesIndexParamsResourceTypeOperator = "isNot"
+	RolesIndexParamsResourceTypeOperatorNotContains RolesIndexParamsResourceTypeOperator = "notContains"
+)
+
+// Valid indicates whether the value is a known member of the RolesIndexParamsResourceTypeOperator enum.
+func (e RolesIndexParamsResourceTypeOperator) Valid() bool {
+	switch e {
+	case RolesIndexParamsResourceTypeOperatorContains:
+		return true
+	case RolesIndexParamsResourceTypeOperatorIs:
+		return true
+	case RolesIndexParamsResourceTypeOperatorIsNot:
+		return true
+	case RolesIndexParamsResourceTypeOperatorNotContains:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RolesIndexParamsResourceTagsOperator.
+const (
+	RolesIndexParamsResourceTagsOperatorIs    RolesIndexParamsResourceTagsOperator = "is"
+	RolesIndexParamsResourceTagsOperatorIsNot RolesIndexParamsResourceTagsOperator = "isNot"
+)
+
+// Valid indicates whether the value is a known member of the RolesIndexParamsResourceTagsOperator enum.
+func (e RolesIndexParamsResourceTagsOperator) Valid() bool {
+	switch e {
+	case RolesIndexParamsResourceTagsOperatorIs:
+		return true
+	case RolesIndexParamsResourceTagsOperatorIsNot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RolesIndexParamsResourceTagsRelation.
+const (
+	And RolesIndexParamsResourceTagsRelation = "and"
+	Or  RolesIndexParamsResourceTagsRelation = "or"
+)
+
+// Valid indicates whether the value is a known member of the RolesIndexParamsResourceTagsRelation enum.
+func (e RolesIndexParamsResourceTagsRelation) Valid() bool {
+	switch e {
+	case And:
+		return true
+	case Or:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccessRequestApplicationResponseSchema defines model for AccessRequestApplicationResponseSchema.
 type AccessRequestApplicationResponseSchema struct {
-	// Name The application's name
+	// Name Display name for the application
 	Name string `json:"name"`
 }
 
@@ -3378,8 +1420,8 @@ type AccessRequestBaseTargetResponseSchema struct {
 
 // AccessRequestBundleCreateSchema defines model for AccessRequestBundleCreateSchema.
 type AccessRequestBundleCreateSchema struct {
-	// Id The target bundle's id
-	Id string `json:"id"`
+	// Id Unique identifier for the bundle. To get bundle IDs, use GET /public/v1/bundles.
+	Id openapi_types.UUID `json:"id"`
 }
 
 // AccessRequestBundleTargetCreateSchema defines model for AccessRequestBundleTargetCreateSchema.
@@ -3402,19 +1444,20 @@ type AccessRequestBundleTargetResponseSchema struct {
 
 // AccessRequestBundleTargetSchema defines model for AccessRequestBundleTargetSchema.
 type AccessRequestBundleTargetSchema struct {
-	// Id The bundle's id
-	Id string `json:"id"`
+	// Id Unique identifier for the bundle
+	Id openapi_types.UUID `json:"id"`
 
-	// Name The bundle's name
+	// Name Display name for the bundle
 	Name string `json:"name"`
 }
 
 // AccessRequestCreateBodySchema defines model for AccessRequestCreateBodySchema.
 type AccessRequestCreateBodySchema struct {
+	// BehalfOf Request access on behalf of another user (user entity object). To get user entities, use GET /public/v1/users. Provide an object with 'id' (UUID) or 'email' (string). If omitted, access is requested for the authenticated user.
 	BehalfOf *UserEntitySchema `json:"behalfOf,omitempty"`
 
-	// Duration The duration of the access requested
-	Duration float32 `json:"duration"`
+	// Duration The duration of the access requested in seconds. Use -1 for permanent/forever access. Must be a value from the allowed durations configured for the target role or bundle.
+	Duration int `json:"duration"`
 
 	// Justification The justification for the access request
 	Justification string `json:"justification"`
@@ -3433,10 +1476,10 @@ type AccessRequestIntegrationResponseSchema struct {
 	// Application The integration's application
 	Application AccessRequestApplicationResponseSchema `json:"application"`
 
-	// Id The integration's id
-	Id string `json:"id"`
+	// Id Unique identifier for the integration
+	Id openapi_types.UUID `json:"id"`
 
-	// Name The integration's name
+	// Name Display name for the integration
 	Name string `json:"name"`
 }
 
@@ -3446,16 +1489,16 @@ type AccessRequestPublicResultSchema struct {
 	BehalfOf EntityResponseSchema `json:"behalfOf"`
 
 	// Duration The requested duration in seconds (-1 means forever)
-	Duration float32 `json:"duration"`
+	Duration int `json:"duration"`
 
-	// Id The access request's id
-	Id string `json:"id"`
+	// Id Unique identifier for the access request
+	Id openapi_types.UUID `json:"id"`
 
 	// Justification The justification for the access request
 	Justification string `json:"justification"`
 
 	// Number The access request's number
-	Number float32 `json:"number"`
+	Number int `json:"number"`
 
 	// Roles The access request's roles to receive
 	Roles []AccessRequestRoleResponseSchema `json:"roles"`
@@ -3472,36 +1515,37 @@ type AccessRequestPublicResultSchema struct {
 
 // AccessRequestResourceResponseSchema defines model for AccessRequestResourceResponseSchema.
 type AccessRequestResourceResponseSchema struct {
-	// Id The resource's id
-	Id string `json:"id"`
+	// Id Unique identifier for the resource
+	Id openapi_types.UUID `json:"id"`
 
 	// Integration The resource's integration
 	Integration AccessRequestIntegrationResponseSchema `json:"integration"`
 
-	// Name The resource's name
+	// Name Display name for the resource
 	Name string `json:"name"`
 }
 
 // AccessRequestResponseSchema defines model for AccessRequestResponseSchema.
 type AccessRequestResponseSchema struct {
+	// Result Access request metadata without sensitive values
 	Result []AccessRequestPublicResultSchema `json:"result"`
 }
 
 // AccessRequestRoleCreateSchema defines model for AccessRequestRoleCreateSchema.
 type AccessRequestRoleCreateSchema struct {
-	// Id The target role's id
-	Id string `json:"id"`
+	// Id Unique identifier for the role. To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	Id openapi_types.UUID `json:"id"`
 }
 
 // AccessRequestRoleResponseSchema defines model for AccessRequestRoleResponseSchema.
 type AccessRequestRoleResponseSchema struct {
-	// Id The role's id
-	Id string `json:"id"`
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
 
 	// IsPrerequisite Was the role added because it is a prerequisite
 	IsPrerequisite bool `json:"isPrerequisite"`
 
-	// Name The role's name
+	// Name Display name for the role
 	Name string `json:"name"`
 
 	// Resource The role's resource
@@ -3528,10 +1572,10 @@ type AccessRequestRoleTargetResponseSchema struct {
 
 // AccessRequestRoleTargetSchema defines model for AccessRequestRoleTargetSchema.
 type AccessRequestRoleTargetSchema struct {
-	// Id The role's id
-	Id string `json:"id"`
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
 
-	// Name The role's name
+	// Name Display name for the role
 	Name string `json:"name"`
 }
 
@@ -3544,87 +1588,98 @@ type AccessReviewAuditLogResponseSchema struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Type Type of the audit log
-	Type AccessReviewAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// AccessReviewAuditLogResponseSchemaType Type of the audit log
-type AccessReviewAuditLogResponseSchemaType string
-
 // AccountResultSchema defines model for AccountResultSchema.
 type AccountResultSchema struct {
-	CreatedAt   time.Time                       `json:"createdAt"`
-	Email       string                          `json:"email"`
-	Euid        string                          `json:"euid"`
-	Id          openapi_types.UUID              `json:"id"`
+	// CreatedAt Creation date of the account
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Email Primary email address of the account
+	Email string `json:"email"`
+
+	// Euid External unique identifier (EUID) for the account
+	Euid string `json:"euid"`
+
+	// Id Unique identifier for the account
+	Id openapi_types.UUID `json:"id"`
+
+	// Integration Integration details for this account
 	Integration AccountsIntegrationResultSchema `json:"integration"`
-	Name        string                          `json:"name"`
+
+	// Name Display name for the account
+	Name string `json:"name"`
 }
 
 // AccountsApplicationResultSchema defines model for AccountsApplicationResultSchema.
 type AccountsApplicationResultSchema struct {
+	// Name Display name for the application
 	Name string `json:"name"`
 }
 
 // AccountsIntegrationResultSchema defines model for AccountsIntegrationResultSchema.
 type AccountsIntegrationResultSchema struct {
+	// Application Application details for this integration
 	Application AccountsApplicationResultSchema `json:"application"`
-	Id          openapi_types.UUID              `json:"id"`
-	Name        string                          `json:"name"`
-}
 
-// AccountsResultSchema defines model for AccountsResultSchema.
-type AccountsResultSchema struct {
-	CreatedAt   time.Time                       `json:"createdAt"`
-	Email       string                          `json:"email"`
-	Euid        string                          `json:"euid"`
-	Id          openapi_types.UUID              `json:"id"`
-	Integration AccountsIntegrationResultSchema `json:"integration"`
-	Name        string                          `json:"name"`
+	// Id Unique identifier for the integration
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the integration
+	Name string `json:"name"`
 }
 
 // AgentTokenCreateBodySchema defines model for AgentTokenCreateBodySchema.
 type AgentTokenCreateBodySchema struct {
+	// Name Display name for the new token
 	Name string `json:"name"`
 }
 
 // AgentTokenCreateResponseSchema defines model for AgentTokenCreateResponseSchema.
 type AgentTokenCreateResponseSchema struct {
 	Result *struct {
-		Id    openapi_types.UUID `json:"id"`
-		Name  string             `json:"name"`
-		Token string             `json:"token"`
+		// Id Unique identifier for the agent token
+		Id openapi_types.UUID `json:"id"`
+
+		// Name Display name for the agent token
+		Name string `json:"name"`
+
+		// Token The token secret value in base64 format. Store securely - this is only shown once.
+		Token string `json:"token"`
 	} `json:"result,omitempty"`
 }
 
 // AgentTokenDeleteResponseSchema defines model for AgentTokenDeleteResponseSchema.
 type AgentTokenDeleteResponseSchema struct {
+	// Ok Success confirmation for token deletion
 	Ok bool `json:"ok"`
 }
 
 // AgentTokenResponseSchema defines model for AgentTokenResponseSchema.
 type AgentTokenResponseSchema struct {
-	Result *struct {
-		Id   openapi_types.UUID `json:"id"`
-		Name string             `json:"name"`
-	} `json:"result,omitempty"`
+	// Result Agent token metadata without sensitive values
+	Result AgentTokenResultSchema `json:"result"`
 }
 
-// AgentTokenRotateResponseSchema defines model for AgentTokenRotateResponseSchema.
-type AgentTokenRotateResponseSchema struct {
-	Result *struct {
-		Id    openapi_types.UUID `json:"id"`
-		Name  string             `json:"name"`
-		Token string             `json:"token"`
-	} `json:"result,omitempty"`
+// AgentTokenResultSchema defines model for AgentTokenResultSchema.
+type AgentTokenResultSchema struct {
+	// Id Unique identifier for the agent token
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the agent token
+	Name string `json:"name"`
 }
 
 // AgentTokensListResponseSchema defines model for AgentTokensListResponseSchema.
 type AgentTokensListResponseSchema struct {
-	Pagination PaginationResponseSchema   `json:"pagination"`
-	Result     []AgentTokenResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of agent tokens with pagination metadata
+	Result []nullable.Nullable[AgentTokenResultSchema] `json:"result"`
 }
 
 // ApplicationIndexResultResponseSchema defines model for ApplicationIndexResultResponseSchema.
@@ -3638,6 +1693,7 @@ type ApplicationIndexResultResponseSchema struct {
 
 // ApplicationResponseSchema defines model for ApplicationResponseSchema.
 type ApplicationResponseSchema struct {
+	// Name Display name for the application
 	Name string `json:"name"`
 }
 
@@ -3656,49 +1712,64 @@ type ApprovalAlgorithmAuditLogResponseSchema struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Type Type of the audit log
-	Type ApprovalAlgorithmAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// ApprovalAlgorithmAuditLogResponseSchemaType Type of the audit log
-type ApprovalAlgorithmAuditLogResponseSchemaType string
-
 // ApprovalEntityGroupResponseSchema defines model for ApprovalEntityGroupResponseSchema.
 type ApprovalEntityGroupResponseSchema struct {
-	Entity GroupEntityResponseSchema             `json:"entity"`
-	Type   EnumApprovalEntityGroupDirectoryGroup `json:"type"`
+	// Entity Directory group entity metadata without sensitive values
+	Entity GroupEntityResponseSchema `json:"entity"`
+
+	// Type Entity type
+	Type EnumApprovalEntityGroupDirectoryGroup `json:"type"`
 }
 
 // ApprovalEntityGroupSchema defines model for ApprovalEntityGroupSchema.
 type ApprovalEntityGroupSchema struct {
-	Entity GroupEntitySchema                     `json:"entity"`
-	Type   EnumApprovalEntityGroupDirectoryGroup `json:"type"`
+	// Entity Directory group entity details. To get directory group IDs, use GET /public/v1/directoryGroups.
+	Entity GroupEntitySchema `json:"entity"`
+
+	// Type Entity type: DirectoryGroup
+	Type EnumApprovalEntityGroupDirectoryGroup `json:"type"`
 }
 
 // ApprovalEntityNullResponseSchema defines model for ApprovalEntityNullResponseSchema.
 type ApprovalEntityNullResponseSchema struct {
-	Entity *string                         `json:"entity"`
-	Type   EnumApprovalEntityWithoutEntity `json:"type"`
+	// Entity No entity payload
+	Entity nullable.Nullable[map[string]interface{}] `json:"entity"`
+
+	// Type Entity type (no concrete entity)
+	Type EnumApprovalEntityWithoutEntity `json:"type"`
 }
 
 // ApprovalEntityNullSchema defines model for ApprovalEntityNullSchema.
 type ApprovalEntityNullSchema struct {
-	Entity *string                         `json:"entity"`
-	Type   EnumApprovalEntityWithoutEntity `json:"type"`
+	// Entity No entity (null)
+	Entity nullable.Nullable[map[string]interface{}] `json:"entity"`
+
+	// Type Entity type (no concrete entity)
+	Type EnumApprovalEntityWithoutEntity `json:"type"`
 }
 
 // ApprovalEntityScheduleResponseSchema defines model for ApprovalEntityScheduleResponseSchema.
 type ApprovalEntityScheduleResponseSchema struct {
-	Entity GroupEntityResponseSchema                           `json:"entity"`
-	Type   EnumApprovalEntityScheduleOnCallIntegrationSchedule `json:"type"`
+	// Entity On-call integration schedule entity metadata without sensitive values
+	Entity GroupEntityResponseSchema `json:"entity"`
+
+	// Type Entity type
+	Type EnumApprovalEntityScheduleOnCallIntegrationSchedule `json:"type"`
 }
 
 // ApprovalEntityScheduleSchema defines model for ApprovalEntityScheduleSchema.
 type ApprovalEntityScheduleSchema struct {
-	Entity ScheduleEntitySchema                                `json:"entity"`
-	Type   EnumApprovalEntityScheduleOnCallIntegrationSchedule `json:"type"`
+	// Entity On-call integration schedule entity details. Schedule IDs are internal identifiers for on-call schedules configured in your system.
+	Entity ScheduleEntitySchema `json:"entity"`
+
+	// Type Entity type: OnCallIntegrationSchedule
+	Type EnumApprovalEntityScheduleOnCallIntegrationSchedule `json:"type"`
 }
 
 // ApprovalEntitySlackChannelResponseSchema defines model for ApprovalEntitySlackChannelResponseSchema.
@@ -3719,42 +1790,37 @@ type ApprovalEntitySlackChannelSchema struct {
 	Type EnumApprovalEntitySlackChannel `json:"type"`
 }
 
-// ApprovalEntityTeamsChannelResponseSchema defines model for ApprovalEntityTeamsChannelResponseSchema.
-type ApprovalEntityTeamsChannelResponseSchema struct {
-	// Entity Teams channel entity metadata without sensitive values
-	Entity TeamsChannelEntityResponseSchema `json:"entity"`
-
-	// Type Entity type
-	Type EnumApprovalEntityTeamsChannel `json:"type"`
-}
-
-// ApprovalEntityTeamsChannelSchema defines model for ApprovalEntityTeamsChannelSchema.
-type ApprovalEntityTeamsChannelSchema struct {
-	// Entity Teams channel entity details
-	Entity TeamsChannelEntitySchema `json:"entity"`
-
-	// Type Entity type: TeamsChannel
-	Type EnumApprovalEntityTeamsChannel `json:"type"`
-}
-
 // ApprovalEntityUserResponseSchema defines model for ApprovalEntityUserResponseSchema.
 type ApprovalEntityUserResponseSchema struct {
-	Entity UserEntityResponseSchema   `json:"entity"`
-	Type   EnumApprovalEntityUserUser `json:"type"`
+	// Entity User entity metadata without sensitive values
+	Entity UserEntityResponseSchema `json:"entity"`
+
+	// Type Entity type
+	Type EnumApprovalEntityUserUser `json:"type"`
 }
 
 // ApprovalEntityUserSchema defines model for ApprovalEntityUserSchema.
 type ApprovalEntityUserSchema struct {
-	Entity UserEntitySchema           `json:"entity"`
-	Type   EnumApprovalEntityUserUser `json:"type"`
+	// Entity User entity details. To get user IDs, use GET /public/v1/users.
+	Entity UserEntitySchema `json:"entity"`
+
+	// Type Entity type: User
+	Type EnumApprovalEntityUserUser `json:"type"`
 }
 
 // ApprovalFlowSchema defines model for ApprovalFlowSchema.
 type ApprovalFlowSchema struct {
+	// ApprovalEntities Entities required for approval in this step
 	ApprovalEntities []ApprovalFlowSchema_ApprovalEntities_Item `json:"approvalEntities"`
+
+	// NotifiedEntities Entities to be notified in this step
 	NotifiedEntities []ApprovalFlowSchema_NotifiedEntities_Item `json:"notifiedEntities"`
-	Operator         EnumApprovalFlowOperator                   `json:"operator"`
-	SortOrder        float32                                    `json:"sortOrder"`
+
+	// Operator Logical operator for approval entities in this step
+	Operator EnumApprovalFlowOperator `json:"operator"`
+
+	// SortOrder Step sort order
+	SortOrder int `json:"sortOrder"`
 }
 
 // ApprovalFlowSchema_ApprovalEntities_Item defines model for ApprovalFlowSchema.approvalEntities.Item.
@@ -3769,10 +1835,17 @@ type ApprovalFlowSchema_NotifiedEntities_Item struct {
 
 // ApprovalFlowStepResponseSchema defines model for ApprovalFlowStepResponseSchema.
 type ApprovalFlowStepResponseSchema struct {
+	// ApprovalEntities Approver entities for this step
 	ApprovalEntities []ApprovalFlowStepResponseSchema_ApprovalEntities_Item `json:"approvalEntities"`
+
+	// NotifiedEntities Display name for the entities to be notified in this step
 	NotifiedEntities []ApprovalFlowStepResponseSchema_NotifiedEntities_Item `json:"notifiedEntities"`
-	Operator         EnumApprovalFlowStepOperator                           `json:"operator"`
-	SortOrder        float32                                                `json:"sortOrder"`
+
+	// Operator How approvers are combined
+	Operator EnumApprovalFlowStepOperator `json:"operator"`
+
+	// SortOrder Step sort order (ascending)
+	SortOrder int `json:"sortOrder"`
 }
 
 // ApprovalFlowStepResponseSchema_ApprovalEntities_Item defines model for ApprovalFlowStepResponseSchema.approvalEntities.Item.
@@ -3791,17 +1864,15 @@ type AuditLogBaseSchema struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Type Type of the audit log
-	Type AuditLogBaseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// AuditLogBaseSchemaType Type of the audit log
-type AuditLogBaseSchemaType string
-
 // AuditLogResponseSchema defines model for AuditLogResponseSchema.
 type AuditLogResponseSchema struct {
+	// Result Array of audit logs with pagination metadata
 	Result []AuditLogResponseSchema_Result_Item `json:"result"`
 }
 
@@ -3812,9 +1883,51 @@ type AuditLogResponseSchema_Result_Item struct {
 
 // AuditLogsBodySchema defines model for AuditLogsBodySchema.
 type AuditLogsBodySchema struct {
-	MaxDate *openapi_types.Date      `json:"maxDate,omitempty"`
-	MinDate openapi_types.Date       `json:"minDate"`
-	Type    *[]EnumAuditLogEventType `json:"type,omitempty"`
+	// MaxDate End date for audit logs
+	MaxDate *openapi_types.Date `json:"maxDate,omitempty"`
+
+	// MinDate Start date for audit logs
+	MinDate openapi_types.Date `json:"minDate"`
+
+	// Type Audit log types to search
+	Type *[]EnumAuditLogEventType `json:"type,omitempty"`
+}
+
+// BulkOperationQueuedResponseSchema defines model for BulkOperationQueuedResponseSchema.
+type BulkOperationQueuedResponseSchema struct {
+	Result BulkOperationQueuedResultSchema `json:"result"`
+}
+
+// BulkOperationQueuedResultSchema defines model for BulkOperationQueuedResultSchema.
+type BulkOperationQueuedResultSchema struct {
+	// Count Number of items that will be updated
+	Count int `json:"count"`
+
+	// JobId ID of the bulk operation. Poll GET /public/v1/bulkOperations/{jobId} for its status.
+	JobId openapi_types.UUID `json:"jobId"`
+}
+
+// BulkOperationState queued: waiting to start. running: being applied. completed: finished successfully. failed: stopped, see error.
+type BulkOperationState string
+
+// BulkOperationStatusResponseSchema defines model for BulkOperationStatusResponseSchema.
+type BulkOperationStatusResponseSchema struct {
+	Result BulkOperationStatusResultSchema `json:"result"`
+}
+
+// BulkOperationStatusResultSchema defines model for BulkOperationStatusResultSchema.
+type BulkOperationStatusResultSchema struct {
+	// Error Why the operation failed, when status is failed
+	Error *string `json:"error,omitempty"`
+
+	// Processed Number of items processed so far
+	Processed int `json:"processed"`
+
+	// Status queued: waiting to start. running: being applied. completed: finished successfully. failed: stopped, see error.
+	Status BulkOperationState `json:"status"`
+
+	// Total Number of items in the operation
+	Total int `json:"total"`
 }
 
 // BundleAuditLogResponseSchema defines model for BundleAuditLogResponseSchema.
@@ -3826,131 +1939,153 @@ type BundleAuditLogResponseSchema struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Type Type of the audit log
-	Type BundleAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// BundleAuditLogResponseSchemaType Type of the audit log
-type BundleAuditLogResponseSchemaType string
-
 // BundleDestroyResponseSchema defines model for BundleDestroyResponseSchema.
 type BundleDestroyResponseSchema struct {
+	// Ok Success confirmation for bundle deletion
 	Ok bool `json:"ok"`
 }
 
 // BundleIndexResultResponseSchema defines model for BundleIndexResultResponseSchema.
 type BundleIndexResultResponseSchema struct {
-	Id   openapi_types.UUID `json:"id"`
-	Name string             `json:"name"`
+	// Id Unique identifier for the bundle
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the bundle
+	Name string `json:"name"`
 }
 
 // BundleItemResponseSchema defines model for BundleItemResponseSchema.
 type BundleItemResponseSchema struct {
-	Id       openapi_types.UUID     `json:"id"`
-	Name     string                 `json:"name"`
-	Resource ResourceResponseSchema `json:"resource"`
-}
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
 
-// BundleUpdatedBodySchema defines model for BundleUpdatedBodySchema.
-type BundleUpdatedBodySchema struct {
-	AllowedDurations *[]EnumAllowedDurations `json:"allowedDurations,omitempty"`
-	Category         *string                 `json:"category,omitempty"`
-	Description      *string                 `json:"description,omitempty"`
-	Name             *string                 `json:"name,omitempty"`
-	Roles            *[]IdParamsSchema       `json:"roles,omitempty"`
-	Tags             *[]string               `json:"tags,omitempty"`
-	Workflow         *IdParamsSchema         `json:"workflow,omitempty"`
+	// Name Display name for the role
+	Name string `json:"name"`
+
+	// Resource Resource details for this role
+	Resource ResourceResponseSchema `json:"resource"`
 }
 
 // BundlesIndexResponseSchema defines model for BundlesIndexResponseSchema.
 type BundlesIndexResponseSchema struct {
-	Pagination PaginationResponseSchema          `json:"pagination"`
-	Result     []BundleIndexResultResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of bundles with pagination metadata
+	Result []BundleIndexResultResponseSchema `json:"result"`
 }
 
 // CreateUserAccountAccountSchema defines model for CreateUserAccountAccountSchema.
 type CreateUserAccountAccountSchema struct {
-	Id string `json:"id"`
+	// Id Account ID to link to the user. To get account IDs, use GET /public/v1/accounts?integrationId=<integration-id>.
+	Id openapi_types.UUID `json:"id"`
 }
 
 // CreateUserAccountBodySchema defines model for CreateUserAccountBodySchema.
 type CreateUserAccountBodySchema struct {
+	// Account Account to link
 	Account CreateUserAccountAccountSchema `json:"account"`
-	User    CreateUserAccountUserSchema    `json:"user"`
+
+	// User User to link
+	User CreateUserAccountUserSchema `json:"user"`
 }
 
 // CreateUserAccountUserSchema defines model for CreateUserAccountUserSchema.
 type CreateUserAccountUserSchema struct {
+	// Id User identifier: UUID or email. To get user IDs, use GET /public/v1/users.
 	Id string `json:"id"`
 }
 
 // DeleteUserAccountResponseSchema defines model for DeleteUserAccountResponseSchema.
 type DeleteUserAccountResponseSchema struct {
+	// Ok Success confirmation for user account link deletion
 	Ok bool `json:"ok"`
 }
 
 // DirectoryGroupIndexResponseSchema defines model for DirectoryGroupIndexResponseSchema.
 type DirectoryGroupIndexResponseSchema struct {
-	Pagination PaginationResponseSchema       `json:"pagination"`
-	Result     []DirectoryGroupResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of directory groups with pagination metadata
+	Result []DirectoryGroupResponseSchema `json:"result"`
 }
 
 // DirectoryGroupResponseSchema defines model for DirectoryGroupResponseSchema.
 type DirectoryGroupResponseSchema struct {
-	Email  string             `json:"email"`
-	Id     openapi_types.UUID `json:"id"`
-	Name   string             `json:"name"`
-	Origin string             `json:"origin"`
+	// Email Email address of the directory group
+	Email string `json:"email"`
+
+	// Id Unique identifier for the directory group
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the directory group
+	Name string `json:"name"`
+
+	// Origin Origin of the directory group
+	Origin string `json:"origin"`
+}
+
+// EligibleJitAccessIndexResponseSchema defines model for EligibleJitAccessIndexResponseSchema.
+type EligibleJitAccessIndexResponseSchema struct {
+	// Bundles Bundles eligible for the user
+	Bundles    []FullBundleResultResponseSchema `json:"bundles"`
+	Pagination PaginationResponseSchema         `json:"pagination"`
+
+	// Roles Roles eligible for the user
+	Roles []IntegrationResourceRoleResultSchema `json:"roles"`
 }
 
 // EntityResponseSchema defines model for EntityResponseSchema.
 type EntityResponseSchema struct {
-	Email *openapi_types.Email `json:"email"`
-	Id    openapi_types.UUID   `json:"id"`
+	// Email Display name for the entity email
+	Email nullable.Nullable[string] `json:"email"`
+
+	// Id Unique identifier for the entity
+	Id openapi_types.UUID `json:"id"`
 }
 
-// EnumAllowedDurations defines model for EnumAllowedDurations.
-type EnumAllowedDurations float32
+// EnumAllowedDurations Allowed durations (in seconds) for access requests to this role. Inherits from parent resource if not explicitly set.
+type EnumAllowedDurations int
 
-// EnumApprovalEntityGroupDirectoryGroup defines model for EnumApprovalEntityGroup_DirectoryGroup.
+// EnumApprovalEntityGroupDirectoryGroup Entity type
 type EnumApprovalEntityGroupDirectoryGroup string
 
-// EnumApprovalEntityScheduleOnCallIntegrationSchedule defines model for EnumApprovalEntitySchedule_OnCallIntegrationSchedule.
+// EnumApprovalEntityScheduleOnCallIntegrationSchedule Entity type
 type EnumApprovalEntityScheduleOnCallIntegrationSchedule string
 
 // EnumApprovalEntitySlackChannel Entity type
 type EnumApprovalEntitySlackChannel string
 
-// EnumApprovalEntityTeamsChannel Entity type
-type EnumApprovalEntityTeamsChannel string
-
-// EnumApprovalEntityUserUser defines model for EnumApprovalEntityUser_User.
+// EnumApprovalEntityUserUser Entity type
 type EnumApprovalEntityUserUser string
 
-// EnumApprovalEntityWithoutEntity defines model for EnumApprovalEntityWithoutEntity.
+// EnumApprovalEntityWithoutEntity Entity type (no concrete entity)
 type EnumApprovalEntityWithoutEntity string
 
-// EnumApprovalFlowOperator defines model for EnumApprovalFlowOperator.
+// EnumApprovalFlowOperator Logical operator for approval entities in this step
 type EnumApprovalFlowOperator string
 
-// EnumApprovalFlowStepOperator defines model for EnumApprovalFlowStepOperator.
+// EnumApprovalFlowStepOperator How approvers are combined
 type EnumApprovalFlowStepOperator string
 
 // EnumAuditLogEventType Audit log types to search
 type EnumAuditLogEventType string
 
-// EnumMaintainerTypeGroup defines model for EnumMaintainerType_Group.
+// EnumMaintainerTypeGroup Maintainer type: Group
 type EnumMaintainerTypeGroup string
 
-// EnumMaintainerTypeUser defines model for EnumMaintainerType_User.
+// EnumMaintainerTypeUser Maintainer type: User
 type EnumMaintainerTypeUser string
 
-// EnumNotifiedEntityWithoutEntity defines model for EnumNotifiedEntityWithoutEntity.
+// EnumNotifiedEntityWithoutEntity Entity type (no concrete entity)
 type EnumNotifiedEntityWithoutEntity string
 
-// EnumPolicyGroupType defines model for EnumPolicyGroupType.
+// EnumPolicyGroupType Target type. 'group' refers to a directory group (e.g., Active Directory, Okta group). 'schedule' refers to a time-based schedule for policy enforcement.
 type EnumPolicyGroupType string
 
 // EnumPublicTicketStatus The access request's status
@@ -3959,114 +2094,193 @@ type EnumPublicTicketStatus string
 // EnumPublicTicketType The target's type
 type EnumPublicTicketType string
 
+// EnumWorkflowRuleUserRiskLevel Requester risk levels this rule applies to. Empty means any risk level.
+type EnumWorkflowRuleUserRiskLevel string
+
 // ForwardCreateSchema defines model for ForwardCreateSchema.
 type ForwardCreateSchema struct {
-	// Forwarder The origin user
+	// Forwarder Display name for the origin user
 	Forwarder UserEntitySchema `json:"forwarder"`
 
-	// Target The target user
+	// Target Display name for the target user
 	Target UserEntitySchema `json:"target"`
 }
 
 // ForwardDestroyResponseSchema defines model for ForwardDestroyResponseSchema.
 type ForwardDestroyResponseSchema struct {
+	// Ok Success confirmation for forward deletion
 	Ok bool `json:"ok"`
 }
 
 // ForwardPublicResponseSchema defines model for ForwardPublicResponseSchema.
 type ForwardPublicResponseSchema struct {
+	// Result Forward details
 	Result ForwardResponseSchema `json:"result"`
 }
 
 // ForwardResponseSchema defines model for ForwardResponseSchema.
 type ForwardResponseSchema struct {
-	// Forwarder The origin user
+	// Forwarder Display name for the origin user
 	Forwarder EntityResponseSchema `json:"forwarder"`
-	Id        openapi_types.UUID   `json:"id"`
 
-	// Target The target user
+	// Id Unique identifier for the forward
+	Id openapi_types.UUID `json:"id"`
+
+	// Target Display name for the target user
 	Target EntityResponseSchema `json:"target"`
 }
 
 // FullBundleResponseSchema defines model for FullBundleResponseSchema.
 type FullBundleResponseSchema struct {
+	// Result Full bundle details
 	Result FullBundleResultResponseSchema `json:"result"`
 }
 
 // FullBundleResultResponseSchema defines model for FullBundleResultResponseSchema.
 type FullBundleResultResponseSchema struct {
-	AllowedDurations []EnumAllowedDurations     `json:"allowedDurations"`
-	Category         *string                    `json:"category"`
-	Description      *string                    `json:"description"`
-	Id               openapi_types.UUID         `json:"id"`
-	Name             string                     `json:"name"`
-	Roles            []BundleItemResponseSchema `json:"roles"`
-	Tags             *[]string                  `json:"tags"`
-	Workflow         WorkflowResponseSchema     `json:"workflow"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to roles in this bundle.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations"`
+
+	// Category Category of the bundle
+	Category nullable.Nullable[string] `json:"category"`
+
+	// Description Description of the bundle
+	Description nullable.Nullable[string] `json:"description"`
+
+	// Id Unique identifier for the bundle
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the bundle
+	Name string `json:"name"`
+
+	// Roles Roles included in the bundle
+	Roles []BundleItemResponseSchema `json:"roles"`
+
+	// Tags Tags for the bundle
+	Tags nullable.Nullable[[]string] `json:"tags"`
+
+	// Workflow Workflow associated with this bundle, containing workflow ID and name.
+	Workflow WorkflowResponseSchema `json:"workflow"`
 }
 
 // FullPolicyResponseSchema defines model for FullPolicyResponseSchema.
 type FullPolicyResponseSchema struct {
+	// Result Policy metadata without sensitive values
 	Result FullPolicyResultResponseSchema `json:"result"`
 }
 
 // FullPolicyResultResponseSchema defines model for FullPolicyResultResponseSchema.
 type FullPolicyResultResponseSchema struct {
-	Bundles   []PolicyBundleResponseSchema `json:"bundles"`
-	Id        openapi_types.UUID           `json:"id"`
-	InGroups  []PolicyGroupResponseSchema  `json:"inGroups"`
-	Number    int                          `json:"number"`
-	Roles     []PolicyRoleResponseSchema   `json:"roles"`
-	SortOrder int                          `json:"sortOrder"`
+	// Bundles Bundles enforced by this policy
+	Bundles []PolicyBundleResponseSchema `json:"bundles"`
+
+	// Id Unique identifier for the policy
+	Id openapi_types.UUID `json:"id"`
+
+	// InGroups Target groups/schedules for this policy. The policy grants access to members of these groups or according to these schedules.
+	InGroups []PolicyGroupResponseSchema `json:"inGroups"`
+
+	// Number Policy number (identifier within your account)
+	Number int `json:"number"`
+
+	// Roles Roles enforced by this policy
+	Roles []PolicyRoleResponseSchema `json:"roles"`
+
+	// SortOrder Sorting order for policy execution priority. Policies with lower sortOrder values are evaluated and enforced before policies with higher values. Used to control the order in which policies apply permissions.
+	SortOrder int `json:"sortOrder"`
 }
 
 // FullWorkflowResponseSchema defines model for FullWorkflowResponseSchema.
 type FullWorkflowResponseSchema struct {
+	// Result Workflow metadata without sensitive values
 	Result FullWorkflowResultResponseSchema `json:"result"`
 }
 
 // FullWorkflowResultResponseSchema defines model for FullWorkflowResultResponseSchema.
 type FullWorkflowResultResponseSchema struct {
-	Id    openapi_types.UUID           `json:"id"`
-	Name  string                       `json:"name"`
+	// Id Unique identifier for the workflow
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+
+	// Rules Evaluation rules for this workflow
 	Rules []WorkflowRuleResponseSchema `json:"rules"`
 }
 
 // GetAccountsResponseSchema defines model for GetAccountsResponseSchema.
 type GetAccountsResponseSchema struct {
 	Pagination PaginationResponseSchema `json:"pagination"`
-	Result     []AccountsResultSchema   `json:"result"`
+
+	// Result Array of accounts with pagination metadata
+	Result []AccountResultSchema `json:"result"`
+}
+
+// GetOrgRolesResponseSchema defines model for GetOrgRolesResponseSchema.
+type GetOrgRolesResponseSchema struct {
+	// Result Org-level role assignments.
+	Result []OrgRoleRowSchema `json:"result"`
+}
+
+// GetPublicAuditLogsWebhookResponseSchema defines model for GetPublicAuditLogsWebhookResponseSchema.
+type GetPublicAuditLogsWebhookResponseSchema struct {
+	Result PublicAuditLogsWebhookResponseSchema `json:"result"`
+}
+
+// GetPublicAuditLogsWebhooksResponseSchema defines model for GetPublicAuditLogsWebhooksResponseSchema.
+type GetPublicAuditLogsWebhooksResponseSchema struct {
+	Result []PublicAuditLogsWebhookResponseSchema `json:"result"`
+}
+
+// GetUserAccessTokensResponseSchema defines model for GetUserAccessTokensResponseSchema.
+type GetUserAccessTokensResponseSchema struct {
+	Result []UserAccessTokenResultSchema `json:"result"`
 }
 
 // GetUsersAccountsResponseSchema defines model for GetUsersAccountsResponseSchema.
 type GetUsersAccountsResponseSchema struct {
-	Pagination PaginationResponseSchema  `json:"pagination"`
-	Result     []UserAccountResultSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of user account links with pagination metadata
+	Result []UserAccountResultSchema `json:"result"`
 }
 
 // GetUsersResponseSchema defines model for GetUsersResponseSchema.
 type GetUsersResponseSchema struct {
 	Pagination PaginationResponseSchema `json:"pagination"`
-	Result     []UserResultSchema       `json:"result"`
+
+	// Result Array of users with pagination metadata
+	Result []UserResultSchema `json:"result"`
+}
+
+// GetWorkflowsWebhookResponseSchema defines model for GetWorkflowsWebhookResponseSchema.
+type GetWorkflowsWebhookResponseSchema struct {
+	Result WorkflowsWebhookResultSchema `json:"result"`
+}
+
+// GetWorkflowsWebhooksResponseSchema defines model for GetWorkflowsWebhooksResponseSchema.
+type GetWorkflowsWebhooksResponseSchema struct {
+	Result []WorkflowsWebhookResultSchema `json:"result"`
 }
 
 // GroupEntityResponseSchema defines model for GroupEntityResponseSchema.
 type GroupEntityResponseSchema struct {
+	// Id Unique identifier for the group or schedule entity
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
 }
 
 // GroupEntitySchema defines model for GroupEntitySchema.
 type GroupEntitySchema struct {
-	// Id A unique identifier/email of the group
+	// Id Directory group identifier: UUID, email, or EUID. To get directory group IDs, use GET /public/v1/directoryGroups.
 	Id string `json:"id"`
 }
 
 // GroupMaintainerSchema defines model for GroupMaintainerSchema.
 type GroupMaintainerSchema struct {
-	// Group If type is group, this field is required with a unique id/email
-	Group GroupEntitySchema       `json:"group"`
-	Type  EnumMaintainerTypeGroup `json:"type"`
+	// Group Directory group entity. Provide an object with 'id' (UUID, email, or EUID). To get directory group IDs, use GET /public/v1/directoryGroups.
+	Group GroupEntitySchema `json:"group"`
+
+	// Type Maintainer type: Group
+	Type EnumMaintainerTypeGroup `json:"type"`
 }
 
 // IdParamsSchema defines model for IdParamsSchema.
@@ -4076,8 +2290,10 @@ type IdParamsSchema struct {
 
 // InGroupSchema defines model for InGroupSchema.
 type InGroupSchema struct {
-	// Id A unique identifier/email of the group
-	Id   string              `json:"id"`
+	// Id Unique identifier for the group or schedule. For groups, use the group ID from GET /public/v1/directoryGroups or the group email. Schedule IDs are internal identifiers for on-call schedules configured in your system.
+	Id string `json:"id"`
+
+	// Type Target type. 'group' refers to a directory group (e.g., Active Directory, Okta group). 'schedule' refers to a time-based schedule for policy enforcement.
 	Type EnumPolicyGroupType `json:"type"`
 }
 
@@ -4090,53 +2306,85 @@ type IntegrationAuditLogResponseSchema struct {
 	Integration *string `json:"integration,omitempty"`
 
 	// Type Type of the audit log
-	Type IntegrationAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// IntegrationAuditLogResponseSchemaType Type of the audit log
-type IntegrationAuditLogResponseSchemaType string
-
 // IntegrationBaseResponseSchema defines model for IntegrationBaseResponseSchema.
 type IntegrationBaseResponseSchema struct {
+	// Application Application metadata without sensitive values
 	Application ApplicationResponseSchema `json:"application"`
-	Id          openapi_types.UUID        `json:"id"`
-	Name        string                    `json:"name"`
+
+	// Id Unique identifier for the integration
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the integration
+	Name string `json:"name"`
 }
 
 // IntegrationCreateBodySchema defines model for IntegrationCreateBodySchema.
 type IntegrationCreateBodySchema struct {
-	AgentToken                      *NameSchema `json:"agentToken,omitempty"`
-	AllowActorsSelfMapping          *bool       `json:"allowActorsSelfMapping,omitempty"`
-	AllowChangingAccountPermissions bool        `json:"allowChangingAccountPermissions"`
-	AllowCreatingAccounts           bool        `json:"allowCreatingAccounts"`
+	// AgentToken On-premises agent token to route this integration through (object with 'name'). Only required for integrations that need to connect through an on-premises agent.
+	AgentToken *NameSchema `json:"agentToken,omitempty"`
+
+	// AllowActorsSelfMapping Allow actors to self-map accounts.
+	AllowActorsSelfMapping *bool `json:"allowActorsSelfMapping,omitempty"`
+
+	// AllowChangingAccountPermissions Allow changing account permissions via the integration.
+	AllowChangingAccountPermissions bool `json:"allowChangingAccountPermissions"`
+
+	// AllowCreatingAccounts Allow creating accounts via the integration.
+	AllowCreatingAccounts bool `json:"allowCreatingAccounts"`
 
 	// AllowRequests You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
 	AllowRequests *bool `json:"allowRequests,omitempty"`
 
 	// AllowRequestsByDefault You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
-	AllowRequestsByDefault               *bool                                                         `json:"allowRequestsByDefault,omitempty"`
-	AllowedDurations                     *[]EnumAllowedDurations                                       `json:"allowedDurations,omitempty"`
-	Application                          NameSchema                                                    `json:"application"`
-	AutoAssignRecommendedMaintainers     bool                                                          `json:"autoAssignRecommendedMaintainers"`
-	AutoAssignRecommendedOwners          bool                                                          `json:"autoAssignRecommendedOwners"`
-	ConnectionJson                       *map[string]interface{}                                       `json:"connectionJson"`
-	DummyRequestableOrAllowsRequests     bool                                                          `json:"dummyRequestableOrAllowsRequests"`
-	Maintainers                          *[]IntegrationCreateBodySchema_Maintainers_Item               `json:"maintainers,omitempty"`
-	Name                                 string                                                        `json:"name"`
-	NotifyAboutExternalPermissionChanges bool                                                          `json:"notifyAboutExternalPermissionChanges"`
-	Owner                                UserEntitySchema                                              `json:"owner"`
-	PrerequisitePermissions              *[][]IntegrationCreateBodySchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Readonly                             bool                                                          `json:"readonly"`
+	AllowRequestsByDefault *bool `json:"allowRequestsByDefault,omitempty"`
+
+	// AllowedDurations Allowed durations (in seconds) for access requests to resources in this integration. If omitted or set to null, company defaults are used. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
+
+	// Application Application to integrate (object with 'name'). For connector-backed integrations, use an application name from GET /public/v1/applications (e.g., 'Google Groups', 'Okta', 'AWS'). For adapterless integrations, use special values: 'Virtual Application' for virtual integrations or 'Manual' for manual integrations. Virtual integrations are for modeling external systems without a connector. Manual integrations are for purely manual access management.
+	Application NameSchema `json:"application"`
+
+	// AutoAssignRecommendedMaintainers Auto-assign recommended maintainers.
+	AutoAssignRecommendedMaintainers bool `json:"autoAssignRecommendedMaintainers"`
+
+	// AutoAssignRecommendedOwners Auto-assign recommended owners.
+	AutoAssignRecommendedOwners bool `json:"autoAssignRecommendedOwners"`
+
+	// ConnectionJson Connector configuration JSON containing credentials and settings specific to the application type. Required for connector-backed integrations (e.g., API keys, OAuth tokens, service account credentials). Set to null for adapterless integrations ('Virtual Application' or 'Manual'). The structure varies by application - refer to the specific connector documentation for required fields.
+	ConnectionJson nullable.Nullable[map[string]interface{}] `json:"connectionJson,omitempty"`
+
+	// Maintainers Maintainers of the integration. Each maintainer can be either a user or a group. For users, use GET /public/v1/users to get user IDs. For groups, use GET /public/v1/directoryGroups to get group IDs. Provide objects with 'type' ('user' or 'group') and 'id' (UUID).
+	Maintainers *[]IntegrationCreateBodySchema_Maintainers_Item `json:"maintainers,omitempty"`
+
+	// Name Display name for the integration
+	Name string `json:"name"`
+
+	// NotifyAboutExternalPermissionChanges Notify on external permission changes.
+	NotifyAboutExternalPermissionChanges bool `json:"notifyAboutExternalPermissionChanges"`
+
+	// Owner Owner of the integration (user entity object). To get user entities, use GET /public/v1/users. Provide an object with 'id' (UUID) or 'email' (string) to identify the user.
+	Owner UserEntitySchema `json:"owner"`
+
+	// PrerequisitePermissions Prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match). To get role permission IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	PrerequisitePermissions nullable.Nullable[[][]IntegrationCreateBodySchema_PrerequisitePermissions_Item] `json:"prerequisitePermissions,omitempty"`
+
+	// Readonly Marks the integration as read-only.
+	Readonly bool `json:"readonly"`
 
 	// Requestable You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
 	Requestable *bool `json:"requestable,omitempty"`
 
 	// RequestableByDefault You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
-	RequestableByDefault *bool          `json:"requestableByDefault,omitempty"`
-	Workflow             IdParamsSchema `json:"workflow"`
+	RequestableByDefault *bool `json:"requestableByDefault,omitempty"`
+
+	// Workflow Workflow to associate with this integration (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows.
+	Workflow IdParamsSchema `json:"workflow"`
 }
 
 // IntegrationCreateBodySchema_Maintainers_Item defines model for IntegrationCreateBodySchema.maintainers.Item.
@@ -4151,7 +2399,37 @@ type IntegrationCreateBodySchema_PrerequisitePermissions_Item struct {
 
 // IntegrationDestroyResponseSchema defines model for IntegrationDestroyResponseSchema.
 type IntegrationDestroyResponseSchema struct {
+	// Ok Success confirmation for integration deletion
 	Ok bool `json:"ok"`
+}
+
+// IntegrationListItemResponseSchema defines model for IntegrationListItemResponseSchema.
+type IntegrationListItemResponseSchema struct {
+	// Application Application metadata without sensitive values
+	Application ApplicationResponseSchema `json:"application"`
+
+	// Id Unique identifier for the integration
+	Id openapi_types.UUID `json:"id"`
+
+	// Maintainers Maintainers of the integration. Omitted when the integration has no maintainers.
+	Maintainers *[]IntegrationListItemResponseSchema_Maintainers_Item `json:"maintainers,omitempty"`
+
+	// Name Display name for the integration
+	Name string `json:"name"`
+
+	// Owner Owner metadata without sensitive values
+	Owner EntityResponseSchema `json:"owner"`
+
+	// Requestable Integration is requestable.
+	Requestable bool `json:"requestable"`
+
+	// Workflow Workflow metadata without sensitive values
+	Workflow WorkflowResponseSchema `json:"workflow"`
+}
+
+// IntegrationListItemResponseSchema_Maintainers_Item defines model for IntegrationListItemResponseSchema.maintainers.Item.
+type IntegrationListItemResponseSchema_Maintainers_Item struct {
+	union json.RawMessage
 }
 
 // IntegrationResourceAuditLogResponseSchema defines model for IntegrationResourceAuditLogResponseSchema.
@@ -4163,49 +2441,132 @@ type IntegrationResourceAuditLogResponseSchema struct {
 	IntegrationResource *string `json:"integrationResource,omitempty"`
 
 	// Type Type of the audit log
-	Type IntegrationResourceAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// IntegrationResourceAuditLogResponseSchemaType Type of the audit log
-type IntegrationResourceAuditLogResponseSchemaType string
-
 // IntegrationResourceDestroyResponseSchema defines model for IntegrationResourceDestroyResponseSchema.
 type IntegrationResourceDestroyResponseSchema struct {
+	// Ok Success confirmation for resource deletion
 	Ok bool `json:"ok"`
+}
+
+// IntegrationResourceDetailedListItemResponseSchema defines model for IntegrationResourceDetailedListItemResponseSchema.
+type IntegrationResourceDetailedListItemResponseSchema struct {
+	// ExternalId The external identifier of the resource in the source system (e.g. full GCP resource path).
+	ExternalId string `json:"externalId"`
+
+	// Id Unique identifier for the resource
+	Id openapi_types.UUID `json:"id"`
+
+	// Integration Integration details for this resource
+	Integration IntegrationBaseResponseSchema `json:"integration"`
+
+	// Maintainers Maintainers of the resource. Null when the resource has no maintainers.
+	Maintainers nullable.Nullable[[]IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item] `json:"maintainers"`
+
+	// Name Display name for the resource
+	Name string `json:"name"`
+
+	// Owner Owner metadata without sensitive values
+	Owner nullable.Nullable[EntityResponseSchema] `json:"owner"`
+
+	// Requestable Whether the resource is requestable.
+	Requestable bool `json:"requestable"`
+
+	// Tags System tags.
+	Tags nullable.Nullable[[]string] `json:"tags"`
+
+	// Type The resource type label (e.g. 'Service account', 'buckets').
+	Type string `json:"type"`
+
+	// UserDefinedTags Custom tags set by users.
+	UserDefinedTags nullable.Nullable[[]string] `json:"userDefinedTags"`
+
+	// Workflow Workflow metadata without sensitive values
+	Workflow nullable.Nullable[WorkflowSchema] `json:"workflow"`
+}
+
+// IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item defines model for IntegrationResourceDetailedListItemResponseSchema.maintainers.Item.
+type IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item struct {
+	union json.RawMessage
 }
 
 // IntegrationResourceListItemResponseSchema defines model for IntegrationResourceListItemResponseSchema.
 type IntegrationResourceListItemResponseSchema struct {
-	ExternalId  *string                       `json:"externalId,omitempty"`
-	Id          openapi_types.UUID            `json:"id"`
+	// ExternalId The external identifier of the resource in the source system (e.g. full GCP resource path).
+	ExternalId nullable.Nullable[string] `json:"externalId"`
+
+	// Id Unique identifier for the resource
+	Id openapi_types.UUID `json:"id"`
+
+	// Integration Integration details for this resource
 	Integration IntegrationBaseResponseSchema `json:"integration"`
-	Name        string                        `json:"name"`
+
+	// Name Display name for the resource
+	Name string `json:"name"`
+
+	// Type The resource type label (e.g. 'Service account', 'buckets').
+	Type string `json:"type"`
 }
 
 // IntegrationResourceResponseSchema defines model for IntegrationResourceResponseSchema.
 type IntegrationResourceResponseSchema struct {
+	// Result Resource metadata without sensitive values
 	Result IntegrationResourceResultSchema `json:"result"`
 }
 
 // IntegrationResourceResultSchema defines model for IntegrationResourceResultSchema.
 type IntegrationResourceResultSchema struct {
-	AllowedDurations        []EnumAllowedDurations                                            `json:"allowedDurations"`
-	Description             *string                                                           `json:"description"`
-	ExternalId              *string                                                           `json:"externalId,omitempty"`
-	Id                      openapi_types.UUID                                                `json:"id"`
-	Integration             IntegrationBaseResponseSchema                                     `json:"integration"`
-	Maintainers             []IntegrationResourceResultSchema_Maintainers_Item                `json:"maintainers"`
-	Name                    string                                                            `json:"name"`
-	Owner                   *EntityResponseSchema                                             `json:"owner"`
+	// AllowedDurations Allowed durations for this resource.
+	AllowedDurations []EnumAllowedDurations `json:"allowedDurations"`
+
+	// Description System description.
+	Description nullable.Nullable[string] `json:"description"`
+
+	// ExternalId The external identifier of the resource in the source system (e.g. full GCP resource path).
+	ExternalId string `json:"externalId"`
+
+	// Id Unique identifier for the resource
+	Id openapi_types.UUID `json:"id"`
+
+	// Integration Integration details for this resource
+	Integration IntegrationBaseResponseSchema `json:"integration"`
+
+	// Maintainers Maintainers of the resource. Null when the resource has no maintainers.
+	Maintainers nullable.Nullable[[]IntegrationResourceResultSchema_Maintainers_Item] `json:"maintainers"`
+
+	// Multirole Whether the resource includes multiple roles.
+	Multirole bool `json:"multirole"`
+
+	// Name Display name for the resource
+	Name string `json:"name"`
+
+	// Owner Owner metadata without sensitive values
+	Owner nullable.Nullable[EntityResponseSchema] `json:"owner"`
+
+	// PrerequisitePermissions Resolved prerequisite permissions.
 	PrerequisitePermissions *[][]IntegrationResourceResultSchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Requestable             bool                                                              `json:"requestable"`
-	Tags                    *[]string                                                         `json:"tags"`
-	UserDefinedDescription  *string                                                           `json:"userDefinedDescription"`
-	UserDefinedTags         *[]string                                                         `json:"userDefinedTags"`
-	Workflow                *WorkflowSchema                                                   `json:"workflow"`
+
+	// Requestable Whether the resource is requestable.
+	Requestable bool `json:"requestable"`
+
+	// Tags System tags.
+	Tags nullable.Nullable[[]string] `json:"tags"`
+
+	// Type The resource type label (e.g. 'Service account', 'buckets').
+	Type string `json:"type"`
+
+	// UserDefinedDescription Custom description set by users.
+	UserDefinedDescription nullable.Nullable[string] `json:"userDefinedDescription"`
+
+	// UserDefinedTags Custom tags set by users.
+	UserDefinedTags nullable.Nullable[[]string] `json:"userDefinedTags"`
+
+	// Workflow Workflow metadata without sensitive values
+	Workflow nullable.Nullable[WorkflowSchema] `json:"workflow"`
 }
 
 // IntegrationResourceResultSchema_Maintainers_Item defines model for IntegrationResourceResultSchema.maintainers.Item.
@@ -4227,36 +2588,34 @@ type IntegrationResourceRoleAuditLogResponseSchema struct {
 	IntegrationResourceRole *string `json:"integrationResourceRole,omitempty"`
 
 	// Type Type of the audit log
-	Type IntegrationResourceRoleAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// IntegrationResourceRoleAuditLogResponseSchemaType Type of the audit log
-type IntegrationResourceRoleAuditLogResponseSchemaType string
-
 // IntegrationResourceRoleCreateBodySchema defines model for IntegrationResourceRoleCreateBodySchema.
 type IntegrationResourceRoleCreateBodySchema struct {
-	AllowedDurations *[]EnumAllowedDurations `json:"allowedDurations,omitempty"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to this role. If omitted or set to null, inherits from the parent resource's allowed durations, which in turn may inherit from the integration. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
 
 	// Name Display name for the role
-	Name *string `json:"name"`
+	Name string `json:"name"`
 
-	// PrerequisitePermissions Prerequisite permissions required for this role
-	PrerequisitePermissions *[][]IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
+	// PrerequisitePermissions Prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match). To get role permission IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	PrerequisitePermissions nullable.Nullable[[][]IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item] `json:"prerequisitePermissions,omitempty"`
 
 	// Requestable Indicates if the role is requestable
 	Requestable bool `json:"requestable"`
 
-	// Resource Unique identifier for the resource
+	// Resource Resource to attach this role to (object with 'id' UUID). To get resource IDs, use GET /public/v1/resources?integrationId=<integration-id>.
 	Resource IdParamsSchema `json:"resource"`
 
-	// VirtualizedRole Unique identifier for the virtualized role
+	// VirtualizedRole In order to create a JIT-applicable role this parameter is required. Virtualized role to link to this resource role (object with 'id' UUID). To get virtualized role IDs, first create a 'Virtual Application' integration with resources and roles, then use GET /public/v1/roles?resourceId=<virtual-resource-id> where the resource belongs to that virtual integration.
 	VirtualizedRole *IdParamsSchema `json:"virtualizedRole,omitempty"`
 
-	// Workflow Workflow associated with the role
-	Workflow *IdParamsSchema `json:"workflow,omitempty"`
+	// Workflow Workflow associated with the role (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows. If null, inherits from the parent resource's workflow.
+	Workflow nullable.Nullable[IdParamsSchema] `json:"workflow,omitempty"`
 }
 
 // IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item defines model for IntegrationResourceRoleCreateBodySchema.prerequisitePermissions.Item.
@@ -4266,41 +2625,89 @@ type IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item struct
 
 // IntegrationResourceRoleCreateSchema defines model for IntegrationResourceRoleCreateSchema.
 type IntegrationResourceRoleCreateSchema struct {
-	Name              string              `json:"name"`
+	// Name Display name for the role
+	Name string `json:"name"`
+
+	// VirtualizedRoleId Unique identifier for an existing virtualized role to link to this resource role. To get virtualized role IDs, first create a 'Virtual Application' integration with resources and roles, then use GET /public/v1/roles?resourceId=<virtual-resource-id> where the resource belongs to that virtual integration. Optional - only needed when linking to pre-existing virtualized roles.
 	VirtualizedRoleId *openapi_types.UUID `json:"virtualizedRoleId,omitempty"`
 }
 
 // IntegrationResourceRoleDestroyResponseSchema defines model for IntegrationResourceRoleDestroyResponseSchema.
 type IntegrationResourceRoleDestroyResponseSchema struct {
+	// Ok Success confirmation for role deletion
 	Ok bool `json:"ok"`
 }
 
 // IntegrationResourceRoleListItemResponseSchema defines model for IntegrationResourceRoleListItemResponseSchema.
 type IntegrationResourceRoleListItemResponseSchema struct {
-	ExternalId  *string                                   `json:"externalId,omitempty"`
-	Id          openapi_types.UUID                        `json:"id"`
-	Name        string                                    `json:"name"`
-	Requestable *bool                                     `json:"requestable,omitempty"`
-	Resource    IntegrationResourceListItemResponseSchema `json:"resource"`
-	Workflow    *WorkflowResponseSchema                   `json:"workflow,omitempty"`
+	// ExternalId The external identifier of the role in the source system (e.g. the ID assigned by AWS, GitHub, etc.).
+	ExternalId nullable.Nullable[string] `json:"externalId"`
+
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the role
+	Name string `json:"name"`
+
+	// Resource Resource details for this role
+	Resource IntegrationResourceListItemResponseSchema `json:"resource"`
+}
+
+// IntegrationResourceRoleListResultSchema defines model for IntegrationResourceRoleListResultSchema.
+type IntegrationResourceRoleListResultSchema struct {
+	// ExternalId The external identifier of the role in the source system (e.g. the ID assigned by AWS, GitHub, etc.).
+	ExternalId nullable.Nullable[string] `json:"externalId"`
+
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the role
+	Name string `json:"name"`
+
+	// Requestable Indicates if the role is requestable
+	Requestable bool `json:"requestable"`
+
+	// Resource Resource details for this role
+	Resource IntegrationResourceListItemResponseSchema `json:"resource"`
+
+	// Workflow Workflow associated with the role
+	Workflow nullable.Nullable[WorkflowSchema] `json:"workflow"`
 }
 
 // IntegrationResourceRoleResponseSchema defines model for IntegrationResourceRoleResponseSchema.
 type IntegrationResourceRoleResponseSchema struct {
+	// Result Role details
 	Result IntegrationResourceRoleResultSchema `json:"result"`
 }
 
 // IntegrationResourceRoleResultSchema defines model for IntegrationResourceRoleResultSchema.
 type IntegrationResourceRoleResultSchema struct {
-	AllowedDurations        []EnumAllowedDurations                                              `json:"allowedDurations"`
-	ExternalId              *string                                                             `json:"externalId,omitempty"`
-	Id                      openapi_types.UUID                                                  `json:"id"`
-	Name                    string                                                              `json:"name"`
-	PrerequisitePermissions *[]IntegrationResourceRoleResultSchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Requestable             bool                                                                `json:"requestable"`
-	Resource                IntegrationResourceListItemResponseSchema                           `json:"resource"`
-	VirtualizedRole         *IntegrationResourceRoleListItemResponseSchema                      `json:"virtualizedRole,omitempty"`
-	Workflow                *WorkflowSchema                                                     `json:"workflow"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to this role. Inherits from parent resource if not explicitly set.
+	AllowedDurations []EnumAllowedDurations `json:"allowedDurations"`
+
+	// ExternalId The external identifier of the role in the source system (e.g. the ID assigned by AWS, GitHub, etc.).
+	ExternalId nullable.Nullable[string] `json:"externalId"`
+
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the role
+	Name string `json:"name"`
+
+	// PrerequisitePermissions Resolved prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match).
+	PrerequisitePermissions *[][]IntegrationResourceRoleResultSchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
+
+	// Requestable Indicates if the role is requestable
+	Requestable bool `json:"requestable"`
+
+	// Resource Resource details for this role
+	Resource IntegrationResourceListItemResponseSchema `json:"resource"`
+
+	// VirtualizedRole Virtualized role details
+	VirtualizedRole *IntegrationResourceRoleListItemResponseSchema `json:"virtualizedRole,omitempty"`
+
+	// Workflow Workflow associated with the role
+	Workflow nullable.Nullable[WorkflowSchema] `json:"workflow"`
 }
 
 // IntegrationResourceRoleResultSchema_PrerequisitePermissions_Item defines model for IntegrationResourceRoleResultSchema.prerequisitePermissions.Item.
@@ -4308,18 +2715,59 @@ type IntegrationResourceRoleResultSchema_PrerequisitePermissions_Item struct {
 	union json.RawMessage
 }
 
+// IntegrationResourceRolesBulkUpdateBodySchema defines model for IntegrationResourceRolesBulkUpdateBodySchema.
+type IntegrationResourceRolesBulkUpdateBodySchema struct {
+	// Ids IDs of the roles to update (1 to 1000, duplicates are ignored). Every ID must exist in the tenant and be editable by the caller, otherwise the whole request is rejected.
+	Ids []openapi_types.UUID `json:"ids"`
+
+	// Update The change applied to every listed role. At least one field is required.
+	Update IntegrationResourceRolesBulkUpdateFieldsSchema `json:"update"`
+}
+
+// IntegrationResourceRolesBulkUpdateFieldsSchema defines model for IntegrationResourceRolesBulkUpdateFieldsSchema.
+type IntegrationResourceRolesBulkUpdateFieldsSchema struct {
+	// Requestable Indicates if the roles are requestable
+	Requestable *bool `json:"requestable,omitempty"`
+
+	// Workflow Workflow to assign to every listed role (object with 'id' UUID). Set to null to clear the role-level workflow so the roles inherit from their resource. To get workflow IDs, use GET /public/v1/workflows.
+	Workflow nullable.Nullable[IdParamsSchema] `json:"workflow,omitempty"`
+}
+
+// IntegrationResourceRolesBulkUpdateResponseSchema defines model for IntegrationResourceRolesBulkUpdateResponseSchema.
+type IntegrationResourceRolesBulkUpdateResponseSchema struct {
+	Result IntegrationResourceRolesBulkUpdateResultSchema `json:"result"`
+}
+
+// IntegrationResourceRolesBulkUpdateResultSchema defines model for IntegrationResourceRolesBulkUpdateResultSchema.
+type IntegrationResourceRolesBulkUpdateResultSchema struct {
+	// Count Number of items that will be updated
+	Count int `json:"count"`
+
+	// JobId ID of the bulk operation. Poll GET /public/v1/bulkOperations/{jobId} for its status.
+	JobId openapi_types.UUID `json:"jobId"`
+}
+
 // IntegrationResourceRolesListResponseSchema defines model for IntegrationResourceRolesListResponseSchema.
 type IntegrationResourceRolesListResponseSchema struct {
-	Pagination PaginationResponseSchema                        `json:"pagination"`
-	Result     []IntegrationResourceRoleListItemResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of roles with pagination metadata
+	Result []IntegrationResourceRoleListResultSchema `json:"result"`
 }
 
 // IntegrationResourceRolesUpdateBodySchema defines model for IntegrationResourceRolesUpdateBodySchema.
 type IntegrationResourceRolesUpdateBodySchema struct {
-	AllowedDurations        *[]EnumAllowedDurations                                                    `json:"allowedDurations,omitempty"`
-	PrerequisitePermissions *[][]IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Requestable             *bool                                                                      `json:"requestable,omitempty"`
-	Workflow                *IdParamsSchema                                                            `json:"workflow,omitempty"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to this role. If omitted or set to null, inherits from the parent resource's allowed durations, which in turn may inherit from the integration. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
+
+	// PrerequisitePermissions Prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match). To get role permission IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	PrerequisitePermissions nullable.Nullable[[][]IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item] `json:"prerequisitePermissions,omitempty"`
+
+	// Requestable Indicates if the role is requestable
+	Requestable *bool `json:"requestable,omitempty"`
+
+	// Workflow Workflow associated with the role (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows. If null, inherits from the parent resource's workflow.
+	Workflow nullable.Nullable[IdParamsSchema] `json:"workflow,omitempty"`
 }
 
 // IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item defines model for IntegrationResourceRolesUpdateBodySchema.prerequisitePermissions.Item.
@@ -4327,21 +2775,82 @@ type IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item struc
 	union json.RawMessage
 }
 
+// IntegrationResourcesBulkTagsUpdateSchema defines model for IntegrationResourcesBulkTagsUpdateSchema.
+type IntegrationResourcesBulkTagsUpdateSchema struct {
+	// Add Custom tags to add to every listed resource.
+	Add *[]string `json:"add,omitempty"`
+
+	// Remove Custom tags to remove from every listed resource.
+	Remove *[]string `json:"remove,omitempty"`
+}
+
+// IntegrationResourcesBulkUpdateBodySchema defines model for IntegrationResourcesBulkUpdateBodySchema.
+type IntegrationResourcesBulkUpdateBodySchema struct {
+	// Ids IDs of the resources to update (1 to 1000, duplicates are ignored). Every ID must exist in the tenant and be editable by the caller, otherwise the whole request is rejected.
+	Ids []openapi_types.UUID `json:"ids"`
+
+	// Update The change applied to every listed resource. At least one field is required.
+	Update IntegrationResourcesBulkUpdateFieldsSchema `json:"update"`
+}
+
+// IntegrationResourcesBulkUpdateFieldsSchema defines model for IntegrationResourcesBulkUpdateFieldsSchema.
+type IntegrationResourcesBulkUpdateFieldsSchema struct {
+	// Maintainers Maintainer changes applied to every listed resource: replace the list, or add and remove maintainers.
+	Maintainers *PublicBulkMaintainersUpdateSchema `json:"maintainers,omitempty"`
+
+	// Owner Owner to assign to every listed resource. Provide an object with 'id' (UUID, email, or EUID). Set to null to clear the owner so the resources inherit from their integration. To get users, use GET /public/v1/users.
+	Owner nullable.Nullable[UserEntitySchema] `json:"owner,omitempty"`
+
+	// Requestable Indicates if the resources are requestable
+	Requestable *bool `json:"requestable,omitempty"`
+
+	// Tags Custom tag changes applied to every listed resource. Tags in both add and remove end up removed.
+	Tags *IntegrationResourcesBulkTagsUpdateSchema `json:"tags,omitempty"`
+
+	// Workflow Workflow to assign to every listed resource (object with 'id' UUID). Set to null to clear the resource-level workflow so the resources inherit from their integration. To get workflow IDs, use GET /public/v1/workflows.
+	Workflow nullable.Nullable[IdParamsSchema] `json:"workflow,omitempty"`
+}
+
 // IntegrationResourcesCreateBodySchema defines model for IntegrationResourcesCreateBodySchema.
 type IntegrationResourcesCreateBodySchema struct {
-	AllowedDurations        *[]EnumAllowedDurations                                                `json:"allowedDurations,omitempty"`
-	Integration             IdParamsSchema                                                         `json:"integration"`
-	Maintainers             *[]IntegrationResourcesCreateBodySchema_Maintainers_Item               `json:"maintainers,omitempty"`
-	Multirole               bool                                                                   `json:"multirole"`
-	Name                    string                                                                 `json:"name"`
-	Owner                   *UserEntitySchema                                                      `json:"owner,omitempty"`
-	PrerequisitePermissions *[][]IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Requestable             bool                                                                   `json:"requestable"`
-	Roles                   *[]IntegrationResourceRoleCreateSchema                                 `json:"roles,omitempty"`
-	Type                    *string                                                                `json:"type,omitempty"`
-	UserDefinedDescription  *string                                                                `json:"userDefinedDescription,omitempty"`
-	UserDefinedTags         *[]string                                                              `json:"userDefinedTags,omitempty"`
-	Workflow                *IdParamsSchema                                                        `json:"workflow,omitempty"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to this resource. If omitted or set to null, inherits from the parent integration's allowed durations. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations"`
+
+	// Integration Integration to attach the resource to (object with 'id' UUID). To get integration IDs, use GET /public/v1/integrations. The resource will be created within this integration.
+	Integration IdParamsSchema `json:"integration"`
+
+	// Maintainers Maintainers of the resource. Each maintainer can be either a user or a group. For users, use GET /public/v1/users to get user IDs. For groups, use GET /public/v1/directoryGroups to get group IDs. Provide objects with 'type' ('user' or 'group') and 'id' (UUID). If null, inherits from the parent integration's maintainers.
+	Maintainers nullable.Nullable[[]IntegrationResourcesCreateBodySchema_Maintainers_Item] `json:"maintainers,omitempty"`
+
+	// Multirole Whether the resource includes multiple roles.
+	Multirole bool `json:"multirole"`
+
+	// Name Display name for the resource
+	Name string `json:"name"`
+
+	// Owner Owner of the resource (user entity object). To get user entities, use GET /public/v1/users. Provide an object with 'id' (UUID) or 'email' (string) to identify the user. If null, inherits from the parent integration's owner.
+	Owner nullable.Nullable[UserEntitySchema] `json:"owner,omitempty"`
+
+	// PrerequisitePermissions Prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match). To get role permission IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	PrerequisitePermissions nullable.Nullable[[][]IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item] `json:"prerequisitePermissions,omitempty"`
+
+	// Requestable Whether the resource is requestable.
+	Requestable bool `json:"requestable"`
+
+	// Roles Initial roles to create with the resource. For virtual or manual integrations, at least one role must be provided (either via this field or by creating roles separately after resource creation). Each role needs a 'name' and optionally a 'virtualizedRoleId' to link to an existing virtualized role. To get virtualized role IDs, first create a 'Virtual Application' integration with resources and roles, then use GET /public/v1/roles?resourceId=<virtual-resource-id> where the resource belongs to that virtual integration.
+	Roles *[]IntegrationResourceRoleCreateSchema `json:"roles,omitempty"`
+
+	// Type Optional resource type label.
+	Type *string `json:"type,omitempty"`
+
+	// UserDefinedDescription Optional custom description.
+	UserDefinedDescription *string `json:"userDefinedDescription,omitempty"`
+
+	// UserDefinedTags Optional custom tags.
+	UserDefinedTags *[]string `json:"userDefinedTags,omitempty"`
+
+	// Workflow Workflow associated with the resource (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows. If null, inherits from the parent integration's workflow.
+	Workflow nullable.Nullable[IdParamsSchema] `json:"workflow,omitempty"`
 }
 
 // IntegrationResourcesCreateBodySchema_Maintainers_Item defines model for IntegrationResourcesCreateBodySchema.maintainers.Item.
@@ -4356,20 +2865,40 @@ type IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item struct {
 
 // IntegrationResourcesListResponseSchema defines model for IntegrationResourcesListResponseSchema.
 type IntegrationResourcesListResponseSchema struct {
-	Pagination PaginationResponseSchema                    `json:"pagination"`
-	Result     []IntegrationResourceListItemResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of resources with pagination metadata
+	Result []IntegrationResourceDetailedListItemResponseSchema `json:"result"`
 }
 
 // IntegrationResourcesUpdateBodySchema defines model for IntegrationResourcesUpdateBodySchema.
 type IntegrationResourcesUpdateBodySchema struct {
-	AllowedDurations        *[]EnumAllowedDurations                                                `json:"allowedDurations,omitempty"`
-	Maintainers             *[]IntegrationResourcesUpdateBodySchema_Maintainers_Item               `json:"maintainers,omitempty"`
-	Owner                   *UserEntitySchema                                                      `json:"owner,omitempty"`
-	PrerequisitePermissions *[][]IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Requestable             *bool                                                                  `json:"requestable,omitempty"`
-	UserDefinedDescription  *string                                                                `json:"userDefinedDescription,omitempty"`
-	UserDefinedTags         *[]string                                                              `json:"userDefinedTags,omitempty"`
-	Workflow                *IdParamsSchema                                                        `json:"workflow,omitempty"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to this resource. If omitted or set to null, inherits from the parent integration's allowed durations. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
+
+	// Maintainers Maintainers of the resource. Each maintainer can be either a user or a group. For users, use GET /public/v1/users to get user IDs. For groups, use GET /public/v1/directoryGroups to get group IDs. Provide objects with 'type' ('user' or 'group') and 'id' (UUID). If null, inherits from the parent integration's maintainers.
+	Maintainers nullable.Nullable[[]IntegrationResourcesUpdateBodySchema_Maintainers_Item] `json:"maintainers,omitempty"`
+
+	// Multirole Whether the resource includes multiple roles.
+	Multirole *bool `json:"multirole,omitempty"`
+
+	// Owner Owner of the resource (user entity object). To get user entities, use GET /public/v1/users. Provide an object with 'id' (UUID) or 'email' (string) to identify the user. If null, inherits from the parent integration's owner.
+	Owner nullable.Nullable[UserEntitySchema] `json:"owner,omitempty"`
+
+	// PrerequisitePermissions Prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match). To get role permission IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	PrerequisitePermissions nullable.Nullable[[][]IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item] `json:"prerequisitePermissions,omitempty"`
+
+	// Requestable Whether the resource is requestable.
+	Requestable *bool `json:"requestable,omitempty"`
+
+	// UserDefinedDescription Optional custom description.
+	UserDefinedDescription *string `json:"userDefinedDescription,omitempty"`
+
+	// UserDefinedTags Optional custom tags.
+	UserDefinedTags *[]string `json:"userDefinedTags,omitempty"`
+
+	// Workflow Workflow associated with the resource (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows. If null, inherits from the parent integration's workflow.
+	Workflow nullable.Nullable[IdParamsSchema] `json:"workflow,omitempty"`
 }
 
 // IntegrationResourcesUpdateBodySchema_Maintainers_Item defines model for IntegrationResourcesUpdateBodySchema.maintainers.Item.
@@ -4384,27 +2913,65 @@ type IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item struct {
 
 // IntegrationResponseSchema defines model for IntegrationResponseSchema.
 type IntegrationResponseSchema struct {
+	// Result Integration metadata without sensitive values
 	Result IntegrationResultSchema `json:"result"`
 }
 
 // IntegrationResultSchema defines model for IntegrationResultSchema.
 type IntegrationResultSchema struct {
-	AllowChangingAccountPermissions      bool                                                      `json:"allowChangingAccountPermissions"`
-	AllowCreatingAccounts                bool                                                      `json:"allowCreatingAccounts"`
-	AllowedDurations                     []EnumAllowedDurations                                    `json:"allowedDurations"`
-	Application                          ApplicationResponseSchema                                 `json:"application"`
-	AutoAssignRecommendedMaintainers     bool                                                      `json:"autoAssignRecommendedMaintainers"`
-	AutoAssignRecommendedOwners          bool                                                      `json:"autoAssignRecommendedOwners"`
-	Id                                   openapi_types.UUID                                        `json:"id"`
-	Maintainers                          []IntegrationResultSchema_Maintainers_Item                `json:"maintainers"`
-	Name                                 string                                                    `json:"name"`
-	NotifyAboutExternalPermissionChanges bool                                                      `json:"notifyAboutExternalPermissionChanges"`
-	Owner                                EntityResponseSchema                                      `json:"owner"`
-	PrerequisitePermissions              *[][]IntegrationResultSchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
-	Readonly                             bool                                                      `json:"readonly"`
-	Requestable                          bool                                                      `json:"requestable"`
-	RequestableByDefault                 bool                                                      `json:"requestableByDefault"`
-	Workflow                             WorkflowResponseSchema                                    `json:"workflow"`
+	// AllowChangingAccountPermissions Allows changing account permissions.
+	AllowChangingAccountPermissions bool `json:"allowChangingAccountPermissions"`
+
+	// AllowCreatingAccounts Allows creating accounts.
+	AllowCreatingAccounts bool `json:"allowCreatingAccounts"`
+
+	// AllowedDurations Allowed durations for access requests.
+	AllowedDurations []EnumAllowedDurations `json:"allowedDurations"`
+
+	// Application Application metadata without sensitive values
+	Application ApplicationResponseSchema `json:"application"`
+
+	// AutoAssignRecommendedMaintainers Auto-assign recommended maintainers.
+	AutoAssignRecommendedMaintainers bool `json:"autoAssignRecommendedMaintainers"`
+
+	// AutoAssignRecommendedOwners Auto-assign recommended owners.
+	AutoAssignRecommendedOwners bool `json:"autoAssignRecommendedOwners"`
+
+	// CreatedAt Date and time when the integration was created
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Id Unique identifier for the integration
+	Id openapi_types.UUID `json:"id"`
+
+	// LastResourcesSync Date and time of the last resources sync. Null if the integration has never synced.
+	LastResourcesSync nullable.Nullable[time.Time] `json:"lastResourcesSync"`
+
+	// Maintainers Maintainers of the integration. Omitted when the integration has no maintainers.
+	Maintainers *[]IntegrationResultSchema_Maintainers_Item `json:"maintainers,omitempty"`
+
+	// Name Display name for the integration
+	Name string `json:"name"`
+
+	// NotifyAboutExternalPermissionChanges Notify about external permission changes.
+	NotifyAboutExternalPermissionChanges bool `json:"notifyAboutExternalPermissionChanges"`
+
+	// Owner Owner metadata without sensitive values
+	Owner EntityResponseSchema `json:"owner"`
+
+	// PrerequisitePermissions Resolved prerequisite permissions.
+	PrerequisitePermissions *[][]IntegrationResultSchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
+
+	// Readonly Integration is read-only.
+	Readonly bool `json:"readonly"`
+
+	// Requestable Integration is requestable.
+	Requestable bool `json:"requestable"`
+
+	// RequestableByDefault New resources are requestable by default.
+	RequestableByDefault bool `json:"requestableByDefault"`
+
+	// Workflow Workflow metadata without sensitive values
+	Workflow WorkflowResponseSchema `json:"workflow"`
 }
 
 // IntegrationResultSchema_Maintainers_Item defines model for IntegrationResultSchema.maintainers.Item.
@@ -4417,38 +2984,84 @@ type IntegrationResultSchema_PrerequisitePermissions_Item struct {
 	union json.RawMessage
 }
 
+// IntegrationsBulkUpdateBodySchema defines model for IntegrationsBulkUpdateBodySchema.
+type IntegrationsBulkUpdateBodySchema struct {
+	// Ids IDs of the integrations to update (1 to 1000, duplicates are ignored). Every ID must exist in the tenant and be editable by the caller, otherwise the whole request is rejected.
+	Ids []openapi_types.UUID `json:"ids"`
+
+	// Update The change applied to every listed integration. At least one field is required.
+	Update IntegrationsBulkUpdateFieldsSchema `json:"update"`
+}
+
+// IntegrationsBulkUpdateFieldsSchema defines model for IntegrationsBulkUpdateFieldsSchema.
+type IntegrationsBulkUpdateFieldsSchema struct {
+	// Maintainers Maintainer changes applied to every listed integration: replace the list, or add and remove maintainers.
+	Maintainers *PublicBulkMaintainersUpdateSchema `json:"maintainers,omitempty"`
+
+	// Owner Owner to assign to every listed integration. Provide an object with 'id' (UUID, email, or EUID). To get users, use GET /public/v1/users. Changing the owner requires permission to bulk edit integration owners.
+	Owner *UserEntitySchema `json:"owner,omitempty"`
+
+	// Requestable Indicates if the integrations are requestable
+	Requestable *bool `json:"requestable,omitempty"`
+
+	// Workflow Default workflow to assign to every listed integration (object with 'id' UUID). To get workflow IDs, use GET /public/v1/workflows.
+	Workflow *IdParamsSchema `json:"workflow,omitempty"`
+}
+
 // IntegrationsListResponseSchema defines model for IntegrationsListResponseSchema.
 type IntegrationsListResponseSchema struct {
-	Pagination PaginationResponseSchema        `json:"pagination"`
-	Result     []IntegrationBaseResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of integrations with pagination metadata
+	Result []IntegrationListItemResponseSchema `json:"result"`
 }
 
 // IntegrationsUpdateBodySchema defines model for IntegrationsUpdateBodySchema.
 type IntegrationsUpdateBodySchema struct {
+	// AllowActorsSelfMapping Allow actors to self-map accounts.
 	AllowActorsSelfMapping *bool `json:"allowActorsSelfMapping,omitempty"`
 
 	// AllowRequests You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
 	AllowRequests *bool `json:"allowRequests,omitempty"`
 
 	// AllowRequestsByDefault You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
-	AllowRequestsByDefault               *bool                                                          `json:"allowRequestsByDefault,omitempty"`
-	AllowedDurations                     *[]EnumAllowedDurations                                        `json:"allowedDurations,omitempty"`
-	AutoAssignRecommendedMaintainers     *bool                                                          `json:"autoAssignRecommendedMaintainers,omitempty"`
-	AutoAssignRecommendedOwners          *bool                                                          `json:"autoAssignRecommendedOwners,omitempty"`
-	ConnectionJson                       *map[string]interface{}                                        `json:"connectionJson,omitempty"`
-	DummyRequestableOrAllowsRequests     *bool                                                          `json:"dummyRequestableOrAllowsRequests,omitempty"`
-	Maintainers                          *[]IntegrationsUpdateBodySchema_Maintainers_Item               `json:"maintainers,omitempty"`
-	Name                                 *string                                                        `json:"name,omitempty"`
-	NotifyAboutExternalPermissionChanges *bool                                                          `json:"notifyAboutExternalPermissionChanges,omitempty"`
-	Owner                                *UserEntitySchema                                              `json:"owner,omitempty"`
-	PrerequisitePermissions              *[][]IntegrationsUpdateBodySchema_PrerequisitePermissions_Item `json:"prerequisitePermissions,omitempty"`
+	AllowRequestsByDefault *bool `json:"allowRequestsByDefault,omitempty"`
+
+	// AllowedDurations Allowed durations (in seconds) for access requests to resources in this integration. If omitted or set to null, company defaults are used. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
+
+	// AutoAssignRecommendedMaintainers Auto-assign recommended maintainers.
+	AutoAssignRecommendedMaintainers *bool `json:"autoAssignRecommendedMaintainers,omitempty"`
+
+	// AutoAssignRecommendedOwners Auto-assign recommended owners.
+	AutoAssignRecommendedOwners *bool `json:"autoAssignRecommendedOwners,omitempty"`
+
+	// ConnectionJson Connector configuration JSON (partial updates).
+	ConnectionJson *map[string]interface{} `json:"connectionJson,omitempty"`
+
+	// Maintainers Maintainers of the integration. Each maintainer can be either a user or a group. For users, use GET /public/v1/users to get user IDs. For groups, use GET /public/v1/directoryGroups to get group IDs. Provide objects with 'type' ('user' or 'group') and 'id' (UUID).
+	Maintainers *[]IntegrationsUpdateBodySchema_Maintainers_Item `json:"maintainers,omitempty"`
+
+	// Name Display name for the integration
+	Name *string `json:"name,omitempty"`
+
+	// NotifyAboutExternalPermissionChanges Notify on external permission changes.
+	NotifyAboutExternalPermissionChanges *bool `json:"notifyAboutExternalPermissionChanges,omitempty"`
+
+	// Owner Owner of the integration (user entity object). To get user entities, use GET /public/v1/users. Provide an object with 'id' (UUID) or 'email' (string) to identify the user.
+	Owner *UserEntitySchema `json:"owner,omitempty"`
+
+	// PrerequisitePermissions Prerequisite permissions grouped by any-of/all-of sets. Outer array represents OR logic (any set can match), inner arrays represent AND logic (all permissions in a set must match). To get role permission IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	PrerequisitePermissions nullable.Nullable[[][]IntegrationsUpdateBodySchema_PrerequisitePermissions_Item] `json:"prerequisitePermissions,omitempty"`
 
 	// Requestable You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
 	Requestable *bool `json:"requestable,omitempty"`
 
 	// RequestableByDefault You must provide either requestable & requestableByDefault OR allowRequests & allowRequestsByDefault.
-	RequestableByDefault *bool           `json:"requestableByDefault,omitempty"`
-	Workflow             *IdParamsSchema `json:"workflow,omitempty"`
+	RequestableByDefault *bool `json:"requestableByDefault,omitempty"`
+
+	// Workflow Workflow to associate with this integration (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows.
+	Workflow *IdParamsSchema `json:"workflow,omitempty"`
 }
 
 // IntegrationsUpdateBodySchema_Maintainers_Item defines model for IntegrationsUpdateBodySchema.maintainers.Item.
@@ -4463,14 +3076,20 @@ type IntegrationsUpdateBodySchema_PrerequisitePermissions_Item struct {
 
 // MaintainerGroupResponseSchema defines model for MaintainerGroupResponseSchema.
 type MaintainerGroupResponseSchema struct {
-	Group EntityResponseSchema    `json:"group"`
-	Type  EnumMaintainerTypeGroup `json:"type"`
+	// Group Group entity response details
+	Group EntityResponseSchema `json:"group"`
+
+	// Type Maintainer type: Group
+	Type EnumMaintainerTypeGroup `json:"type"`
 }
 
 // MaintainerUserResponseSchema defines model for MaintainerUserResponseSchema.
 type MaintainerUserResponseSchema struct {
+	// Type Maintainer type: User
 	Type EnumMaintainerTypeUser `json:"type"`
-	User EntityResponseSchema   `json:"user"`
+
+	// User User entity response details
+	User EntityResponseSchema `json:"user"`
 }
 
 // NameSchema defines model for NameSchema.
@@ -4480,41 +3099,92 @@ type NameSchema struct {
 
 // NotifiedApprovalEntityWithoutEntitySchema defines model for NotifiedApprovalEntityWithoutEntitySchema.
 type NotifiedApprovalEntityWithoutEntitySchema struct {
-	Entity *string                         `json:"entity"`
-	Type   EnumNotifiedEntityWithoutEntity `json:"type"`
+	// Entity No entity (null)
+	Entity nullable.Nullable[map[string]interface{}] `json:"entity"`
+
+	// Type Notified entity type (no concrete entity)
+	Type EnumNotifiedEntityWithoutEntity `json:"type"`
 }
 
 // NotifiedEntityNullResponseSchema defines model for NotifiedEntityNullResponseSchema.
 type NotifiedEntityNullResponseSchema struct {
-	Entity *string                         `json:"entity"`
-	Type   EnumNotifiedEntityWithoutEntity `json:"type"`
+	// Entity No entity payload
+	Entity nullable.Nullable[map[string]interface{}] `json:"entity"`
+
+	// Type Entity type (no concrete entity)
+	Type EnumNotifiedEntityWithoutEntity `json:"type"`
 }
+
+// OkResponseSchema defines model for OkResponseSchema.
+type OkResponseSchema struct {
+	Ok bool `json:"ok"`
+}
+
+// OrgRoleRowSchema defines model for OrgRoleRowSchema.
+type OrgRoleRowSchema struct {
+	// GroupIds Identity group IDs assigned to this role.
+	GroupIds []openapi_types.UUID `json:"groupIds"`
+
+	// Id Stable identifier for the row. For non-integration rows this is the role type; for integration admin rows it is `integrationAdmin:<integrationId>`.
+	Id string `json:"id"`
+
+	// IntegrationId Integration ID for integrationAdmin rows.
+	IntegrationId nullable.Nullable[openapi_types.UUID] `json:"integrationId,omitempty"`
+
+	// IntegrationName Integration display name for integrationAdmin rows.
+	IntegrationName nullable.Nullable[string] `json:"integrationName,omitempty"`
+
+	// Type The role type this row represents.
+	Type OrgRoleRowSchemaType `json:"type"`
+
+	// UserIds User IDs assigned to this role.
+	UserIds []openapi_types.UUID `json:"userIds"`
+}
+
+// OrgRoleRowSchemaType The role type this row represents.
+type OrgRoleRowSchemaType string
+
+// OrgRoleSchema defines model for OrgRoleSchema.
+type OrgRoleSchema struct {
+	// IntegrationId The integration to administer. Required when type is `integrationAdmin`; ignored for other types.
+	IntegrationId *openapi_types.UUID `json:"integrationId,omitempty"`
+
+	// Type The org role to update.
+	Type OrgRoleSchemaType `json:"type"`
+}
+
+// OrgRoleSchemaType The org role to update.
+type OrgRoleSchemaType string
 
 // PaginatedForwardResponseSchema defines model for PaginatedForwardResponseSchema.
 type PaginatedForwardResponseSchema struct {
 	Pagination PaginationResponseSchema `json:"pagination"`
-	Result     []ForwardResponseSchema  `json:"result"`
+
+	// Result Array of forwards with pagination metadata
+	Result []ForwardResponseSchema `json:"result"`
 }
 
 // PaginationResponseSchema defines model for PaginationResponseSchema.
 type PaginationResponseSchema struct {
 	// Page Current page
-	Page float32 `json:"page"`
+	Page int `json:"page"`
 
 	// PerPage Number of results per page
-	PerPage float32 `json:"perPage"`
+	PerPage int `json:"perPage"`
 
 	// TotalPages Total number of pages
-	TotalPages float32 `json:"totalPages"`
+	TotalPages int `json:"totalPages"`
 
 	// TotalResults Total number of results
-	TotalResults float32 `json:"totalResults"`
+	TotalResults int `json:"totalResults"`
 }
 
 // PermissionResponseSchema defines model for PermissionResponseSchema.
 type PermissionResponseSchema struct {
 	Pagination PaginationResponseSchema `json:"pagination"`
-	Result     []PermissionSchema       `json:"result"`
+
+	// Result Array of permissions with pagination metadata
+	Result []PermissionSchema `json:"result"`
 }
 
 // PermissionSchema defines model for PermissionSchema.
@@ -4525,20 +3195,20 @@ type PermissionSchema struct {
 	// CreatedAt Date of the permission creation
 	CreatedAt time.Time `json:"createdAt"`
 
-	// Path Whether this permission is a direct permission / indirect permission or both
+	// Path Whether this permission is direct (assigned directly to the account), indirect (inherited through group membership), or both.
 	Path PermissionSchemaPath `json:"path"`
 
-	// PermissionId Permission ID
+	// PermissionId Unique identifier for the permission
 	PermissionId openapi_types.UUID `json:"permissionId"`
 
 	// Role Permission's role
 	Role IntegrationResourceRoleListItemResponseSchema `json:"role"`
 
-	// Types Origin of the permission
+	// Types Origin of the permission. 'external' means synced from the external system, 'jit' means granted through a just-in-time access request, 'policy' means granted by an automated policy. A permission can have multiple types.
 	Types []PermissionSchemaTypes `json:"types"`
 }
 
-// PermissionSchemaPath Whether this permission is a direct permission / indirect permission or both
+// PermissionSchemaPath Whether this permission is direct (assigned directly to the account), indirect (inherited through group membership), or both.
 type PermissionSchemaPath string
 
 // PermissionSchemaTypes defines model for PermissionSchema.Types.
@@ -4546,6 +3216,7 @@ type PermissionSchemaTypes string
 
 // PolicyApplicationResponseSchema defines model for PolicyApplicationResponseSchema.
 type PolicyApplicationResponseSchema struct {
+	// Name Display name for the application
 	Name string `json:"name"`
 }
 
@@ -4555,123 +3226,306 @@ type PolicyAuditLogResponseSchema struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Policy Number of the policy
-	Policy *float32 `json:"policy,omitempty"`
+	Policy *int `json:"policy,omitempty"`
 
 	// Type Type of the audit log
-	Type PolicyAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// PolicyAuditLogResponseSchemaType Type of the audit log
-type PolicyAuditLogResponseSchemaType string
-
 // PolicyBundleResponseSchema defines model for PolicyBundleResponseSchema.
 type PolicyBundleResponseSchema struct {
-	Id   openapi_types.UUID `json:"id"`
-	Name string             `json:"name"`
+	// Id Unique identifier for the bundle
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the bundle
+	Name string `json:"name"`
 }
 
 // PolicyCreateSchema defines model for PolicyCreateSchema.
 type PolicyCreateSchema struct {
-	Bundles   []IdParamsSchema `json:"bundles"`
-	InGroups  []InGroupSchema  `json:"inGroups"`
-	Roles     []IdParamsSchema `json:"roles"`
-	SortOrder *float32         `json:"sortOrder,omitempty"`
+	// Bundles Bundles to enforce with this policy (array of objects with 'id' UUID). To get bundle IDs, use GET /public/v1/bundles. Bundles are collections of roles that can be granted together.
+	Bundles []IdParamsSchema `json:"bundles"`
+
+	// InGroups Target groups/schedules for this policy (at least one required). The policy will grant access to members of these groups or according to these schedules. To get group IDs, use GET /public/v1/directoryGroups. Schedule IDs are internal identifiers for on-call schedules configured in your system.
+	InGroups []InGroupSchema `json:"inGroups"`
+
+	// Roles Roles to enforce with this policy (array of objects with 'id' UUID). To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>. These are individual roles not part of a bundle.
+	Roles []IdParamsSchema `json:"roles"`
+
+	// SortOrder Sorting order for policy execution priority (minimum 1). Policies with lower sortOrder values are evaluated first. If omitted, the policy is assigned the next available sortOrder.
+	SortOrder *int `json:"sortOrder,omitempty"`
 }
 
 // PolicyDestroyResponseSchema defines model for PolicyDestroyResponseSchema.
 type PolicyDestroyResponseSchema struct {
+	// Ok Success confirmation for policy deletion
 	Ok bool `json:"ok"`
 }
 
 // PolicyGroupResponseSchema defines model for PolicyGroupResponseSchema.
 type PolicyGroupResponseSchema struct {
-	Id   openapi_types.UUID  `json:"id"`
-	Name string              `json:"name"`
+	// Id Group or schedule ID. For groups, use GET /public/v1/directoryGroups to get IDs. Schedule IDs are internal identifiers for on-call schedules configured in your system.
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name of the group or schedule
+	Name string `json:"name"`
+
+	// Type Target type. 'group' refers to a directory group (e.g., Active Directory, Okta group). 'schedule' refers to a time-based schedule for policy enforcement.
 	Type EnumPolicyGroupType `json:"type"`
 }
 
 // PolicyIndexResponseSchema defines model for PolicyIndexResponseSchema.
 type PolicyIndexResponseSchema struct {
-	Pagination PaginationResponseSchema          `json:"pagination"`
-	Result     []PolicyIndexResultResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of policies with pagination metadata
+	Result []PolicyIndexResultResponseSchema `json:"result"`
 }
 
 // PolicyIndexResultResponseSchema defines model for PolicyIndexResultResponseSchema.
 type PolicyIndexResultResponseSchema struct {
-	Id        openapi_types.UUID `json:"id"`
-	Number    float32            `json:"number"`
-	SortOrder float32            `json:"sortOrder"`
+	// Id Unique identifier for the policy
+	Id openapi_types.UUID `json:"id"`
+
+	// Number Policy number (identifier within your account)
+	Number int `json:"number"`
+
+	// SortOrder Sorting order for policy execution priority. Policies with lower sortOrder values are evaluated and enforced before policies with higher values. Used to control the order in which policies apply permissions.
+	SortOrder int `json:"sortOrder"`
 }
 
 // PolicyIntegrationResponseSchema defines model for PolicyIntegrationResponseSchema.
 type PolicyIntegrationResponseSchema struct {
+	// Application Application metadata without sensitive values
 	Application PolicyApplicationResponseSchema `json:"application"`
-	Id          openapi_types.UUID              `json:"id"`
-	Name        string                          `json:"name"`
+
+	// Id Unique identifier for the integration
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the integration
+	Name string `json:"name"`
 }
 
 // PolicyResourceResponseSchema defines model for PolicyResourceResponseSchema.
 type PolicyResourceResponseSchema struct {
-	Id          openapi_types.UUID              `json:"id"`
+	// Id Unique identifier for the resource
+	Id openapi_types.UUID `json:"id"`
+
+	// Integration Integration metadata without sensitive values
 	Integration PolicyIntegrationResponseSchema `json:"integration"`
-	Name        string                          `json:"name"`
+
+	// Name Display name for the resource
+	Name string `json:"name"`
 }
 
 // PolicyRoleResponseSchema defines model for PolicyRoleResponseSchema.
 type PolicyRoleResponseSchema struct {
-	Id       openapi_types.UUID           `json:"id"`
-	Name     string                       `json:"name"`
+	// Id Unique identifier for the role
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the role
+	Name string `json:"name"`
+
+	// Resource Resource metadata without sensitive values
 	Resource PolicyResourceResponseSchema `json:"resource"`
 }
 
 // PolicyUpdateSchema defines model for PolicyUpdateSchema.
 type PolicyUpdateSchema struct {
-	Bundles   *[]IdParamsSchema `json:"bundles,omitempty"`
-	InGroups  *[]InGroupSchema  `json:"inGroups,omitempty"`
-	Roles     *[]IdParamsSchema `json:"roles,omitempty"`
-	SortOrder *float32          `json:"sortOrder,omitempty"`
+	// Bundles Bundles to enforce with this policy (array of objects with 'id' UUID). To get bundle IDs, use GET /public/v1/bundles. Bundles are collections of roles that can be granted together.
+	Bundles *[]IdParamsSchema `json:"bundles,omitempty"`
+
+	// InGroups Target groups/schedules for this policy (at least one required). The policy will grant access to members of these groups or according to these schedules. To get group IDs, use GET /public/v1/directoryGroups. Schedule IDs are internal identifiers for on-call schedules configured in your system.
+	InGroups *[]InGroupSchema `json:"inGroups,omitempty"`
+
+	// Roles Roles to enforce with this policy (array of objects with 'id' UUID). To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>. These are individual roles not part of a bundle.
+	Roles *[]IdParamsSchema `json:"roles,omitempty"`
+
+	// SortOrder Sorting order for policy execution priority (minimum 1). Policies with lower sortOrder values are evaluated first. If omitted, the policy is assigned the next available sortOrder.
+	SortOrder *int `json:"sortOrder,omitempty"`
 }
 
 // PostUsersAccountsResponseSchema defines model for PostUsersAccountsResponseSchema.
 type PostUsersAccountsResponseSchema struct {
+	// Result Created user account link
 	Result UserAccountResultSchema `json:"result"`
 }
 
 // PrerequisitePermissionCreateBodySchema defines model for PrerequisitePermissionCreateBodySchema.
 type PrerequisitePermissionCreateBodySchema struct {
-	Default bool                   `json:"default"`
-	Role    map[string]interface{} `json:"role"`
+	Default bool                                       `json:"default"`
+	Role    PrerequisitePermissionRoleCreateBodySchema `json:"role"`
+}
+
+// PrerequisitePermissionRoleCreateBodySchema defines model for PrerequisitePermissionRoleCreateBodySchema.
+type PrerequisitePermissionRoleCreateBodySchema struct {
+	Id openapi_types.UUID `json:"id"`
 }
 
 // PrerequisiteRolePermissionResponseSchema defines model for PrerequisiteRolePermissionResponseSchema.
 type PrerequisiteRolePermissionResponseSchema struct {
-	Default bool                                          `json:"default"`
-	Role    IntegrationResourceRoleListItemResponseSchema `json:"role"`
+	// Default Indicates if this permission is the default for the role
+	Default bool `json:"default"`
+
+	// Role Display name for the role
+	Role IntegrationResourceRoleListItemResponseSchema `json:"role"`
+}
+
+// PublicAuditLogsWebhookCreateBodySchema defines model for PublicAuditLogsWebhookCreateBodySchema.
+type PublicAuditLogsWebhookCreateBodySchema struct {
+	// AdditionalAuditLogParams Additional parameters to include in audit log payload
+	AdditionalAuditLogParams *map[string]interface{} `json:"additionalAuditLogParams,omitempty"`
+
+	// Headers HTTP headers to send with webhook
+	Headers *map[string]string `json:"headers,omitempty"`
+
+	// Name Webhook name
+	Name string `json:"name"`
+
+	// Url Webhook URL (HTTPS only)
+	Url string `json:"url"`
+}
+
+// PublicAuditLogsWebhookCreatedByApiTokenSchema defines model for PublicAuditLogsWebhookCreatedByApiTokenSchema.
+type PublicAuditLogsWebhookCreatedByApiTokenSchema struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// PublicAuditLogsWebhookCreatedBySchema defines model for PublicAuditLogsWebhookCreatedBySchema.
+type PublicAuditLogsWebhookCreatedBySchema struct {
+	UserEmail string `json:"userEmail"`
+	UserId    string `json:"userId"`
+	UserName  string `json:"userName"`
+}
+
+// PublicAuditLogsWebhookResponseSchema defines model for PublicAuditLogsWebhookResponseSchema.
+type PublicAuditLogsWebhookResponseSchema struct {
+	AdditionalAuditLogParams nullable.Nullable[map[string]interface{}]                        `json:"additionalAuditLogParams,omitempty"`
+	CreatedAt                time.Time                                                        `json:"createdAt"`
+	CreatedBy                nullable.Nullable[PublicAuditLogsWebhookCreatedBySchema]         `json:"createdBy,omitempty"`
+	CreatedByApiToken        nullable.Nullable[PublicAuditLogsWebhookCreatedByApiTokenSchema] `json:"createdByApiToken,omitempty"`
+	Enabled                  bool                                                             `json:"enabled"`
+	Headers                  nullable.Nullable[map[string]string]                             `json:"headers,omitempty"`
+	Id                       openapi_types.UUID                                               `json:"id"`
+	Name                     string                                                           `json:"name"`
+	Url                      string                                                           `json:"url"`
+}
+
+// PublicAuditLogsWebhookUpdateBodySchema defines model for PublicAuditLogsWebhookUpdateBodySchema.
+type PublicAuditLogsWebhookUpdateBodySchema struct {
+	// AdditionalAuditLogParams Additional parameters to include in audit log payload
+	AdditionalAuditLogParams *map[string]interface{} `json:"additionalAuditLogParams,omitempty"`
+
+	// Headers HTTP headers to send with webhook
+	Headers *map[string]string `json:"headers,omitempty"`
+
+	// Name Webhook name
+	Name *string `json:"name,omitempty"`
+
+	// Url Webhook URL (HTTPS only)
+	Url *string `json:"url,omitempty"`
+}
+
+// PublicBulkMaintainersUpdateSchema defines model for PublicBulkMaintainersUpdateSchema.
+type PublicBulkMaintainersUpdateSchema struct {
+	// Add Maintainers to add, keeping the existing ones.
+	Add *[]PublicBulkMaintainersUpdateSchema_Add_Item `json:"add,omitempty"`
+
+	// Remove Maintainers to remove.
+	Remove *[]PublicBulkMaintainersUpdateSchema_Remove_Item `json:"remove,omitempty"`
+
+	// Replace Replace all maintainers with this list. Each item is a user or a group: { type: 'user', user: { id } } or { type: 'group', group: { id } }.
+	Replace *[]PublicBulkMaintainersUpdateSchema_Replace_Item `json:"replace,omitempty"`
+}
+
+// PublicBulkMaintainersUpdateSchema_Add_Item defines model for PublicBulkMaintainersUpdateSchema.add.Item.
+type PublicBulkMaintainersUpdateSchema_Add_Item struct {
+	union json.RawMessage
+}
+
+// PublicBulkMaintainersUpdateSchema_Remove_Item defines model for PublicBulkMaintainersUpdateSchema.remove.Item.
+type PublicBulkMaintainersUpdateSchema_Remove_Item struct {
+	union json.RawMessage
+}
+
+// PublicBulkMaintainersUpdateSchema_Replace_Item defines model for PublicBulkMaintainersUpdateSchema.replace.Item.
+type PublicBulkMaintainersUpdateSchema_Replace_Item struct {
+	union json.RawMessage
 }
 
 // PublicBundleCreateBodySchema defines model for PublicBundleCreateBodySchema.
 type PublicBundleCreateBodySchema struct {
-	AllowedDurations *[]EnumAllowedDurations `json:"allowedDurations,omitempty"`
-	Category         *string                 `json:"category,omitempty"`
-	Description      *string                 `json:"description,omitempty"`
-	Name             string                  `json:"name"`
-	Roles            []IdParamsSchema        `json:"roles"`
-	Tags             *[]string               `json:"tags,omitempty"`
-	Workflow         IdParamsSchema          `json:"workflow"`
+	// AllowedDurations Allowed durations (in seconds) for access requests to roles in this bundle. If omitted or set to null, company defaults are used. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
+
+	// Category Category of the bundle
+	Category nullable.Nullable[string] `json:"category,omitempty"`
+
+	// Description Description of the bundle
+	Description nullable.Nullable[string] `json:"description,omitempty"`
+
+	// Name Display name for the bundle
+	Name string `json:"name"`
+
+	// Roles Roles included in the bundle (array of objects with 'id' UUID). At least one role is required. To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	Roles []IdParamsSchema `json:"roles"`
+
+	// Tags Tags for the bundle
+	Tags nullable.Nullable[[]string] `json:"tags,omitempty"`
+
+	// Workflow Workflow to associate with this bundle (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows.
+	Workflow IdParamsSchema `json:"workflow"`
+}
+
+// PublicBundleUpdatedBodySchema defines model for PublicBundleUpdatedBodySchema.
+type PublicBundleUpdatedBodySchema struct {
+	// AllowedDurations Allowed durations (in seconds) for access requests to roles in this bundle. If omitted or set to null, company defaults are used. Empty array is not allowed. Values must be from the predefined enum.
+	AllowedDurations nullable.Nullable[[]EnumAllowedDurations] `json:"allowedDurations,omitempty"`
+
+	// Category Category of the bundle
+	Category nullable.Nullable[string] `json:"category,omitempty"`
+
+	// Description Description of the bundle
+	Description nullable.Nullable[string] `json:"description,omitempty"`
+
+	// Name Display name for the bundle
+	Name *string `json:"name,omitempty"`
+
+	// Roles Roles included in the bundle (array of objects with 'id' UUID). At least one role is required. To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	Roles *[]IdParamsSchema `json:"roles,omitempty"`
+
+	// Tags Tags for the bundle
+	Tags nullable.Nullable[[]string] `json:"tags,omitempty"`
+
+	// Workflow Workflow to associate with this bundle (object with 'id' UUID). To get available workflow IDs, use GET /public/v1/workflows.
+	Workflow *IdParamsSchema `json:"workflow,omitempty"`
 }
 
 // ResourceResponseSchema defines model for ResourceResponseSchema.
 type ResourceResponseSchema struct {
-	Id          openapi_types.UUID            `json:"id"`
+	// ExternalId The external identifier of the resource in the source system (e.g. full GCP resource path).
+	ExternalId string `json:"externalId"`
+
+	// Id Unique identifier for the resource
+	Id openapi_types.UUID `json:"id"`
+
+	// Integration Integration details for this resource
 	Integration IntegrationBaseResponseSchema `json:"integration"`
-	Name        string                        `json:"name"`
+
+	// Name Display name for the resource
+	Name string `json:"name"`
+
+	// Type The resource type label (e.g. 'Service account', 'buckets').
+	Type string `json:"type"`
 }
 
 // RevokePermissionResponseSchema defines model for RevokePermissionResponseSchema.
 type RevokePermissionResponseSchema struct {
+	// Result Success confirmation for permission revocation
 	Result RevokePermissionResultResponseSchema `json:"result"`
 }
 
@@ -4686,20 +3540,20 @@ type RevokePermissionResultResponseSchema struct {
 	// Message Message describing the revocation status
 	Message string `json:"message"`
 
-	// Path Whether this permission is a direct permission / indirect permission or both
+	// Path Whether this permission is direct (assigned directly to the account), indirect (inherited through group membership), or both.
 	Path RevokePermissionResultResponseSchemaPath `json:"path"`
 
-	// PermissionId Permission ID
+	// PermissionId Unique identifier for the permission
 	PermissionId openapi_types.UUID `json:"permissionId"`
 
 	// Role Permission's role
 	Role IntegrationResourceRoleListItemResponseSchema `json:"role"`
 
-	// Types Origin of the permission
+	// Types Origin of the permission. 'external' means synced from the external system, 'jit' means granted through a just-in-time access request, 'policy' means granted by an automated policy. A permission can have multiple types.
 	Types []RevokePermissionResultResponseSchemaTypes `json:"types"`
 }
 
-// RevokePermissionResultResponseSchemaPath Whether this permission is a direct permission / indirect permission or both
+// RevokePermissionResultResponseSchemaPath Whether this permission is direct (assigned directly to the account), indirect (inherited through group membership), or both.
 type RevokePermissionResultResponseSchemaPath string
 
 // RevokePermissionResultResponseSchemaTypes defines model for RevokePermissionResultResponseSchema.Types.
@@ -4707,8 +3561,13 @@ type RevokePermissionResultResponseSchemaTypes string
 
 // ScheduleEntitySchema defines model for ScheduleEntitySchema.
 type ScheduleEntitySchema struct {
-	// Id A unique identifier of the schedule
+	// Id Schedule identifier: UUID or EUID. Schedule IDs are internal identifiers for on-call schedules configured in your system.
 	Id string `json:"id"`
+}
+
+// SingleTaskIndexResponseSchema defines model for SingleTaskIndexResponseSchema.
+type SingleTaskIndexResponseSchema struct {
+	Result TaskIndexResponseSchema `json:"result"`
 }
 
 // SlackChannelEntityResponseSchema defines model for SlackChannelEntityResponseSchema.
@@ -4723,16 +3582,39 @@ type SlackChannelEntitySchema struct {
 	Id string `json:"id"`
 }
 
-// TeamsChannelEntityResponseSchema defines model for TeamsChannelEntityResponseSchema.
-type TeamsChannelEntityResponseSchema struct {
-	// Id Unique identifier for the Teams channel
-	Id string `json:"id"`
+// TaskIndexResponseSchema defines model for TaskIndexResponseSchema.
+type TaskIndexResponseSchema struct {
+	AccessRequestId openapi_types.UUID            `json:"accessRequestId"`
+	Archived        bool                          `json:"archived"`
+	AssignedUserId  string                        `json:"assignedUserId"`
+	CreatedAt       time.Time                     `json:"createdAt"`
+	Id              openapi_types.UUID            `json:"id"`
+	IntegrationId   string                        `json:"integrationId"`
+	ReceiverUserId  string                        `json:"receiverUserId"`
+	ResourceId      string                        `json:"resourceId"`
+	RoleId          string                        `json:"roleId"`
+	Status          TaskIndexResponseSchemaStatus `json:"status"`
+	Type            TaskIndexResponseSchemaType   `json:"type"`
+	UpdatedAt       time.Time                     `json:"updatedAt"`
 }
 
-// TeamsChannelEntitySchema defines model for TeamsChannelEntitySchema.
-type TeamsChannelEntitySchema struct {
-	// Id Unique identifier for the Teams channel
-	Id string `json:"id"`
+// TaskIndexResponseSchemaStatus defines model for TaskIndexResponseSchema.Status.
+type TaskIndexResponseSchemaStatus string
+
+// TaskIndexResponseSchemaType defines model for TaskIndexResponseSchema.Type.
+type TaskIndexResponseSchemaType string
+
+// TaskUpdateStatusBodySchema defines model for TaskUpdateStatusBodySchema.
+type TaskUpdateStatusBodySchema struct {
+	Status TaskUpdateStatusBodySchemaStatus `json:"status"`
+}
+
+// TaskUpdateStatusBodySchemaStatus defines model for TaskUpdateStatusBodySchema.Status.
+type TaskUpdateStatusBodySchemaStatus string
+
+// TasksIndexResponseSchema defines model for TasksIndexResponseSchema.
+type TasksIndexResponseSchema struct {
+	Result []TaskIndexResponseSchema `json:"result"`
 }
 
 // TicketAuditLogResponseSchema defines model for TicketAuditLogResponseSchema.
@@ -4741,273 +3623,721 @@ type TicketAuditLogResponseSchema struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Ticket Number of the ticket
-	Ticket *float32 `json:"ticket,omitempty"`
+	Ticket *int `json:"ticket,omitempty"`
 
 	// Type Type of the audit log
-	Type TicketAuditLogResponseSchemaType `json:"type"`
+	Type string `json:"type"`
 
 	// User User who performed the action
 	User *string `json:"user,omitempty"`
 }
 
-// TicketAuditLogResponseSchemaType Type of the audit log
-type TicketAuditLogResponseSchemaType string
+// UpdateRoleIdentitiesBodySchema defines model for UpdateRoleIdentitiesBodySchema.
+type UpdateRoleIdentitiesBodySchema struct {
+	// AddGroupIds Directory group IDs to add to the role.
+	AddGroupIds *[]openapi_types.UUID `json:"addGroupIds,omitempty"`
+
+	// AddUserIds User IDs to add to the role.
+	AddUserIds *[]openapi_types.UUID `json:"addUserIds,omitempty"`
+
+	// RemoveGroupIds Directory group IDs to remove from the role.
+	RemoveGroupIds *[]openapi_types.UUID `json:"removeGroupIds,omitempty"`
+
+	// RemoveUserIds User IDs to remove from the role.
+	RemoveUserIds *[]openapi_types.UUID `json:"removeUserIds,omitempty"`
+
+	// Role The role whose assignments are updated.
+	Role OrgRoleSchema `json:"role"`
+}
+
+// UserAccessTokenResultSchema defines model for UserAccessTokenResultSchema.
+type UserAccessTokenResultSchema struct {
+	// CreatedAt Creation timestamp
+	CreatedAt time.Time `json:"createdAt"`
+
+	// ExpiresAt Expiration timestamp
+	ExpiresAt nullable.Nullable[time.Time] `json:"expiresAt"`
+
+	// Id Unique identifier for the access token
+	Id openapi_types.UUID `json:"id"`
+
+	// LastUsedAt Last used timestamp
+	LastUsedAt nullable.Nullable[time.Time] `json:"lastUsedAt"`
+
+	// Name Token name
+	Name string `json:"name"`
+}
 
 // UserAccountAccountEntityResultSchema defines model for UserAccountAccountEntityResultSchema.
 type UserAccountAccountEntityResultSchema struct {
+	// CreatedAt Date the user account link was created
 	CreatedAt time.Time `json:"createdAt"`
-	Email     string    `json:"email"`
-	Euid      string    `json:"euid"`
-	Id        string    `json:"id"`
+
+	// Email User email address
+	Email string `json:"email"`
+
+	// Euid External unique identifier for the account
+	Euid string `json:"euid"`
+
+	// Id Unique identifier for the user
+	Id openapi_types.UUID `json:"id"`
 }
 
 // UserAccountBaseEntityResultSchema defines model for UserAccountBaseEntityResultSchema.
 type UserAccountBaseEntityResultSchema struct {
+	// CreatedAt Date the user account link was created
 	CreatedAt time.Time `json:"createdAt"`
-	Email     string    `json:"email"`
-	Id        string    `json:"id"`
+
+	// Email User email address
+	Email string `json:"email"`
+
+	// Id Unique identifier for the user
+	Id openapi_types.UUID `json:"id"`
 }
 
 // UserAccountResultSchema defines model for UserAccountResultSchema.
 type UserAccountResultSchema struct {
-	Account   UserAccountAccountEntityResultSchema `json:"account"`
-	CreatedAt time.Time                            `json:"createdAt"`
-	Id        openapi_types.UUID                   `json:"id"`
-	User      UserAccountBaseEntityResultSchema    `json:"user"`
+	// Account Account entity
+	Account UserAccountAccountEntityResultSchema `json:"account"`
+
+	// CreatedAt Date the user account link was created
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Id Unique identifier for the user account link
+	Id openapi_types.UUID `json:"id"`
+
+	// User User entity
+	User UserAccountBaseEntityResultSchema `json:"user"`
 }
 
 // UserEntityResponseSchema defines model for UserEntityResponseSchema.
 type UserEntityResponseSchema struct {
-	Email openapi_types.Email `json:"email"`
-	Id    openapi_types.UUID  `json:"id"`
+	// Email User email address
+	Email string `json:"email"`
+
+	// Id Unique identifier for the user
+	Id openapi_types.UUID `json:"id"`
 }
 
 // UserEntitySchema defines model for UserEntitySchema.
 type UserEntitySchema struct {
-	// Id A unique identifier/email of the user
+	// Id User identifier: UUID, email, or EUID. To get user IDs, use GET /public/v1/users.
 	Id string `json:"id"`
 }
 
 // UserMaintainerSchema defines model for UserMaintainerSchema.
 type UserMaintainerSchema struct {
+	// Type Maintainer type: User
 	Type EnumMaintainerTypeUser `json:"type"`
 
-	// User If type is user, this field is required with a unique id/email
+	// User User entity. Provide an object with 'id' (UUID, email, or EUID). To get user IDs, use GET /public/v1/users.
 	User UserEntitySchema `json:"user"`
 }
 
 // UserResultSchema defines model for UserResultSchema.
 type UserResultSchema struct {
-	CreatedAt  time.Time          `json:"createdAt"`
-	Email      string             `json:"email"`
-	FamilyName string             `json:"familyName"`
-	GivenName  string             `json:"givenName"`
-	Id         openapi_types.UUID `json:"id"`
+	// CreatedAt Creation timestamp
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Email User email address
+	Email string `json:"email"`
+
+	// FamilyName User's family name
+	FamilyName string `json:"familyName"`
+
+	// GivenName User's given name
+	GivenName string `json:"givenName"`
+
+	// Id Unique identifier for the user
+	Id openapi_types.UUID `json:"id"`
+
+	// ManagerIds List of manager user IDs. To get user IDs, use GET /public/v1/users.
+	ManagerIds nullable.Nullable[[]openapi_types.UUID] `json:"managerIds"`
+
+	// Risk User risk level from BeyondTrust Identity Security Insights. `null` = no risk (or not assessed); otherwise `1` = low, `2` = moderate, `3` = high, `4` = critical. Reflects the highest severity among the user's open security detections, taken as the max across all of the user's accounts.
+	Risk nullable.Nullable[UserResultSchemaRisk] `json:"risk"`
+
+	// Sensitivity User sensitivity level from BeyondTrust Identity Security Insights. `null` = no sensitivity (or not assessed); otherwise `1` = low, `2` = moderate, `3` = high, `4` = highest. Reflects how privileged the user's access is: the highest privilege level across all of the user's accounts.
+	Sensitivity nullable.Nullable[UserResultSchemaSensitivity] `json:"sensitivity"`
 }
+
+// UserResultSchemaRisk User risk level from BeyondTrust Identity Security Insights. `null` = no risk (or not assessed); otherwise `1` = low, `2` = moderate, `3` = high, `4` = critical. Reflects the highest severity among the user's open security detections, taken as the max across all of the user's accounts.
+type UserResultSchemaRisk int
+
+// UserResultSchemaSensitivity User sensitivity level from BeyondTrust Identity Security Insights. `null` = no sensitivity (or not assessed); otherwise `1` = low, `2` = moderate, `3` = high, `4` = highest. Reflects how privileged the user's access is: the highest privilege level across all of the user's accounts.
+type UserResultSchemaSensitivity int
 
 // WorkflowApprovalFlowResponseSchema defines model for WorkflowApprovalFlowResponseSchema.
 type WorkflowApprovalFlowResponseSchema struct {
+	// Steps Ordered approval steps
 	Steps []ApprovalFlowStepResponseSchema `json:"steps"`
 }
 
 // WorkflowApprovalFlowSchema defines model for WorkflowApprovalFlowSchema.
 type WorkflowApprovalFlowSchema struct {
+	// Steps List of approval flow steps
 	Steps []ApprovalFlowSchema `json:"steps"`
 }
 
 // WorkflowCreateBodySchema defines model for WorkflowCreateBodySchema.
 type WorkflowCreateBodySchema struct {
-	Name  string               `json:"name"`
+	Name string `json:"name"`
+
+	// Rules Workflow rules
 	Rules []WorkflowRuleSchema `json:"rules"`
 }
 
 // WorkflowDestroyResponseSchema defines model for WorkflowDestroyResponseSchema.
 type WorkflowDestroyResponseSchema struct {
+	// Ok Success confirmation for workflow deletion
 	Ok bool `json:"ok"`
 }
 
 // WorkflowGroupResponseSchema defines model for WorkflowGroupResponseSchema.
 type WorkflowGroupResponseSchema struct {
+	// Id Unique identifier for the group or schedule
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
 }
 
 // WorkflowIndexResponseSchema defines model for WorkflowIndexResponseSchema.
 type WorkflowIndexResponseSchema struct {
-	Pagination PaginationResponseSchema            `json:"pagination"`
-	Result     []WorkflowIndexResultResponseSchema `json:"result"`
+	Pagination PaginationResponseSchema `json:"pagination"`
+
+	// Result Array of workflows with pagination metadata
+	Result []WorkflowIndexResultResponseSchema `json:"result"`
 }
 
 // WorkflowIndexResultResponseSchema defines model for WorkflowIndexResultResponseSchema.
 type WorkflowIndexResultResponseSchema struct {
+	// Id Unique identifier for the workflow
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
 }
 
 // WorkflowResponseSchema defines model for WorkflowResponseSchema.
 type WorkflowResponseSchema struct {
-	Id   openapi_types.UUID `json:"id"`
-	Name string             `json:"name"`
+	// Id Unique identifier for the workflow
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the workflow
+	Name string `json:"name"`
 }
 
 // WorkflowRuleResponseSchema defines model for WorkflowRuleResponseSchema.
 type WorkflowRuleResponseSchema struct {
-	AnySchedule   bool                               `json:"anySchedule"`
-	ApprovalFlow  WorkflowApprovalFlowResponseSchema `json:"approvalFlow"`
-	InGroups      []WorkflowGroupResponseSchema      `json:"inGroups"`
-	InSchedules   []WorkflowGroupResponseSchema      `json:"inSchedules"`
-	SortOrder     float32                            `json:"sortOrder"`
-	UnderDuration EnumAllowedDurations               `json:"underDuration"`
+	// AnySchedule If true, any on-call schedule satisfies the rule
+	AnySchedule bool `json:"anySchedule"`
+
+	// ApprovalFlow Approval flow to apply if rule matches
+	ApprovalFlow WorkflowApprovalFlowResponseSchema `json:"approvalFlow"`
+
+	// InGroups User must be in at least one of these directory groups
+	InGroups []WorkflowGroupResponseSchema `json:"inGroups"`
+
+	// InSchedules User must be in at least one of these on-call schedules
+	InSchedules []WorkflowGroupResponseSchema `json:"inSchedules"`
+
+	// SortOrder Rule sort order (ascending)
+	SortOrder int `json:"sortOrder"`
+
+	// UnderDuration Max duration allowed without approvals (null = no limit)
+	UnderDuration nullable.Nullable[EnumAllowedDurations] `json:"underDuration"`
+
+	// UserRiskLevels Requester risk levels this rule applies to. Empty means any risk level.
+	UserRiskLevels *[]EnumWorkflowRuleUserRiskLevel `json:"userRiskLevels,omitempty"`
 }
 
 // WorkflowRuleSchema defines model for WorkflowRuleSchema.
 type WorkflowRuleSchema struct {
-	AnySchedule   bool                       `json:"anySchedule"`
-	ApprovalFlow  WorkflowApprovalFlowSchema `json:"approvalFlow"`
-	InGroups      []GroupEntitySchema        `json:"inGroups"`
-	InSchedules   []ScheduleEntitySchema     `json:"inSchedules"`
-	SortOrder     float32                    `json:"sortOrder"`
-	UnderDuration EnumAllowedDurations       `json:"underDuration"`
+	// AnySchedule Whether any schedule is allowed for this rule
+	AnySchedule bool `json:"anySchedule"`
+
+	// ApprovalFlow Approval flow configuration for this rule
+	ApprovalFlow WorkflowApprovalFlowSchema `json:"approvalFlow"`
+
+	// InGroups Groups targeted by this workflow rule. To get directory group IDs, use GET /public/v1/directoryGroups.
+	InGroups []GroupEntitySchema `json:"inGroups"`
+
+	// InSchedules Schedules targeted by this workflow rule. Schedule IDs are internal identifiers for on-call schedules configured in your system.
+	InSchedules []ScheduleEntitySchema `json:"inSchedules"`
+
+	// SortOrder Rule sort order
+	SortOrder int `json:"sortOrder"`
+
+	// UnderDuration Maximum allowed duration for approval (null means no limit)
+	UnderDuration nullable.Nullable[EnumAllowedDurations] `json:"underDuration"`
+
+	// UserRiskLevels Requester risk levels this rule applies to. Omit or pass an empty array to match any risk level. NONE matches a requester that was analysed and has no open detections; a requester whose risk was never analysed matches only an empty selection.
+	UserRiskLevels *[]EnumWorkflowRuleUserRiskLevel `json:"userRiskLevels,omitempty"`
 }
 
 // WorkflowSchema defines model for WorkflowSchema.
 type WorkflowSchema struct {
-	Id   openapi_types.UUID `json:"id"`
-	Name string             `json:"name"`
+	// Id Unique identifier for the workflow
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Display name for the workflow
+	Name string `json:"name"`
 }
 
 // WorkflowUpdatedBodySchema defines model for WorkflowUpdatedBodySchema.
 type WorkflowUpdatedBodySchema struct {
-	Name  *string               `json:"name,omitempty"`
+	Name *string `json:"name,omitempty"`
+
+	// Rules Workflow rules
 	Rules *[]WorkflowRuleSchema `json:"rules,omitempty"`
+}
+
+// WorkflowsWebhookCreateBodySchema defines model for WorkflowsWebhookCreateBodySchema.
+type WorkflowsWebhookCreateBodySchema struct {
+	// AdditionalParams Additional parameters to include in webhook payload
+	AdditionalParams *map[string]interface{} `json:"additionalParams,omitempty"`
+
+	// Headers HTTP headers to send with webhook
+	Headers *map[string]string `json:"headers,omitempty"`
+
+	// Name Webhook name (unique)
+	Name string `json:"name"`
+
+	// Url Webhook URL (HTTPS only)
+	Url string `json:"url"`
+}
+
+// WorkflowsWebhookCreatedByApiTokenSchema defines model for WorkflowsWebhookCreatedByApiTokenSchema.
+type WorkflowsWebhookCreatedByApiTokenSchema struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// WorkflowsWebhookCreatedBySchema defines model for WorkflowsWebhookCreatedBySchema.
+type WorkflowsWebhookCreatedBySchema struct {
+	UserEmail string `json:"userEmail"`
+	UserId    string `json:"userId"`
+	UserName  string `json:"userName"`
+}
+
+// WorkflowsWebhookResultSchema defines model for WorkflowsWebhookResultSchema.
+type WorkflowsWebhookResultSchema struct {
+	AdditionalParams     nullable.Nullable[map[string]interface{}]                  `json:"additionalParams,omitempty"`
+	ApprovalAlgorithmIds *[]string                                                  `json:"approvalAlgorithmIds,omitempty"`
+	CreatedAt            time.Time                                                  `json:"createdAt"`
+	CreatedBy            nullable.Nullable[WorkflowsWebhookCreatedBySchema]         `json:"createdBy,omitempty"`
+	CreatedByApiToken    nullable.Nullable[WorkflowsWebhookCreatedByApiTokenSchema] `json:"createdByApiToken,omitempty"`
+	Enabled              bool                                                       `json:"enabled"`
+	Headers              nullable.Nullable[map[string]string]                       `json:"headers,omitempty"`
+	Id                   openapi_types.UUID                                         `json:"id"`
+	Name                 string                                                     `json:"name"`
+	Url                  string                                                     `json:"url"`
+}
+
+// WorkflowsWebhookUpdateBodySchema defines model for WorkflowsWebhookUpdateBodySchema.
+type WorkflowsWebhookUpdateBodySchema struct {
+	// AdditionalParams Additional parameters to include in webhook payload
+	AdditionalParams *map[string]interface{} `json:"additionalParams,omitempty"`
+
+	// Enabled Enable the webhook (disabling is not supported via this field)
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Headers HTTP headers to send with webhook
+	Headers *map[string]string `json:"headers,omitempty"`
+
+	// Name Webhook name (unique)
+	Name *string `json:"name,omitempty"`
+
+	// Url Webhook URL (HTTPS only)
+	Url *string `json:"url,omitempty"`
 }
 
 // bearerContextKey is the context key for bearer security scheme
 type bearerContextKey string
 
+// csrfTokenContextKey is the context key for csrf-token security scheme
+type csrfTokenContextKey string
+
 // AccessRequestForwardsIndexParams defines parameters for AccessRequestForwardsIndex.
 type AccessRequestForwardsIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
 }
 
 // AccessReviewForwardsIndexParams defines parameters for AccessReviewForwardsIndex.
 type AccessReviewForwardsIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
 }
 
 // AccountsIndexParams defines parameters for AccountsIndex.
 type AccountsIndexParams struct {
-	Page          *int    `form:"page,omitempty" json:"page,omitempty"`
-	PerPage       *int    `form:"perPage,omitempty" json:"perPage,omitempty"`
-	IntegrationId string  `form:"integrationId" json:"integrationId"`
-	Search        *string `form:"search,omitempty" json:"search,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// Search Search query string
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// IntegrationId Integration ID to filter accounts by a specific integration. To get integration IDs, use GET /public/v1/integrations.
+	IntegrationId openapi_types.UUID `form:"integrationId" json:"integrationId"`
 }
 
 // AgentTokensIndexParams defines parameters for AgentTokensIndex.
 type AgentTokensIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
 }
 
 // BundlesIndexParams defines parameters for BundlesIndex.
 type BundlesIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
 }
+
+// ChatsGetChannelsParams defines parameters for ChatsGetChannels.
+type ChatsGetChannelsParams struct {
+	IntegrationType ChatsGetChannelsParamsIntegrationType `form:"integrationType" json:"integrationType"`
+}
+
+// ChatsGetChannelsParamsIntegrationType defines parameters for ChatsGetChannels.
+type ChatsGetChannelsParamsIntegrationType string
 
 // DirectoryGroupsIndexParams defines parameters for DirectoryGroupsIndex.
 type DirectoryGroupsIndexParams struct {
 	SortOrder  *DirectoryGroupsIndexParamsSortOrder `form:"sortOrder,omitempty" json:"sortOrder,omitempty"`
+	SortFields *[]string                            `form:"sortFields,omitempty" json:"sortFields,omitempty"`
 	Page       *int                                 `form:"page,omitempty" json:"page,omitempty"`
 	PerPage    *int                                 `form:"perPage,omitempty" json:"perPage,omitempty"`
-	SortFields *[]string                            `form:"sortFields,omitempty" json:"sortFields,omitempty"`
-	Search     *string                              `form:"search,omitempty" json:"search,omitempty"`
+
+	// Search Search query string
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
 }
 
 // DirectoryGroupsIndexParamsSortOrder defines parameters for DirectoryGroupsIndex.
 type DirectoryGroupsIndexParamsSortOrder string
 
+// EligibleJitAccessIndexParams defines parameters for EligibleJitAccessIndex.
+type EligibleJitAccessIndexParams struct {
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// Type Filter results to only roles or only bundles.
+	Type *EligibleJitAccessIndexParamsType `form:"type,omitempty" json:"type,omitempty"`
+
+	// UserId Required when using an organization token. Accepts a UUID or email address. Admin personal tokens may pass this to query on behalf of another user. Regular users may only pass their own userId.
+	UserId *string `form:"userId,omitempty" json:"userId,omitempty"`
+
+	// Search Matches against role name, resource name, integration name, bundle name, description, tags, and role permissions.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+}
+
+// EligibleJitAccessIndexParamsType defines parameters for EligibleJitAccessIndex.
+type EligibleJitAccessIndexParamsType string
+
 // IntegrationsIndexParams defines parameters for IntegrationsIndex.
 type IntegrationsIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// AfterId Cursor for reading the whole list without skipping or repeating items while it changes. Results are sorted by id, so pass the id of the last item of the previous page to get the items after it, and stop when a page returns fewer than perPage items. totalResults then counts only the items after afterId. Cannot be combined with a page other than 1 or with search.
+	AfterId *openapi_types.UUID `form:"afterId,omitempty" json:"afterId,omitempty"`
+
+	// Ids Filter integrations by ID. Accepts a comma-separated list or a repeated parameter.
+	Ids *[]openapi_types.UUID `form:"ids,omitempty" json:"ids,omitempty"`
+
+	// IdsOperator How ids is matched: is returns the given integrations, isNot returns every integration except them. Requires ids.
+	IdsOperator *IntegrationsIndexParamsIdsOperator `form:"idsOperator,omitempty" json:"idsOperator,omitempty"`
+
+	// Name Filter integrations whose name contains any of the given values (case-insensitive). Accepts a comma-separated list or a repeated parameter. Commas always separate values, so a single value cannot contain a comma.
+	Name *[]string `form:"name,omitempty" json:"name,omitempty"`
+
+	// NameOperator How name is matched: contains returns integrations whose name contains the values, notContains returns integrations whose name does not contain them. Requires name.
+	NameOperator *IntegrationsIndexParamsNameOperator `form:"nameOperator,omitempty" json:"nameOperator,omitempty"`
+
+	// NameRelation How multiple name values are combined. With `contains`: `or` (default) matches names that contain any of the values, `and` matches names that contain all of them. With `notContains`: `or` matches names that contain none of the values, `and` matches names that are missing at least one of them. Requires name.
+	NameRelation *IntegrationsIndexParamsNameRelation `form:"nameRelation,omitempty" json:"nameRelation,omitempty"`
+
+	// Requestable Filter integrations by whether they are requestable.
+	Requestable *bool `form:"requestable,omitempty" json:"requestable,omitempty"`
+
+	// WorkflowId Filter integrations by workflow ID. Accepts a comma-separated list or a repeated parameter. To get workflow IDs, use GET /public/v1/workflows.
+	WorkflowId *[]openapi_types.UUID `form:"workflowId,omitempty" json:"workflowId,omitempty"`
+
+	// WorkflowIdOperator How workflowId is matched: is returns integrations with one of the given workflows, isNot returns integrations with none of them. Requires workflowId.
+	WorkflowIdOperator *IntegrationsIndexParamsWorkflowIdOperator `form:"workflowIdOperator,omitempty" json:"workflowIdOperator,omitempty"`
+
+	// OwnerId Filter integrations by owner user ID. Accepts a comma-separated list or a repeated parameter. To get user IDs, use GET /public/v1/users.
+	OwnerId *[]openapi_types.UUID `form:"ownerId,omitempty" json:"ownerId,omitempty"`
+
+	// OwnerIdOperator How ownerId is matched: is returns integrations owned by one of the given users, isNot returns integrations owned by none of them. Requires ownerId.
+	OwnerIdOperator *IntegrationsIndexParamsOwnerIdOperator `form:"ownerIdOperator,omitempty" json:"ownerIdOperator,omitempty"`
+
+	// MaintainerId Filter integrations by maintainer (user or group IDs). Accepts a comma-separated list or a repeated parameter, or null to filter by whether the integration has any maintainer. To get user IDs, use GET /public/v1/users; for group IDs, use GET /public/v1/directoryGroups.
+	MaintainerId *[]openapi_types.UUID `form:"maintainerId,omitempty" json:"maintainerId,omitempty"`
+
+	// MaintainerIdOperator How maintainerId is matched. With IDs: contains (default) returns integrations that have at least one of the given maintainers, notContains returns integrations that have none of them. With null: is (default) returns integrations without maintainers, isNot returns integrations with at least one maintainer. Requires maintainerId.
+	MaintainerIdOperator *IntegrationsIndexParamsMaintainerIdOperator `form:"maintainerIdOperator,omitempty" json:"maintainerIdOperator,omitempty"`
+
+	// ApplicationId Filter integrations by application ID. Accepts a comma-separated list or a repeated parameter.
+	ApplicationId *[]openapi_types.UUID `form:"applicationId,omitempty" json:"applicationId,omitempty"`
+
+	// ApplicationIdOperator How applicationId is matched: is returns integrations of one of the given applications, isNot returns integrations of none of them. Requires applicationId.
+	ApplicationIdOperator *IntegrationsIndexParamsApplicationIdOperator `form:"applicationIdOperator,omitempty" json:"applicationIdOperator,omitempty"`
 }
+
+// IntegrationsIndexParamsIdsOperator defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsIdsOperator string
+
+// IntegrationsIndexParamsNameOperator defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsNameOperator string
+
+// IntegrationsIndexParamsNameRelation defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsNameRelation string
+
+// IntegrationsIndexParamsWorkflowIdOperator defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsWorkflowIdOperator string
+
+// IntegrationsIndexParamsOwnerIdOperator defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsOwnerIdOperator string
+
+// IntegrationsIndexParamsMaintainerIdOperator defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsMaintainerIdOperator string
+
+// IntegrationsIndexParamsApplicationIdOperator defines parameters for IntegrationsIndex.
+type IntegrationsIndexParamsApplicationIdOperator string
 
 // PermissionsIndexParams defines parameters for PermissionsIndex.
 type PermissionsIndexParams struct {
-	SortOrder     *PermissionsIndexParamsSortOrder `form:"sortOrder,omitempty" json:"sortOrder,omitempty"`
-	Page          *float32                         `form:"page,omitempty" json:"page,omitempty"`
-	PerPage       *float32                         `form:"perPage,omitempty" json:"perPage,omitempty"`
-	IntegrationId *string                          `form:"integrationId,omitempty" json:"integrationId,omitempty"`
-	ResourceId    *string                          `form:"resourceId,omitempty" json:"resourceId,omitempty"`
-	RoleId        *string                          `form:"roleId,omitempty" json:"roleId,omitempty"`
-	Search        *string                          `form:"search,omitempty" json:"search,omitempty"`
+	SortOrder *PermissionsIndexParamsSortOrder `form:"sortOrder,omitempty" json:"sortOrder,omitempty"`
+	Page      *int                             `form:"page,omitempty" json:"page,omitempty"`
+	PerPage   *int                             `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// Search Search permissions by actor name, integration name, resource name, or role name
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// IntegrationId Integration ID to filter permissions by a specific integration. To get integration IDs, use GET /public/v1/integrations.
+	IntegrationId *openapi_types.UUID `form:"integrationId,omitempty" json:"integrationId,omitempty"`
+
+	// ResourceId Resource ID to filter permissions by a specific resource. To get resource IDs, use GET /public/v1/resources?integrationId=<integration-id>.
+	ResourceId *openapi_types.UUID `form:"resourceId,omitempty" json:"resourceId,omitempty"`
+
+	// RoleId Role ID to filter permissions by a specific role. To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	RoleId *openapi_types.UUID `form:"roleId,omitempty" json:"roleId,omitempty"`
 }
 
 // PermissionsIndexParamsSortOrder defines parameters for PermissionsIndex.
 type PermissionsIndexParamsSortOrder string
 
-// PermissionsIndexAccountParams defines parameters for PermissionsIndexAccount.
-type PermissionsIndexAccountParams struct {
-	SortOrder     *PermissionsIndexAccountParamsSortOrder `form:"sortOrder,omitempty" json:"sortOrder,omitempty"`
-	Page          *float32                                `form:"page,omitempty" json:"page,omitempty"`
-	PerPage       *float32                                `form:"perPage,omitempty" json:"perPage,omitempty"`
-	IntegrationId *string                                 `form:"integrationId,omitempty" json:"integrationId,omitempty"`
-	ResourceId    *string                                 `form:"resourceId,omitempty" json:"resourceId,omitempty"`
-	RoleId        *string                                 `form:"roleId,omitempty" json:"roleId,omitempty"`
-	Search        *string                                 `form:"search,omitempty" json:"search,omitempty"`
+// PermissionsByAccountParams defines parameters for PermissionsByAccount.
+type PermissionsByAccountParams struct {
+	SortOrder *PermissionsByAccountParamsSortOrder `form:"sortOrder,omitempty" json:"sortOrder,omitempty"`
+	Page      *int                                 `form:"page,omitempty" json:"page,omitempty"`
+	PerPage   *int                                 `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// Search Search permissions by actor name, integration name, resource name, or role name
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// IntegrationId Integration ID to filter permissions by a specific integration. To get integration IDs, use GET /public/v1/integrations.
+	IntegrationId *openapi_types.UUID `form:"integrationId,omitempty" json:"integrationId,omitempty"`
+
+	// ResourceId Resource ID to filter permissions by a specific resource. To get resource IDs, use GET /public/v1/resources?integrationId=<integration-id>.
+	ResourceId *openapi_types.UUID `form:"resourceId,omitempty" json:"resourceId,omitempty"`
+
+	// RoleId Role ID to filter permissions by a specific role. To get role IDs, use GET /public/v1/roles?resourceId=<resource-id>.
+	RoleId *openapi_types.UUID `form:"roleId,omitempty" json:"roleId,omitempty"`
 }
 
-// PermissionsIndexAccountParamsSortOrder defines parameters for PermissionsIndexAccount.
-type PermissionsIndexAccountParamsSortOrder string
+// PermissionsByAccountParamsSortOrder defines parameters for PermissionsByAccount.
+type PermissionsByAccountParamsSortOrder string
 
 // PoliciesIndexParams defines parameters for PoliciesIndex.
 type PoliciesIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
 }
 
 // ResourcesIndexParams defines parameters for ResourcesIndex.
 type ResourcesIndexParams struct {
-	Page          *int    `form:"page,omitempty" json:"page,omitempty"`
-	PerPage       *int    `form:"perPage,omitempty" json:"perPage,omitempty"`
-	Search        *string `form:"search,omitempty" json:"search,omitempty"`
-	ExternalId    *string `form:"externalId,omitempty" json:"externalId,omitempty"`
-	IntegrationId string  `form:"integrationId" json:"integrationId"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// AfterId Cursor for reading the whole list without skipping or repeating items while it changes. Results are sorted by id, so pass the id of the last item of the previous page to get the items after it, and stop when a page returns fewer than perPage items. totalResults then counts only the items after afterId. Cannot be combined with a page other than 1 or with search.
+	AfterId *openapi_types.UUID `form:"afterId,omitempty" json:"afterId,omitempty"`
+
+	// Search Search resources by name. Exact matches are ranked first, followed by case-insensitive and partial matches.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// ExternalId Filter resources by external identifier (the source system ID, e.g. Okta Group ID).
+	ExternalId *string `form:"externalId,omitempty" json:"externalId,omitempty"`
+
+	// IntegrationId Filter resources by integration. When omitted, returns resources across every integration you can read. To get integration IDs, use GET /public/v1/integrations.
+	IntegrationId *openapi_types.UUID `form:"integrationId,omitempty" json:"integrationId,omitempty"`
+
+	// Ids Filter resources by ID, up to 100 IDs. Accepts a comma-separated list or a repeated parameter. Cannot be combined with search unless externalId is provided.
+	Ids *[]openapi_types.UUID `form:"ids,omitempty" json:"ids,omitempty"`
+
+	// IdsOperator How ids is matched: is returns the given resources, isNot returns every resource except them. Requires ids.
+	IdsOperator *ResourcesIndexParamsIdsOperator `form:"idsOperator,omitempty" json:"idsOperator,omitempty"`
+
+	// Requestable Filter resources by whether they are requestable. Cannot be combined with search unless externalId is provided.
+	Requestable *bool `form:"requestable,omitempty" json:"requestable,omitempty"`
+
+	// WorkflowId Filter resources by workflow ID. Accepts a comma-separated list or a repeated parameter. Use null to match resources with no workflow of their own. Cannot be combined with search unless externalId is provided. To get workflow IDs, use GET /public/v1/workflows.
+	WorkflowId *[]nullable.Nullable[openapi_types.UUID] `form:"workflowId,omitempty" json:"workflowId,omitempty"`
+
+	// WorkflowIdOperator How workflowId is matched: is returns resources with one of the given workflows, isNot returns resources with none of them (including resources with no workflow when null is not given). Requires workflowId.
+	WorkflowIdOperator *ResourcesIndexParamsWorkflowIdOperator `form:"workflowIdOperator,omitempty" json:"workflowIdOperator,omitempty"`
+
+	// OwnerId Filter resources by owner user ID. Accepts a comma-separated list or a repeated parameter. Use null to match resources with no owner. Cannot be combined with search unless externalId is provided. To get user IDs, use GET /public/v1/users.
+	OwnerId *[]openapi_types.UUID `form:"ownerId,omitempty" json:"ownerId,omitempty"`
+
+	// OwnerIdOperator How ownerId is matched: is returns resources owned by one of the given users, isNot returns resources owned by none of them (including resources with no owner when null is not given). Requires ownerId.
+	OwnerIdOperator *ResourcesIndexParamsOwnerIdOperator `form:"ownerIdOperator,omitempty" json:"ownerIdOperator,omitempty"`
+
+	// MaintainerId Filter resources by maintainer (user or group IDs). Accepts a comma-separated list or a repeated parameter, or null to filter by whether the resource has any maintainer. Cannot be combined with search unless externalId is provided. To get user IDs, use GET /public/v1/users; for group IDs, use GET /public/v1/directoryGroups.
+	MaintainerId *[]openapi_types.UUID `form:"maintainerId,omitempty" json:"maintainerId,omitempty"`
+
+	// MaintainerIdOperator How maintainerId is matched. With IDs: contains (default) returns resources that have at least one of the given maintainers, notContains returns resources that have none of them. With null: is (default) returns resources without maintainers, isNot returns resources with at least one maintainer. Requires maintainerId.
+	MaintainerIdOperator *ResourcesIndexParamsMaintainerIdOperator `form:"maintainerIdOperator,omitempty" json:"maintainerIdOperator,omitempty"`
+
+	// Type Filter resources by type. Accepts a comma-separated list or a repeated parameter. Cannot be combined with search unless externalId is provided.
+	Type *[]string `form:"type,omitempty" json:"type,omitempty"`
+
+	// TypeOperator How type is matched: is (default) returns resources whose type is one of the values, isNot returns resources whose type is none of them, contains returns resources whose type contains any of the values, notContains returns resources whose type contains none of them. Requires type.
+	TypeOperator *ResourcesIndexParamsTypeOperator `form:"typeOperator,omitempty" json:"typeOperator,omitempty"`
+
+	// Tags Filter resources by tag. Matches both system tags (tags) and custom tags (userDefinedTags). Accepts a comma-separated list or a repeated parameter. Cannot be combined with search unless externalId is provided.
+	Tags *[]string `form:"tags,omitempty" json:"tags,omitempty"`
+
+	// TagsOperator How tags is matched: is (default) returns resources that have the tags, isNot returns resources that do not have them, including resources with no tags. Combined with tagsRelation. Requires tags.
+	TagsOperator *ResourcesIndexParamsTagsOperator `form:"tagsOperator,omitempty" json:"tagsOperator,omitempty"`
+
+	// TagsRelation How multiple tags values are combined. With `is`: `or` (default) matches resources that have any of the tags, `and` matches resources that have all of them. With `isNot`: `or` (default) matches resources that have none of the tags, `and` matches resources that are missing at least one of them. Requires tags.
+	TagsRelation *ResourcesIndexParamsTagsRelation `form:"tagsRelation,omitempty" json:"tagsRelation,omitempty"`
 }
+
+// ResourcesIndexParamsIdsOperator defines parameters for ResourcesIndex.
+type ResourcesIndexParamsIdsOperator string
+
+// ResourcesIndexParamsWorkflowIdOperator defines parameters for ResourcesIndex.
+type ResourcesIndexParamsWorkflowIdOperator string
+
+// ResourcesIndexParamsOwnerIdOperator defines parameters for ResourcesIndex.
+type ResourcesIndexParamsOwnerIdOperator string
+
+// ResourcesIndexParamsMaintainerIdOperator defines parameters for ResourcesIndex.
+type ResourcesIndexParamsMaintainerIdOperator string
+
+// ResourcesIndexParamsTypeOperator defines parameters for ResourcesIndex.
+type ResourcesIndexParamsTypeOperator string
+
+// ResourcesIndexParamsTagsOperator defines parameters for ResourcesIndex.
+type ResourcesIndexParamsTagsOperator string
+
+// ResourcesIndexParamsTagsRelation defines parameters for ResourcesIndex.
+type ResourcesIndexParamsTagsRelation string
 
 // RolesIndexParams defines parameters for RolesIndex.
 type RolesIndexParams struct {
-	Page          *int                `form:"page,omitempty" json:"page,omitempty"`
-	PerPage       *int                `form:"perPage,omitempty" json:"perPage,omitempty"`
-	ResourceId    *openapi_types.UUID `form:"resourceId,omitempty" json:"resourceId,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// AfterId Cursor for reading the whole list without skipping or repeating items while it changes. Results are sorted by id, so pass the id of the last item of the previous page to get the items after it, and stop when a page returns fewer than perPage items. totalResults then counts only the items after afterId. Cannot be combined with a page other than 1 or with search.
+	AfterId *openapi_types.UUID `form:"afterId,omitempty" json:"afterId,omitempty"`
+
+	// Search Search roles by name. Exact matches are ranked first, followed by case-insensitive and partial matches.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// ExternalId Filter roles by external identifier (the ID given by the third-party app, e.g. AWS, GitHub).
+	ExternalId *string `form:"externalId,omitempty" json:"externalId,omitempty"`
+
+	// ResourceId Unique identifier for the resource. Provide resourceId, integrationId or ids. To get resource IDs, use GET /public/v1/resources?integrationId=<integration-id>.
+	ResourceId *openapi_types.UUID `form:"resourceId,omitempty" json:"resourceId,omitempty"`
+
+	// IntegrationId Filter roles by integration. Returns every role across all resources in the integration in a single paginated response. Provide resourceId, integrationId or ids. To get integration IDs, use GET /public/v1/integrations.
 	IntegrationId *openapi_types.UUID `form:"integrationId,omitempty" json:"integrationId,omitempty"`
-	Search        *string             `form:"search,omitempty" json:"search,omitempty"`
-	ExternalId    *string             `form:"externalId,omitempty" json:"externalId,omitempty"`
+
+	// Ids Filter roles by ID, up to 100 IDs. Accepts a comma-separated list or a repeated parameter. Can be used instead of resourceId or integrationId to get roles by ID across every integration you can read; idsOperator must then be is. Cannot be combined with search unless externalId is provided.
+	Ids *[]openapi_types.UUID `form:"ids,omitempty" json:"ids,omitempty"`
+
+	// IdsOperator How ids is matched: is returns the given roles, isNot returns every role except them. Requires ids.
+	IdsOperator *RolesIndexParamsIdsOperator `form:"idsOperator,omitempty" json:"idsOperator,omitempty"`
+
+	// Requestable Filter roles by whether they are requestable. Cannot be combined with search unless externalId is provided.
+	Requestable *bool `form:"requestable,omitempty" json:"requestable,omitempty"`
+
+	// WorkflowId Filter roles by workflow ID. Accepts a comma-separated list or a repeated parameter. Use null to match roles with no workflow of their own. Cannot be combined with search unless externalId is provided. To get workflow IDs, use GET /public/v1/workflows.
+	WorkflowId *[]nullable.Nullable[openapi_types.UUID] `form:"workflowId,omitempty" json:"workflowId,omitempty"`
+
+	// WorkflowIdOperator How workflowId is matched: is returns roles with one of the given workflows, isNot returns roles with none of them. Requires workflowId.
+	WorkflowIdOperator *RolesIndexParamsWorkflowIdOperator `form:"workflowIdOperator,omitempty" json:"workflowIdOperator,omitempty"`
+
+	// ResourceType Filter roles by the type of their resource. Accepts a comma-separated list or a repeated parameter. Cannot be combined with search unless externalId is provided.
+	ResourceType *[]string `form:"resourceType,omitempty" json:"resourceType,omitempty"`
+
+	// ResourceTypeOperator How resourceType is matched: is (default) returns roles whose resource type is one of the values, isNot returns roles whose resource type is none of them, contains returns roles whose resource type contains any of the values, notContains returns roles whose resource type contains none of them. Requires resourceType.
+	ResourceTypeOperator *RolesIndexParamsResourceTypeOperator `form:"resourceTypeOperator,omitempty" json:"resourceTypeOperator,omitempty"`
+
+	// ResourceTags Filter roles by the tags of their resource. Returns roles whose resource has at least one of the given tags. Accepts a comma-separated list or a repeated parameter. Cannot be combined with search unless externalId is provided.
+	ResourceTags *[]string `form:"resourceTags,omitempty" json:"resourceTags,omitempty"`
+
+	// ResourceTagsOperator How resourceTags is matched: is (default) returns roles whose resource has the tags, isNot returns roles whose resource does not have them, including resources with no tags. Combined with resourceTagsRelation. Requires resourceTags.
+	ResourceTagsOperator *RolesIndexParamsResourceTagsOperator `form:"resourceTagsOperator,omitempty" json:"resourceTagsOperator,omitempty"`
+
+	// ResourceTagsRelation How multiple resourceTags values are combined. With `is`: `or` (default) matches resources that have any of the tags, `and` matches resources that have all of them. With `isNot`: `or` (default) matches resources that have none of the tags, `and` matches resources that are missing at least one of them. Requires resourceTags.
+	ResourceTagsRelation *RolesIndexParamsResourceTagsRelation `form:"resourceTagsRelation,omitempty" json:"resourceTagsRelation,omitempty"`
+}
+
+// RolesIndexParamsIdsOperator defines parameters for RolesIndex.
+type RolesIndexParamsIdsOperator string
+
+// RolesIndexParamsWorkflowIdOperator defines parameters for RolesIndex.
+type RolesIndexParamsWorkflowIdOperator string
+
+// RolesIndexParamsResourceTypeOperator defines parameters for RolesIndex.
+type RolesIndexParamsResourceTypeOperator string
+
+// RolesIndexParamsResourceTagsOperator defines parameters for RolesIndex.
+type RolesIndexParamsResourceTagsOperator string
+
+// RolesIndexParamsResourceTagsRelation defines parameters for RolesIndex.
+type RolesIndexParamsResourceTagsRelation string
+
+// TasksIndexParams defines parameters for TasksIndex.
+type TasksIndexParams struct {
+	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
+}
+
+// TasksShowParams defines parameters for TasksShow.
+type TasksShowParams struct {
+	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
 }
 
 // UsersIndexParams defines parameters for UsersIndex.
 type UsersIndexParams struct {
-	Page    *int    `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *int    `form:"perPage,omitempty" json:"perPage,omitempty"`
-	Search  *string `form:"search,omitempty" json:"search,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// Search Search query string
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
 }
 
 // UsersAccountsIndexParams defines parameters for UsersAccountsIndex.
 type UsersAccountsIndexParams struct {
-	Page      *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage   *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
-	UserId    *string  `form:"userId,omitempty" json:"userId,omitempty"`
-	AccountId *string  `form:"accountId,omitempty" json:"accountId,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// UserId Filter by user identifier: UUID or email. To get user IDs, use GET /public/v1/users.
+	UserId *string `form:"userId,omitempty" json:"userId,omitempty"`
+
+	// AccountId Account ID to filter by. To get account IDs, use GET /public/v1/accounts?integrationId=<integration-id>.
+	AccountId *openapi_types.UUID `form:"accountId,omitempty" json:"accountId,omitempty"`
 }
 
 // WorkflowsIndexParams defines parameters for WorkflowsIndex.
 type WorkflowsIndexParams struct {
-	Page    *float32 `form:"page,omitempty" json:"page,omitempty"`
-	PerPage *float32 `form:"perPage,omitempty" json:"perPage,omitempty"`
-	Search  *string  `form:"search,omitempty" json:"search,omitempty"`
+	Page    *int `form:"page,omitempty" json:"page,omitempty"`
+	PerPage *int `form:"perPage,omitempty" json:"perPage,omitempty"`
+
+	// Search Search workflows by name. Exact matches are ranked first, followed by case-insensitive and partial matches.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
 }
 
 // AccessRequestForwardsCreateJSONRequestBody defines body for AccessRequestForwardsCreate for application/json ContentType.
@@ -5028,17 +4358,29 @@ type AgentTokensUpdateJSONRequestBody = AgentTokenCreateBodySchema
 // AuditLogsSearchJSONRequestBody defines body for AuditLogsSearch for application/json ContentType.
 type AuditLogsSearchJSONRequestBody = AuditLogsBodySchema
 
+// AuditWebhooksCreateJSONRequestBody defines body for AuditWebhooksCreate for application/json ContentType.
+type AuditWebhooksCreateJSONRequestBody = PublicAuditLogsWebhookCreateBodySchema
+
+// AuditWebhooksUpdateJSONRequestBody defines body for AuditWebhooksUpdate for application/json ContentType.
+type AuditWebhooksUpdateJSONRequestBody = PublicAuditLogsWebhookUpdateBodySchema
+
 // BundlesCreateJSONRequestBody defines body for BundlesCreate for application/json ContentType.
 type BundlesCreateJSONRequestBody = PublicBundleCreateBodySchema
 
 // BundlesUpdateJSONRequestBody defines body for BundlesUpdate for application/json ContentType.
-type BundlesUpdateJSONRequestBody = BundleUpdatedBodySchema
+type BundlesUpdateJSONRequestBody = PublicBundleUpdatedBodySchema
 
 // IntegrationsCreateJSONRequestBody defines body for IntegrationsCreate for application/json ContentType.
 type IntegrationsCreateJSONRequestBody = IntegrationCreateBodySchema
 
+// IntegrationsBulkUpdateJSONRequestBody defines body for IntegrationsBulkUpdate for application/json ContentType.
+type IntegrationsBulkUpdateJSONRequestBody = IntegrationsBulkUpdateBodySchema
+
 // IntegrationsUpdateJSONRequestBody defines body for IntegrationsUpdate for application/json ContentType.
 type IntegrationsUpdateJSONRequestBody = IntegrationsUpdateBodySchema
+
+// OrgRolesUpdateRoleIdentitiesJSONRequestBody defines body for OrgRolesUpdateRoleIdentities for application/json ContentType.
+type OrgRolesUpdateRoleIdentitiesJSONRequestBody = UpdateRoleIdentitiesBodySchema
 
 // PoliciesCreateJSONRequestBody defines body for PoliciesCreate for application/json ContentType.
 type PoliciesCreateJSONRequestBody = PolicyCreateSchema
@@ -5049,14 +4391,23 @@ type PoliciesUpdateJSONRequestBody = PolicyUpdateSchema
 // ResourcesCreateJSONRequestBody defines body for ResourcesCreate for application/json ContentType.
 type ResourcesCreateJSONRequestBody = IntegrationResourcesCreateBodySchema
 
+// ResourcesBulkUpdateJSONRequestBody defines body for ResourcesBulkUpdate for application/json ContentType.
+type ResourcesBulkUpdateJSONRequestBody = IntegrationResourcesBulkUpdateBodySchema
+
 // ResourcesUpdateJSONRequestBody defines body for ResourcesUpdate for application/json ContentType.
 type ResourcesUpdateJSONRequestBody = IntegrationResourcesUpdateBodySchema
 
 // RolesCreateJSONRequestBody defines body for RolesCreate for application/json ContentType.
 type RolesCreateJSONRequestBody = IntegrationResourceRoleCreateBodySchema
 
+// RolesBulkUpdateJSONRequestBody defines body for RolesBulkUpdate for application/json ContentType.
+type RolesBulkUpdateJSONRequestBody = IntegrationResourceRolesBulkUpdateBodySchema
+
 // RolesUpdateJSONRequestBody defines body for RolesUpdate for application/json ContentType.
 type RolesUpdateJSONRequestBody = IntegrationResourceRolesUpdateBodySchema
+
+// TasksUpdateJSONRequestBody defines body for TasksUpdate for application/json ContentType.
+type TasksUpdateJSONRequestBody = TaskUpdateStatusBodySchema
 
 // UsersAccountsCreateJSONRequestBody defines body for UsersAccountsCreate for application/json ContentType.
 type UsersAccountsCreateJSONRequestBody = CreateUserAccountBodySchema
@@ -5066,6 +4417,12 @@ type WorkflowsCreateJSONRequestBody = WorkflowCreateBodySchema
 
 // WorkflowsUpdateJSONRequestBody defines body for WorkflowsUpdate for application/json ContentType.
 type WorkflowsUpdateJSONRequestBody = WorkflowUpdatedBodySchema
+
+// WorkflowsWebhooksCreateJSONRequestBody defines body for WorkflowsWebhooksCreate for application/json ContentType.
+type WorkflowsWebhooksCreateJSONRequestBody = WorkflowsWebhookCreateBodySchema
+
+// WorkflowsWebhooksUpdateJSONRequestBody defines body for WorkflowsWebhooksUpdate for application/json ContentType.
+type WorkflowsWebhooksUpdateJSONRequestBody = WorkflowsWebhookUpdateBodySchema
 
 // AsAccessRequestBundleTargetCreateSchema returns the union data inside the AccessRequestCreateBodySchema_Target as a AccessRequestBundleTargetCreateSchema
 func (t AccessRequestCreateBodySchema_Target) AsAccessRequestBundleTargetCreateSchema() (AccessRequestBundleTargetCreateSchema, error) {
@@ -5233,32 +4590,6 @@ func (t *ApprovalFlowSchema_ApprovalEntities_Item) MergeApprovalEntitySlackChann
 	return err
 }
 
-// AsApprovalEntityTeamsChannelSchema returns the union data inside the ApprovalFlowSchema_ApprovalEntities_Item as a ApprovalEntityTeamsChannelSchema
-func (t ApprovalFlowSchema_ApprovalEntities_Item) AsApprovalEntityTeamsChannelSchema() (ApprovalEntityTeamsChannelSchema, error) {
-	var body ApprovalEntityTeamsChannelSchema
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromApprovalEntityTeamsChannelSchema overwrites any union data inside the ApprovalFlowSchema_ApprovalEntities_Item as the provided ApprovalEntityTeamsChannelSchema
-func (t *ApprovalFlowSchema_ApprovalEntities_Item) FromApprovalEntityTeamsChannelSchema(v ApprovalEntityTeamsChannelSchema) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeApprovalEntityTeamsChannelSchema performs a merge with any union data inside the ApprovalFlowSchema_ApprovalEntities_Item, using the provided ApprovalEntityTeamsChannelSchema
-func (t *ApprovalFlowSchema_ApprovalEntities_Item) MergeApprovalEntityTeamsChannelSchema(v ApprovalEntityTeamsChannelSchema) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
 // AsApprovalEntityNullSchema returns the union data inside the ApprovalFlowSchema_ApprovalEntities_Item as a ApprovalEntityNullSchema
 func (t ApprovalFlowSchema_ApprovalEntities_Item) AsApprovalEntityNullSchema() (ApprovalEntityNullSchema, error) {
 	var body ApprovalEntityNullSchema
@@ -5373,48 +4704,22 @@ func (t *ApprovalFlowSchema_NotifiedEntities_Item) MergeApprovalEntityUserSchema
 	return err
 }
 
-// AsApprovalEntitySlackChannelResponseSchema returns the union data inside the ApprovalFlowSchema_NotifiedEntities_Item as a ApprovalEntitySlackChannelResponseSchema
-func (t ApprovalFlowSchema_NotifiedEntities_Item) AsApprovalEntitySlackChannelResponseSchema() (ApprovalEntitySlackChannelResponseSchema, error) {
-	var body ApprovalEntitySlackChannelResponseSchema
+// AsApprovalEntitySlackChannelSchema returns the union data inside the ApprovalFlowSchema_NotifiedEntities_Item as a ApprovalEntitySlackChannelSchema
+func (t ApprovalFlowSchema_NotifiedEntities_Item) AsApprovalEntitySlackChannelSchema() (ApprovalEntitySlackChannelSchema, error) {
+	var body ApprovalEntitySlackChannelSchema
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromApprovalEntitySlackChannelResponseSchema overwrites any union data inside the ApprovalFlowSchema_NotifiedEntities_Item as the provided ApprovalEntitySlackChannelResponseSchema
-func (t *ApprovalFlowSchema_NotifiedEntities_Item) FromApprovalEntitySlackChannelResponseSchema(v ApprovalEntitySlackChannelResponseSchema) error {
+// FromApprovalEntitySlackChannelSchema overwrites any union data inside the ApprovalFlowSchema_NotifiedEntities_Item as the provided ApprovalEntitySlackChannelSchema
+func (t *ApprovalFlowSchema_NotifiedEntities_Item) FromApprovalEntitySlackChannelSchema(v ApprovalEntitySlackChannelSchema) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeApprovalEntitySlackChannelResponseSchema performs a merge with any union data inside the ApprovalFlowSchema_NotifiedEntities_Item, using the provided ApprovalEntitySlackChannelResponseSchema
-func (t *ApprovalFlowSchema_NotifiedEntities_Item) MergeApprovalEntitySlackChannelResponseSchema(v ApprovalEntitySlackChannelResponseSchema) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowSchema_NotifiedEntities_Item as a ApprovalEntityTeamsChannelResponseSchema
-func (t ApprovalFlowSchema_NotifiedEntities_Item) AsApprovalEntityTeamsChannelResponseSchema() (ApprovalEntityTeamsChannelResponseSchema, error) {
-	var body ApprovalEntityTeamsChannelResponseSchema
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromApprovalEntityTeamsChannelResponseSchema overwrites any union data inside the ApprovalFlowSchema_NotifiedEntities_Item as the provided ApprovalEntityTeamsChannelResponseSchema
-func (t *ApprovalFlowSchema_NotifiedEntities_Item) FromApprovalEntityTeamsChannelResponseSchema(v ApprovalEntityTeamsChannelResponseSchema) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeApprovalEntityTeamsChannelResponseSchema performs a merge with any union data inside the ApprovalFlowSchema_NotifiedEntities_Item, using the provided ApprovalEntityTeamsChannelResponseSchema
-func (t *ApprovalFlowSchema_NotifiedEntities_Item) MergeApprovalEntityTeamsChannelResponseSchema(v ApprovalEntityTeamsChannelResponseSchema) error {
+// MergeApprovalEntitySlackChannelSchema performs a merge with any union data inside the ApprovalFlowSchema_NotifiedEntities_Item, using the provided ApprovalEntitySlackChannelSchema
+func (t *ApprovalFlowSchema_NotifiedEntities_Item) MergeApprovalEntitySlackChannelSchema(v ApprovalEntitySlackChannelSchema) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -5565,32 +4870,6 @@ func (t *ApprovalFlowStepResponseSchema_ApprovalEntities_Item) MergeApprovalEnti
 	return err
 }
 
-// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_ApprovalEntities_Item as a ApprovalEntityTeamsChannelResponseSchema
-func (t ApprovalFlowStepResponseSchema_ApprovalEntities_Item) AsApprovalEntityTeamsChannelResponseSchema() (ApprovalEntityTeamsChannelResponseSchema, error) {
-	var body ApprovalEntityTeamsChannelResponseSchema
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromApprovalEntityTeamsChannelResponseSchema overwrites any union data inside the ApprovalFlowStepResponseSchema_ApprovalEntities_Item as the provided ApprovalEntityTeamsChannelResponseSchema
-func (t *ApprovalFlowStepResponseSchema_ApprovalEntities_Item) FromApprovalEntityTeamsChannelResponseSchema(v ApprovalEntityTeamsChannelResponseSchema) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeApprovalEntityTeamsChannelResponseSchema performs a merge with any union data inside the ApprovalFlowStepResponseSchema_ApprovalEntities_Item, using the provided ApprovalEntityTeamsChannelResponseSchema
-func (t *ApprovalFlowStepResponseSchema_ApprovalEntities_Item) MergeApprovalEntityTeamsChannelResponseSchema(v ApprovalEntityTeamsChannelResponseSchema) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
 // AsApprovalEntityNullResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_ApprovalEntities_Item as a ApprovalEntityNullResponseSchema
 func (t ApprovalFlowStepResponseSchema_ApprovalEntities_Item) AsApprovalEntityNullResponseSchema() (ApprovalEntityNullResponseSchema, error) {
 	var body ApprovalEntityNullResponseSchema
@@ -5721,32 +5000,6 @@ func (t *ApprovalFlowStepResponseSchema_NotifiedEntities_Item) FromApprovalEntit
 
 // MergeApprovalEntitySlackChannelResponseSchema performs a merge with any union data inside the ApprovalFlowStepResponseSchema_NotifiedEntities_Item, using the provided ApprovalEntitySlackChannelResponseSchema
 func (t *ApprovalFlowStepResponseSchema_NotifiedEntities_Item) MergeApprovalEntitySlackChannelResponseSchema(v ApprovalEntitySlackChannelResponseSchema) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_NotifiedEntities_Item as a ApprovalEntityTeamsChannelResponseSchema
-func (t ApprovalFlowStepResponseSchema_NotifiedEntities_Item) AsApprovalEntityTeamsChannelResponseSchema() (ApprovalEntityTeamsChannelResponseSchema, error) {
-	var body ApprovalEntityTeamsChannelResponseSchema
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromApprovalEntityTeamsChannelResponseSchema overwrites any union data inside the ApprovalFlowStepResponseSchema_NotifiedEntities_Item as the provided ApprovalEntityTeamsChannelResponseSchema
-func (t *ApprovalFlowStepResponseSchema_NotifiedEntities_Item) FromApprovalEntityTeamsChannelResponseSchema(v ApprovalEntityTeamsChannelResponseSchema) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeApprovalEntityTeamsChannelResponseSchema performs a merge with any union data inside the ApprovalFlowStepResponseSchema_NotifiedEntities_Item, using the provided ApprovalEntityTeamsChannelResponseSchema
-func (t *ApprovalFlowStepResponseSchema_NotifiedEntities_Item) MergeApprovalEntityTeamsChannelResponseSchema(v ApprovalEntityTeamsChannelResponseSchema) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -6131,6 +5384,130 @@ func (t IntegrationCreateBodySchema_PrerequisitePermissions_Item) MarshalJSON() 
 }
 
 func (t *IntegrationCreateBodySchema_PrerequisitePermissions_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsMaintainerGroupResponseSchema returns the union data inside the IntegrationListItemResponseSchema_Maintainers_Item as a MaintainerGroupResponseSchema
+func (t IntegrationListItemResponseSchema_Maintainers_Item) AsMaintainerGroupResponseSchema() (MaintainerGroupResponseSchema, error) {
+	var body MaintainerGroupResponseSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMaintainerGroupResponseSchema overwrites any union data inside the IntegrationListItemResponseSchema_Maintainers_Item as the provided MaintainerGroupResponseSchema
+func (t *IntegrationListItemResponseSchema_Maintainers_Item) FromMaintainerGroupResponseSchema(v MaintainerGroupResponseSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMaintainerGroupResponseSchema performs a merge with any union data inside the IntegrationListItemResponseSchema_Maintainers_Item, using the provided MaintainerGroupResponseSchema
+func (t *IntegrationListItemResponseSchema_Maintainers_Item) MergeMaintainerGroupResponseSchema(v MaintainerGroupResponseSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMaintainerUserResponseSchema returns the union data inside the IntegrationListItemResponseSchema_Maintainers_Item as a MaintainerUserResponseSchema
+func (t IntegrationListItemResponseSchema_Maintainers_Item) AsMaintainerUserResponseSchema() (MaintainerUserResponseSchema, error) {
+	var body MaintainerUserResponseSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMaintainerUserResponseSchema overwrites any union data inside the IntegrationListItemResponseSchema_Maintainers_Item as the provided MaintainerUserResponseSchema
+func (t *IntegrationListItemResponseSchema_Maintainers_Item) FromMaintainerUserResponseSchema(v MaintainerUserResponseSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMaintainerUserResponseSchema performs a merge with any union data inside the IntegrationListItemResponseSchema_Maintainers_Item, using the provided MaintainerUserResponseSchema
+func (t *IntegrationListItemResponseSchema_Maintainers_Item) MergeMaintainerUserResponseSchema(v MaintainerUserResponseSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IntegrationListItemResponseSchema_Maintainers_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IntegrationListItemResponseSchema_Maintainers_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsMaintainerGroupResponseSchema returns the union data inside the IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item as a MaintainerGroupResponseSchema
+func (t IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) AsMaintainerGroupResponseSchema() (MaintainerGroupResponseSchema, error) {
+	var body MaintainerGroupResponseSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMaintainerGroupResponseSchema overwrites any union data inside the IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item as the provided MaintainerGroupResponseSchema
+func (t *IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) FromMaintainerGroupResponseSchema(v MaintainerGroupResponseSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMaintainerGroupResponseSchema performs a merge with any union data inside the IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item, using the provided MaintainerGroupResponseSchema
+func (t *IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) MergeMaintainerGroupResponseSchema(v MaintainerGroupResponseSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMaintainerUserResponseSchema returns the union data inside the IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item as a MaintainerUserResponseSchema
+func (t IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) AsMaintainerUserResponseSchema() (MaintainerUserResponseSchema, error) {
+	var body MaintainerUserResponseSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMaintainerUserResponseSchema overwrites any union data inside the IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item as the provided MaintainerUserResponseSchema
+func (t *IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) FromMaintainerUserResponseSchema(v MaintainerUserResponseSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMaintainerUserResponseSchema performs a merge with any union data inside the IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item, using the provided MaintainerUserResponseSchema
+func (t *IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) MergeMaintainerUserResponseSchema(v MaintainerUserResponseSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *IntegrationResourceDetailedListItemResponseSchema_Maintainers_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -6733,6 +6110,192 @@ func (t *IntegrationsUpdateBodySchema_PrerequisitePermissions_Item) UnmarshalJSO
 	return err
 }
 
+// AsGroupMaintainerSchema returns the union data inside the PublicBulkMaintainersUpdateSchema_Add_Item as a GroupMaintainerSchema
+func (t PublicBulkMaintainersUpdateSchema_Add_Item) AsGroupMaintainerSchema() (GroupMaintainerSchema, error) {
+	var body GroupMaintainerSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGroupMaintainerSchema overwrites any union data inside the PublicBulkMaintainersUpdateSchema_Add_Item as the provided GroupMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Add_Item) FromGroupMaintainerSchema(v GroupMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGroupMaintainerSchema performs a merge with any union data inside the PublicBulkMaintainersUpdateSchema_Add_Item, using the provided GroupMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Add_Item) MergeGroupMaintainerSchema(v GroupMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUserMaintainerSchema returns the union data inside the PublicBulkMaintainersUpdateSchema_Add_Item as a UserMaintainerSchema
+func (t PublicBulkMaintainersUpdateSchema_Add_Item) AsUserMaintainerSchema() (UserMaintainerSchema, error) {
+	var body UserMaintainerSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUserMaintainerSchema overwrites any union data inside the PublicBulkMaintainersUpdateSchema_Add_Item as the provided UserMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Add_Item) FromUserMaintainerSchema(v UserMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUserMaintainerSchema performs a merge with any union data inside the PublicBulkMaintainersUpdateSchema_Add_Item, using the provided UserMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Add_Item) MergeUserMaintainerSchema(v UserMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PublicBulkMaintainersUpdateSchema_Add_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PublicBulkMaintainersUpdateSchema_Add_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsGroupMaintainerSchema returns the union data inside the PublicBulkMaintainersUpdateSchema_Remove_Item as a GroupMaintainerSchema
+func (t PublicBulkMaintainersUpdateSchema_Remove_Item) AsGroupMaintainerSchema() (GroupMaintainerSchema, error) {
+	var body GroupMaintainerSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGroupMaintainerSchema overwrites any union data inside the PublicBulkMaintainersUpdateSchema_Remove_Item as the provided GroupMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Remove_Item) FromGroupMaintainerSchema(v GroupMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGroupMaintainerSchema performs a merge with any union data inside the PublicBulkMaintainersUpdateSchema_Remove_Item, using the provided GroupMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Remove_Item) MergeGroupMaintainerSchema(v GroupMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUserMaintainerSchema returns the union data inside the PublicBulkMaintainersUpdateSchema_Remove_Item as a UserMaintainerSchema
+func (t PublicBulkMaintainersUpdateSchema_Remove_Item) AsUserMaintainerSchema() (UserMaintainerSchema, error) {
+	var body UserMaintainerSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUserMaintainerSchema overwrites any union data inside the PublicBulkMaintainersUpdateSchema_Remove_Item as the provided UserMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Remove_Item) FromUserMaintainerSchema(v UserMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUserMaintainerSchema performs a merge with any union data inside the PublicBulkMaintainersUpdateSchema_Remove_Item, using the provided UserMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Remove_Item) MergeUserMaintainerSchema(v UserMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PublicBulkMaintainersUpdateSchema_Remove_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PublicBulkMaintainersUpdateSchema_Remove_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsGroupMaintainerSchema returns the union data inside the PublicBulkMaintainersUpdateSchema_Replace_Item as a GroupMaintainerSchema
+func (t PublicBulkMaintainersUpdateSchema_Replace_Item) AsGroupMaintainerSchema() (GroupMaintainerSchema, error) {
+	var body GroupMaintainerSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGroupMaintainerSchema overwrites any union data inside the PublicBulkMaintainersUpdateSchema_Replace_Item as the provided GroupMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Replace_Item) FromGroupMaintainerSchema(v GroupMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGroupMaintainerSchema performs a merge with any union data inside the PublicBulkMaintainersUpdateSchema_Replace_Item, using the provided GroupMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Replace_Item) MergeGroupMaintainerSchema(v GroupMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUserMaintainerSchema returns the union data inside the PublicBulkMaintainersUpdateSchema_Replace_Item as a UserMaintainerSchema
+func (t PublicBulkMaintainersUpdateSchema_Replace_Item) AsUserMaintainerSchema() (UserMaintainerSchema, error) {
+	var body UserMaintainerSchema
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUserMaintainerSchema overwrites any union data inside the PublicBulkMaintainersUpdateSchema_Replace_Item as the provided UserMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Replace_Item) FromUserMaintainerSchema(v UserMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeUserMaintainerSchema performs a merge with any union data inside the PublicBulkMaintainersUpdateSchema_Replace_Item, using the provided UserMaintainerSchema
+func (t *PublicBulkMaintainersUpdateSchema_Replace_Item) MergeUserMaintainerSchema(v UserMaintainerSchema) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PublicBulkMaintainersUpdateSchema_Replace_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PublicBulkMaintainersUpdateSchema_Replace_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // RequestEditorFn  is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
@@ -6814,6 +6377,9 @@ type ClientInterface interface {
 
 	AccessRequestForwardsCreate(ctx context.Context, body AccessRequestForwardsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AccessRequestForwardUser request
+	AccessRequestForwardUser(ctx context.Context, forwardUserId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AccessRequestForwardsDestroy request
 	AccessRequestForwardsDestroy(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6875,6 +6441,31 @@ type ClientInterface interface {
 
 	AuditLogsSearch(ctx context.Context, body AuditLogsSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AuditWebhooksIndex request
+	AuditWebhooksIndex(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuditWebhooksCreateWithBody request with any body
+	AuditWebhooksCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	AuditWebhooksCreate(ctx context.Context, body AuditWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuditWebhooksDestroy request
+	AuditWebhooksDestroy(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuditWebhooksShow request
+	AuditWebhooksShow(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuditWebhooksUpdateWithBody request with any body
+	AuditWebhooksUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	AuditWebhooksUpdate(ctx context.Context, id openapi_types.UUID, body AuditWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AuditWebhooksEnable request
+	AuditWebhooksEnable(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BulkOperationsShow request
+	BulkOperationsShow(ctx context.Context, jobId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// BundlesIndex request
 	BundlesIndex(ctx context.Context, params *BundlesIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6894,8 +6485,14 @@ type ClientInterface interface {
 
 	BundlesUpdate(ctx context.Context, id openapi_types.UUID, body BundlesUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ChatsGetChannels request
+	ChatsGetChannels(ctx context.Context, params *ChatsGetChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DirectoryGroupsIndex request
 	DirectoryGroupsIndex(ctx context.Context, params *DirectoryGroupsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EligibleJitAccessIndex request
+	EligibleJitAccessIndex(ctx context.Context, params *EligibleJitAccessIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// IntegrationsIndex request
 	IntegrationsIndex(ctx context.Context, params *IntegrationsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6904,6 +6501,11 @@ type ClientInterface interface {
 	IntegrationsCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	IntegrationsCreate(ctx context.Context, body IntegrationsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// IntegrationsBulkUpdateWithBody request with any body
+	IntegrationsBulkUpdateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	IntegrationsBulkUpdate(ctx context.Context, body IntegrationsBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// IntegrationsDestroy request
 	IntegrationsDestroy(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6916,11 +6518,19 @@ type ClientInterface interface {
 
 	IntegrationsUpdate(ctx context.Context, id openapi_types.UUID, body IntegrationsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// OrgRolesIndex request
+	OrgRolesIndex(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// OrgRolesUpdateRoleIdentitiesWithBody request with any body
+	OrgRolesUpdateRoleIdentitiesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	OrgRolesUpdateRoleIdentities(ctx context.Context, body OrgRolesUpdateRoleIdentitiesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PermissionsIndex request
 	PermissionsIndex(ctx context.Context, params *PermissionsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PermissionsIndexAccount request
-	PermissionsIndexAccount(ctx context.Context, accountId openapi_types.UUID, params *PermissionsIndexAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// PermissionsByAccount request
+	PermissionsByAccount(ctx context.Context, accountId openapi_types.UUID, params *PermissionsByAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PermissionsRevoke request
 	PermissionsRevoke(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6952,6 +6562,11 @@ type ClientInterface interface {
 
 	ResourcesCreate(ctx context.Context, body ResourcesCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ResourcesBulkUpdateWithBody request with any body
+	ResourcesBulkUpdateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ResourcesBulkUpdate(ctx context.Context, body ResourcesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ResourcesDelete request
 	ResourcesDelete(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6971,6 +6586,11 @@ type ClientInterface interface {
 
 	RolesCreate(ctx context.Context, body RolesCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// RolesBulkUpdateWithBody request with any body
+	RolesBulkUpdateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	RolesBulkUpdate(ctx context.Context, body RolesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RoleDelete request
 	RoleDelete(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6982,8 +6602,25 @@ type ClientInterface interface {
 
 	RolesUpdate(ctx context.Context, id openapi_types.UUID, body RolesUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// TasksIndex request
+	TasksIndex(ctx context.Context, params *TasksIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TasksArchive request
+	TasksArchive(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TasksShow request
+	TasksShow(ctx context.Context, id openapi_types.UUID, params *TasksShowParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// TasksUpdateWithBody request with any body
+	TasksUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TasksUpdate(ctx context.Context, id openapi_types.UUID, body TasksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UsersIndex request
 	UsersIndex(ctx context.Context, params *UsersIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UsersGetUserPersonalAccessTokens request
+	UsersGetUserPersonalAccessTokens(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UsersAccountsIndex request
 	UsersAccountsIndex(ctx context.Context, params *UsersAccountsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -7014,6 +6651,25 @@ type ClientInterface interface {
 	WorkflowsUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	WorkflowsUpdate(ctx context.Context, id openapi_types.UUID, body WorkflowsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WorkflowsWebhooksIndex request
+	WorkflowsWebhooksIndex(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WorkflowsWebhooksCreateWithBody request with any body
+	WorkflowsWebhooksCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	WorkflowsWebhooksCreate(ctx context.Context, body WorkflowsWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WorkflowsWebhooksDestroy request
+	WorkflowsWebhooksDestroy(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WorkflowsWebhooksShow request
+	WorkflowsWebhooksShow(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// WorkflowsWebhooksUpdateWithBody request with any body
+	WorkflowsWebhooksUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	WorkflowsWebhooksUpdate(ctx context.Context, id openapi_types.UUID, body WorkflowsWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 func (c *Client) AccessRequestForwardsIndex(ctx context.Context, params *AccessRequestForwardsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -7042,6 +6698,18 @@ func (c *Client) AccessRequestForwardsCreateWithBody(ctx context.Context, conten
 
 func (c *Client) AccessRequestForwardsCreate(ctx context.Context, body AccessRequestForwardsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAccessRequestForwardsCreateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AccessRequestForwardUser(ctx context.Context, forwardUserId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAccessRequestForwardUserRequest(c.Server, forwardUserId)
 	if err != nil {
 		return nil, err
 	}
@@ -7316,6 +6984,114 @@ func (c *Client) AuditLogsSearch(ctx context.Context, body AuditLogsSearchJSONRe
 	return c.Client.Do(req)
 }
 
+func (c *Client) AuditWebhooksIndex(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksIndexRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksCreateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksCreate(ctx context.Context, body AuditWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksCreateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksDestroy(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksDestroyRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksShow(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksShowRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksUpdateRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksUpdate(ctx context.Context, id openapi_types.UUID, body AuditWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksUpdateRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AuditWebhooksEnable(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAuditWebhooksEnableRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BulkOperationsShow(ctx context.Context, jobId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBulkOperationsShowRequest(c.Server, jobId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) BundlesIndex(ctx context.Context, params *BundlesIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBundlesIndexRequest(c.Server, params)
 	if err != nil {
@@ -7400,8 +7176,32 @@ func (c *Client) BundlesUpdate(ctx context.Context, id openapi_types.UUID, body 
 	return c.Client.Do(req)
 }
 
+func (c *Client) ChatsGetChannels(ctx context.Context, params *ChatsGetChannelsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewChatsGetChannelsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) DirectoryGroupsIndex(ctx context.Context, params *DirectoryGroupsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDirectoryGroupsIndexRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EligibleJitAccessIndex(ctx context.Context, params *EligibleJitAccessIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEligibleJitAccessIndexRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -7438,6 +7238,30 @@ func (c *Client) IntegrationsCreateWithBody(ctx context.Context, contentType str
 
 func (c *Client) IntegrationsCreate(ctx context.Context, body IntegrationsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIntegrationsCreateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) IntegrationsBulkUpdateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewIntegrationsBulkUpdateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) IntegrationsBulkUpdate(ctx context.Context, body IntegrationsBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewIntegrationsBulkUpdateRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7496,6 +7320,42 @@ func (c *Client) IntegrationsUpdate(ctx context.Context, id openapi_types.UUID, 
 	return c.Client.Do(req)
 }
 
+func (c *Client) OrgRolesIndex(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOrgRolesIndexRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) OrgRolesUpdateRoleIdentitiesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOrgRolesUpdateRoleIdentitiesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) OrgRolesUpdateRoleIdentities(ctx context.Context, body OrgRolesUpdateRoleIdentitiesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewOrgRolesUpdateRoleIdentitiesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) PermissionsIndex(ctx context.Context, params *PermissionsIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPermissionsIndexRequest(c.Server, params)
 	if err != nil {
@@ -7508,8 +7368,8 @@ func (c *Client) PermissionsIndex(ctx context.Context, params *PermissionsIndexP
 	return c.Client.Do(req)
 }
 
-func (c *Client) PermissionsIndexAccount(ctx context.Context, accountId openapi_types.UUID, params *PermissionsIndexAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPermissionsIndexAccountRequest(c.Server, accountId, params)
+func (c *Client) PermissionsByAccount(ctx context.Context, accountId openapi_types.UUID, params *PermissionsByAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPermissionsByAccountRequest(c.Server, accountId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -7652,6 +7512,30 @@ func (c *Client) ResourcesCreate(ctx context.Context, body ResourcesCreateJSONRe
 	return c.Client.Do(req)
 }
 
+func (c *Client) ResourcesBulkUpdateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResourcesBulkUpdateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ResourcesBulkUpdate(ctx context.Context, body ResourcesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewResourcesBulkUpdateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ResourcesDelete(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResourcesDeleteRequest(c.Server, id)
 	if err != nil {
@@ -7736,6 +7620,30 @@ func (c *Client) RolesCreate(ctx context.Context, body RolesCreateJSONRequestBod
 	return c.Client.Do(req)
 }
 
+func (c *Client) RolesBulkUpdateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRolesBulkUpdateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RolesBulkUpdate(ctx context.Context, body RolesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRolesBulkUpdateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) RoleDelete(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRoleDeleteRequest(c.Server, id)
 	if err != nil {
@@ -7784,8 +7692,80 @@ func (c *Client) RolesUpdate(ctx context.Context, id openapi_types.UUID, body Ro
 	return c.Client.Do(req)
 }
 
+func (c *Client) TasksIndex(ctx context.Context, params *TasksIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTasksIndexRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TasksArchive(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTasksArchiveRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TasksShow(ctx context.Context, id openapi_types.UUID, params *TasksShowParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTasksShowRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TasksUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTasksUpdateRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TasksUpdate(ctx context.Context, id openapi_types.UUID, body TasksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTasksUpdateRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) UsersIndex(ctx context.Context, params *UsersIndexParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUsersIndexRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UsersGetUserPersonalAccessTokens(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUsersGetUserPersonalAccessTokensRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -7928,6 +7908,90 @@ func (c *Client) WorkflowsUpdate(ctx context.Context, id openapi_types.UUID, bod
 	return c.Client.Do(req)
 }
 
+func (c *Client) WorkflowsWebhooksIndex(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksIndexRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsWebhooksCreateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksCreateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsWebhooksCreate(ctx context.Context, body WorkflowsWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksCreateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsWebhooksDestroy(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksDestroyRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsWebhooksShow(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksShowRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsWebhooksUpdateWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksUpdateRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsWebhooksUpdate(ctx context.Context, id openapi_types.UUID, body WorkflowsWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsWebhooksUpdateRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // NewAccessRequestForwardsIndexRequest generates requests for AccessRequestForwardsIndex
 func NewAccessRequestForwardsIndexRequest(server string, params *AccessRequestForwardsIndexParams) (*http.Request, error) {
 	var err error
@@ -7958,7 +8022,7 @@ func NewAccessRequestForwardsIndexRequest(server string, params *AccessRequestFo
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7970,7 +8034,7 @@ func NewAccessRequestForwardsIndexRequest(server string, params *AccessRequestFo
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8030,6 +8094,40 @@ func NewAccessRequestForwardsCreateRequestWithBody(server string, contentType st
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAccessRequestForwardUserRequest generates requests for AccessRequestForwardUser
+func NewAccessRequestForwardUserRequest(server string, forwardUserId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "forwardUserId", forwardUserId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/accessRequestForwards/user/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -8206,7 +8304,7 @@ func NewAccessReviewForwardsIndexRequest(server string, params *AccessReviewForw
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8218,7 +8316,7 @@ func NewAccessReviewForwardsIndexRequest(server string, params *AccessReviewForw
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8402,14 +8500,6 @@ func NewAccountsIndexRequest(server string, params *AccountsIndexParams) (*http.
 
 		}
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
-
 		if params.Search != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -8420,6 +8510,14 @@ func NewAccountsIndexRequest(server string, params *AccountsIndexParams) (*http.
 				}
 			}
 
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
 		}
 
 		if encoded := queryValues.Encode(); encoded != "" {
@@ -8466,7 +8564,7 @@ func NewAgentTokensIndexRequest(server string, params *AgentTokensIndexParams) (
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8478,7 +8576,7 @@ func NewAgentTokensIndexRequest(server string, params *AgentTokensIndexParams) (
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8758,6 +8856,256 @@ func NewAuditLogsSearchRequestWithBody(server string, contentType string, body i
 	return req, nil
 }
 
+// NewAuditWebhooksIndexRequest generates requests for AuditWebhooksIndex
+func NewAuditWebhooksIndexRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/auditLogsWebhooks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAuditWebhooksCreateRequest calls the generic AuditWebhooksCreate builder with application/json body
+func NewAuditWebhooksCreateRequest(server string, body AuditWebhooksCreateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAuditWebhooksCreateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewAuditWebhooksCreateRequestWithBody generates requests for AuditWebhooksCreate with any type of body
+func NewAuditWebhooksCreateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/auditLogsWebhooks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAuditWebhooksDestroyRequest generates requests for AuditWebhooksDestroy
+func NewAuditWebhooksDestroyRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/auditLogsWebhooks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAuditWebhooksShowRequest generates requests for AuditWebhooksShow
+func NewAuditWebhooksShowRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/auditLogsWebhooks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewAuditWebhooksUpdateRequest calls the generic AuditWebhooksUpdate builder with application/json body
+func NewAuditWebhooksUpdateRequest(server string, id openapi_types.UUID, body AuditWebhooksUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAuditWebhooksUpdateRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewAuditWebhooksUpdateRequestWithBody generates requests for AuditWebhooksUpdate with any type of body
+func NewAuditWebhooksUpdateRequestWithBody(server string, id openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/auditLogsWebhooks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAuditWebhooksEnableRequest generates requests for AuditWebhooksEnable
+func NewAuditWebhooksEnableRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/auditLogsWebhooks/%s/enable", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewBulkOperationsShowRequest generates requests for BulkOperationsShow
+func NewBulkOperationsShowRequest(server string, jobId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "jobId", jobId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/bulkOperations/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewBundlesIndexRequest generates requests for BundlesIndex
 func NewBundlesIndexRequest(server string, params *BundlesIndexParams) (*http.Request, error) {
 	var err error
@@ -8788,7 +9136,7 @@ func NewBundlesIndexRequest(server string, params *BundlesIndexParams) (*http.Re
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8800,7 +9148,7 @@ func NewBundlesIndexRequest(server string, params *BundlesIndexParams) (*http.Re
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8979,6 +9327,56 @@ func NewBundlesUpdateRequestWithBody(server string, id openapi_types.UUID, conte
 	return req, nil
 }
 
+// NewChatsGetChannelsRequest generates requests for ChatsGetChannels
+func NewChatsGetChannelsRequest(server string, params *ChatsGetChannelsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/chats/channels")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationType", params.IntegrationType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewDirectoryGroupsIndexRequest generates requests for DirectoryGroupsIndex
 func NewDirectoryGroupsIndexRequest(server string, params *DirectoryGroupsIndexParams) (*http.Request, error) {
 	var err error
@@ -9019,6 +9417,18 @@ func NewDirectoryGroupsIndexRequest(server string, params *DirectoryGroupsIndexP
 
 		}
 
+		if params.SortFields != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sortFields", *params.SortFields, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Page != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
@@ -9043,9 +9453,99 @@ func NewDirectoryGroupsIndexRequest(server string, params *DirectoryGroupsIndexP
 
 		}
 
-		if params.SortFields != nil {
+		if params.Search != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sortFields", *params.SortFields, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewEligibleJitAccessIndexRequest generates requests for EligibleJitAccessIndex
+func NewEligibleJitAccessIndexRequest(server string, params *EligibleJitAccessIndexParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/eligibleJitAccess")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.UserId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "userId", *params.UserId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9111,7 +9611,7 @@ func NewIntegrationsIndexRequest(server string, params *IntegrationsIndexParams)
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9123,7 +9623,187 @@ func NewIntegrationsIndexRequest(server string, params *IntegrationsIndexParams)
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AfterId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "afterId", *params.AfterId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Ids != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ids", *params.Ids, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IdsOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "idsOperator", *params.IdsOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Name != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name", *params.Name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.NameOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "nameOperator", *params.NameOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.NameRelation != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "nameRelation", *params.NameRelation, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Requestable != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "requestable", *params.Requestable, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkflowId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workflowId", *params.WorkflowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkflowIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workflowIdOperator", *params.WorkflowIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OwnerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ownerId", *params.OwnerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OwnerIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ownerIdOperator", *params.OwnerIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MaintainerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "maintainerId", *params.MaintainerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MaintainerIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "maintainerIdOperator", *params.MaintainerIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ApplicationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "applicationId", *params.ApplicationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ApplicationIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "applicationIdOperator", *params.ApplicationIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9178,6 +9858,46 @@ func NewIntegrationsCreateRequestWithBody(server string, contentType string, bod
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewIntegrationsBulkUpdateRequest calls the generic IntegrationsBulkUpdate builder with application/json body
+func NewIntegrationsBulkUpdateRequest(server string, body IntegrationsBulkUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewIntegrationsBulkUpdateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewIntegrationsBulkUpdateRequestWithBody generates requests for IntegrationsBulkUpdate with any type of body
+func NewIntegrationsBulkUpdateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/integrations/bulk")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -9302,6 +10022,73 @@ func NewIntegrationsUpdateRequestWithBody(server string, id openapi_types.UUID, 
 	return req, nil
 }
 
+// NewOrgRolesIndexRequest generates requests for OrgRolesIndex
+func NewOrgRolesIndexRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/orgRoles")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewOrgRolesUpdateRoleIdentitiesRequest calls the generic OrgRolesUpdateRoleIdentities builder with application/json body
+func NewOrgRolesUpdateRoleIdentitiesRequest(server string, body OrgRolesUpdateRoleIdentitiesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewOrgRolesUpdateRoleIdentitiesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewOrgRolesUpdateRoleIdentitiesRequestWithBody generates requests for OrgRolesUpdateRoleIdentities with any type of body
+func NewOrgRolesUpdateRoleIdentitiesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/orgRoles/identities")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewPermissionsIndexRequest generates requests for PermissionsIndex
 func NewPermissionsIndexRequest(server string, params *PermissionsIndexParams) (*http.Request, error) {
 	var err error
@@ -9344,7 +10131,7 @@ func NewPermissionsIndexRequest(server string, params *PermissionsIndexParams) (
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9356,43 +10143,7 @@ func NewPermissionsIndexRequest(server string, params *PermissionsIndexParams) (
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.IntegrationId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.ResourceId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceId", *params.ResourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.RoleId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "roleId", *params.RoleId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9405,6 +10156,42 @@ func NewPermissionsIndexRequest(server string, params *PermissionsIndexParams) (
 		if params.Search != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IntegrationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceId", *params.ResourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RoleId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "roleId", *params.RoleId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9428,8 +10215,8 @@ func NewPermissionsIndexRequest(server string, params *PermissionsIndexParams) (
 	return req, nil
 }
 
-// NewPermissionsIndexAccountRequest generates requests for PermissionsIndexAccount
-func NewPermissionsIndexAccountRequest(server string, accountId openapi_types.UUID, params *PermissionsIndexAccountParams) (*http.Request, error) {
+// NewPermissionsByAccountRequest generates requests for PermissionsByAccount
+func NewPermissionsByAccountRequest(server string, accountId openapi_types.UUID, params *PermissionsByAccountParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -9477,7 +10264,7 @@ func NewPermissionsIndexAccountRequest(server string, accountId openapi_types.UU
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9489,43 +10276,7 @@ func NewPermissionsIndexAccountRequest(server string, accountId openapi_types.UU
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.IntegrationId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.ResourceId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceId", *params.ResourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.RoleId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "roleId", *params.RoleId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9538,6 +10289,42 @@ func NewPermissionsIndexAccountRequest(server string, accountId openapi_types.UU
 		if params.Search != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IntegrationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceId", *params.ResourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RoleId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "roleId", *params.RoleId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9625,7 +10412,7 @@ func NewPoliciesIndexRequest(server string, params *PoliciesIndexParams) (*http.
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9637,7 +10424,7 @@ func NewPoliciesIndexRequest(server string, params *PoliciesIndexParams) (*http.
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -9868,6 +10655,18 @@ func NewResourcesIndexRequest(server string, params *ResourcesIndexParams) (*htt
 
 		}
 
+		if params.AfterId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "afterId", *params.AfterId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Search != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -9892,12 +10691,184 @@ func NewResourcesIndexRequest(server string, params *ResourcesIndexParams) (*htt
 
 		}
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
+		if params.IntegrationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
 			}
+
+		}
+
+		if params.Ids != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ids", *params.Ids, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IdsOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "idsOperator", *params.IdsOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Requestable != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "requestable", *params.Requestable, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkflowId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workflowId", *params.WorkflowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkflowIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workflowIdOperator", *params.WorkflowIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OwnerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ownerId", *params.OwnerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OwnerIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ownerIdOperator", *params.OwnerIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MaintainerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "maintainerId", *params.MaintainerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MaintainerIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "maintainerIdOperator", *params.MaintainerIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TypeOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "typeOperator", *params.TypeOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Tags != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tags", *params.Tags, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TagsOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tagsOperator", *params.TagsOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.TagsRelation != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tagsRelation", *params.TagsRelation, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
 		}
 
 		if encoded := queryValues.Encode(); encoded != "" {
@@ -9945,6 +10916,46 @@ func NewResourcesCreateRequestWithBody(server string, contentType string, body i
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewResourcesBulkUpdateRequest calls the generic ResourcesBulkUpdate builder with application/json body
+func NewResourcesBulkUpdateRequest(server string, body ResourcesBulkUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewResourcesBulkUpdateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewResourcesBulkUpdateRequestWithBody generates requests for ResourcesBulkUpdate with any type of body
+func NewResourcesBulkUpdateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/resources/bulk")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10121,21 +11132,9 @@ func NewRolesIndexRequest(server string, params *RolesIndexParams) (*http.Reques
 
 		}
 
-		if params.ResourceId != nil {
+		if params.AfterId != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceId", *params.ResourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
-				return nil, err
-			} else {
-				for _, qp := range strings.Split(queryFrag, "&") {
-					rawQueryFragments = append(rawQueryFragments, qp)
-				}
-			}
-
-		}
-
-		if params.IntegrationId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "afterId", *params.AfterId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10160,6 +11159,150 @@ func NewRolesIndexRequest(server string, params *RolesIndexParams) (*http.Reques
 		if params.ExternalId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "externalId", *params.ExternalId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceId", *params.ResourceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IntegrationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "integrationId", *params.IntegrationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Ids != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ids", *params.Ids, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IdsOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "idsOperator", *params.IdsOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Requestable != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "requestable", *params.Requestable, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkflowId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workflowId", *params.WorkflowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkflowIdOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workflowIdOperator", *params.WorkflowIdOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceType", *params.ResourceType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceTypeOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceTypeOperator", *params.ResourceTypeOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceTags != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceTags", *params.ResourceTags, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceTagsOperator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceTagsOperator", *params.ResourceTagsOperator, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ResourceTagsRelation != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "resourceTagsRelation", *params.ResourceTagsRelation, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10214,6 +11357,46 @@ func NewRolesCreateRequestWithBody(server string, contentType string, body io.Re
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRolesBulkUpdateRequest calls the generic RolesBulkUpdate builder with application/json body
+func NewRolesBulkUpdateRequest(server string, body RolesBulkUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRolesBulkUpdateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewRolesBulkUpdateRequestWithBody generates requests for RolesBulkUpdate with any type of body
+func NewRolesBulkUpdateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/roles/bulk")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -10338,6 +11521,202 @@ func NewRolesUpdateRequestWithBody(server string, id openapi_types.UUID, content
 	return req, nil
 }
 
+// NewTasksIndexRequest generates requests for TasksIndex
+func NewTasksIndexRequest(server string, params *TasksIndexParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/tasks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Archived != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archived", *params.Archived, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTasksArchiveRequest generates requests for TasksArchive
+func NewTasksArchiveRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/tasks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTasksShowRequest generates requests for TasksShow
+func NewTasksShowRequest(server string, id openapi_types.UUID, params *TasksShowParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/tasks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Archived != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archived", *params.Archived, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewTasksUpdateRequest calls the generic TasksUpdate builder with application/json body
+func NewTasksUpdateRequest(server string, id openapi_types.UUID, body TasksUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTasksUpdateRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewTasksUpdateRequestWithBody generates requests for TasksUpdate with any type of body
+func NewTasksUpdateRequestWithBody(server string, id openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/tasks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewUsersIndexRequest generates requests for UsersIndex
 func NewUsersIndexRequest(server string, params *UsersIndexParams) (*http.Request, error) {
 	var err error
@@ -10416,6 +11795,40 @@ func NewUsersIndexRequest(server string, params *UsersIndexParams) (*http.Reques
 	return req, nil
 }
 
+// NewUsersGetUserPersonalAccessTokensRequest generates requests for UsersGetUserPersonalAccessTokens
+func NewUsersGetUserPersonalAccessTokensRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/users/%s/personalAccessTokens", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewUsersAccountsIndexRequest generates requests for UsersAccountsIndex
 func NewUsersAccountsIndexRequest(server string, params *UsersAccountsIndexParams) (*http.Request, error) {
 	var err error
@@ -10446,7 +11859,7 @@ func NewUsersAccountsIndexRequest(server string, params *UsersAccountsIndexParam
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10458,7 +11871,7 @@ func NewUsersAccountsIndexRequest(server string, params *UsersAccountsIndexParam
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10482,7 +11895,7 @@ func NewUsersAccountsIndexRequest(server string, params *UsersAccountsIndexParam
 
 		if params.AccountId != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "accountId", *params.AccountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "accountId", *params.AccountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10610,7 +12023,7 @@ func NewWorkflowsIndexRequest(server string, params *WorkflowsIndexParams) (*htt
 
 		if params.Page != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10622,7 +12035,7 @@ func NewWorkflowsIndexRequest(server string, params *WorkflowsIndexParams) (*htt
 
 		if params.PerPage != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "number", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "perPage", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -10813,6 +12226,188 @@ func NewWorkflowsUpdateRequestWithBody(server string, id openapi_types.UUID, con
 	return req, nil
 }
 
+// NewWorkflowsWebhooksIndexRequest generates requests for WorkflowsWebhooksIndex
+func NewWorkflowsWebhooksIndexRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/workflowsWebhooks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWorkflowsWebhooksCreateRequest calls the generic WorkflowsWebhooksCreate builder with application/json body
+func NewWorkflowsWebhooksCreateRequest(server string, body WorkflowsWebhooksCreateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWorkflowsWebhooksCreateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewWorkflowsWebhooksCreateRequestWithBody generates requests for WorkflowsWebhooksCreate with any type of body
+func NewWorkflowsWebhooksCreateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/workflowsWebhooks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewWorkflowsWebhooksDestroyRequest generates requests for WorkflowsWebhooksDestroy
+func NewWorkflowsWebhooksDestroyRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/workflowsWebhooks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWorkflowsWebhooksShowRequest generates requests for WorkflowsWebhooksShow
+func NewWorkflowsWebhooksShowRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/workflowsWebhooks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewWorkflowsWebhooksUpdateRequest calls the generic WorkflowsWebhooksUpdate builder with application/json body
+func NewWorkflowsWebhooksUpdateRequest(server string, id openapi_types.UUID, body WorkflowsWebhooksUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewWorkflowsWebhooksUpdateRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewWorkflowsWebhooksUpdateRequestWithBody generates requests for WorkflowsWebhooksUpdate with any type of body
+func NewWorkflowsWebhooksUpdateRequestWithBody(server string, id openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/public/v1/workflowsWebhooks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -10863,6 +12458,9 @@ type ClientWithResponsesInterface interface {
 	AccessRequestForwardsCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AccessRequestForwardsCreateResponse, error)
 
 	AccessRequestForwardsCreateWithResponse(ctx context.Context, body AccessRequestForwardsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*AccessRequestForwardsCreateResponse, error)
+
+	// AccessRequestForwardUserWithResponse request
+	AccessRequestForwardUserWithResponse(ctx context.Context, forwardUserId string, reqEditors ...RequestEditorFn) (*AccessRequestForwardUserResponse, error)
 
 	// AccessRequestForwardsDestroyWithResponse request
 	AccessRequestForwardsDestroyWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AccessRequestForwardsDestroyResponse, error)
@@ -10925,6 +12523,31 @@ type ClientWithResponsesInterface interface {
 
 	AuditLogsSearchWithResponse(ctx context.Context, body AuditLogsSearchJSONRequestBody, reqEditors ...RequestEditorFn) (*AuditLogsSearchResponse, error)
 
+	// AuditWebhooksIndexWithResponse request
+	AuditWebhooksIndexWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AuditWebhooksIndexResponse, error)
+
+	// AuditWebhooksCreateWithBodyWithResponse request with any body
+	AuditWebhooksCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuditWebhooksCreateResponse, error)
+
+	AuditWebhooksCreateWithResponse(ctx context.Context, body AuditWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*AuditWebhooksCreateResponse, error)
+
+	// AuditWebhooksDestroyWithResponse request
+	AuditWebhooksDestroyWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AuditWebhooksDestroyResponse, error)
+
+	// AuditWebhooksShowWithResponse request
+	AuditWebhooksShowWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AuditWebhooksShowResponse, error)
+
+	// AuditWebhooksUpdateWithBodyWithResponse request with any body
+	AuditWebhooksUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuditWebhooksUpdateResponse, error)
+
+	AuditWebhooksUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body AuditWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*AuditWebhooksUpdateResponse, error)
+
+	// AuditWebhooksEnableWithResponse request
+	AuditWebhooksEnableWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AuditWebhooksEnableResponse, error)
+
+	// BulkOperationsShowWithResponse request
+	BulkOperationsShowWithResponse(ctx context.Context, jobId openapi_types.UUID, reqEditors ...RequestEditorFn) (*BulkOperationsShowResponse, error)
+
 	// BundlesIndexWithResponse request
 	BundlesIndexWithResponse(ctx context.Context, params *BundlesIndexParams, reqEditors ...RequestEditorFn) (*BundlesIndexResponse, error)
 
@@ -10944,8 +12567,14 @@ type ClientWithResponsesInterface interface {
 
 	BundlesUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body BundlesUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*BundlesUpdateResponse, error)
 
+	// ChatsGetChannelsWithResponse request
+	ChatsGetChannelsWithResponse(ctx context.Context, params *ChatsGetChannelsParams, reqEditors ...RequestEditorFn) (*ChatsGetChannelsResponse, error)
+
 	// DirectoryGroupsIndexWithResponse request
 	DirectoryGroupsIndexWithResponse(ctx context.Context, params *DirectoryGroupsIndexParams, reqEditors ...RequestEditorFn) (*DirectoryGroupsIndexResponse, error)
+
+	// EligibleJitAccessIndexWithResponse request
+	EligibleJitAccessIndexWithResponse(ctx context.Context, params *EligibleJitAccessIndexParams, reqEditors ...RequestEditorFn) (*EligibleJitAccessIndexResponse, error)
 
 	// IntegrationsIndexWithResponse request
 	IntegrationsIndexWithResponse(ctx context.Context, params *IntegrationsIndexParams, reqEditors ...RequestEditorFn) (*IntegrationsIndexResponse, error)
@@ -10954,6 +12583,11 @@ type ClientWithResponsesInterface interface {
 	IntegrationsCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*IntegrationsCreateResponse, error)
 
 	IntegrationsCreateWithResponse(ctx context.Context, body IntegrationsCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*IntegrationsCreateResponse, error)
+
+	// IntegrationsBulkUpdateWithBodyWithResponse request with any body
+	IntegrationsBulkUpdateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*IntegrationsBulkUpdateResponse, error)
+
+	IntegrationsBulkUpdateWithResponse(ctx context.Context, body IntegrationsBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*IntegrationsBulkUpdateResponse, error)
 
 	// IntegrationsDestroyWithResponse request
 	IntegrationsDestroyWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*IntegrationsDestroyResponse, error)
@@ -10966,11 +12600,19 @@ type ClientWithResponsesInterface interface {
 
 	IntegrationsUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body IntegrationsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*IntegrationsUpdateResponse, error)
 
+	// OrgRolesIndexWithResponse request
+	OrgRolesIndexWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*OrgRolesIndexResponse, error)
+
+	// OrgRolesUpdateRoleIdentitiesWithBodyWithResponse request with any body
+	OrgRolesUpdateRoleIdentitiesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*OrgRolesUpdateRoleIdentitiesResponse, error)
+
+	OrgRolesUpdateRoleIdentitiesWithResponse(ctx context.Context, body OrgRolesUpdateRoleIdentitiesJSONRequestBody, reqEditors ...RequestEditorFn) (*OrgRolesUpdateRoleIdentitiesResponse, error)
+
 	// PermissionsIndexWithResponse request
 	PermissionsIndexWithResponse(ctx context.Context, params *PermissionsIndexParams, reqEditors ...RequestEditorFn) (*PermissionsIndexResponse, error)
 
-	// PermissionsIndexAccountWithResponse request
-	PermissionsIndexAccountWithResponse(ctx context.Context, accountId openapi_types.UUID, params *PermissionsIndexAccountParams, reqEditors ...RequestEditorFn) (*PermissionsIndexAccountResponse, error)
+	// PermissionsByAccountWithResponse request
+	PermissionsByAccountWithResponse(ctx context.Context, accountId openapi_types.UUID, params *PermissionsByAccountParams, reqEditors ...RequestEditorFn) (*PermissionsByAccountResponse, error)
 
 	// PermissionsRevokeWithResponse request
 	PermissionsRevokeWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*PermissionsRevokeResponse, error)
@@ -11002,6 +12644,11 @@ type ClientWithResponsesInterface interface {
 
 	ResourcesCreateWithResponse(ctx context.Context, body ResourcesCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResourcesCreateResponse, error)
 
+	// ResourcesBulkUpdateWithBodyWithResponse request with any body
+	ResourcesBulkUpdateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResourcesBulkUpdateResponse, error)
+
+	ResourcesBulkUpdateWithResponse(ctx context.Context, body ResourcesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResourcesBulkUpdateResponse, error)
+
 	// ResourcesDeleteWithResponse request
 	ResourcesDeleteWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ResourcesDeleteResponse, error)
 
@@ -11021,6 +12668,11 @@ type ClientWithResponsesInterface interface {
 
 	RolesCreateWithResponse(ctx context.Context, body RolesCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*RolesCreateResponse, error)
 
+	// RolesBulkUpdateWithBodyWithResponse request with any body
+	RolesBulkUpdateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RolesBulkUpdateResponse, error)
+
+	RolesBulkUpdateWithResponse(ctx context.Context, body RolesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*RolesBulkUpdateResponse, error)
+
 	// RoleDeleteWithResponse request
 	RoleDeleteWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*RoleDeleteResponse, error)
 
@@ -11032,8 +12684,25 @@ type ClientWithResponsesInterface interface {
 
 	RolesUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body RolesUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*RolesUpdateResponse, error)
 
+	// TasksIndexWithResponse request
+	TasksIndexWithResponse(ctx context.Context, params *TasksIndexParams, reqEditors ...RequestEditorFn) (*TasksIndexResponse, error)
+
+	// TasksArchiveWithResponse request
+	TasksArchiveWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*TasksArchiveResponse, error)
+
+	// TasksShowWithResponse request
+	TasksShowWithResponse(ctx context.Context, id openapi_types.UUID, params *TasksShowParams, reqEditors ...RequestEditorFn) (*TasksShowResponse, error)
+
+	// TasksUpdateWithBodyWithResponse request with any body
+	TasksUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TasksUpdateResponse, error)
+
+	TasksUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body TasksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*TasksUpdateResponse, error)
+
 	// UsersIndexWithResponse request
 	UsersIndexWithResponse(ctx context.Context, params *UsersIndexParams, reqEditors ...RequestEditorFn) (*UsersIndexResponse, error)
+
+	// UsersGetUserPersonalAccessTokensWithResponse request
+	UsersGetUserPersonalAccessTokensWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*UsersGetUserPersonalAccessTokensResponse, error)
 
 	// UsersAccountsIndexWithResponse request
 	UsersAccountsIndexWithResponse(ctx context.Context, params *UsersAccountsIndexParams, reqEditors ...RequestEditorFn) (*UsersAccountsIndexResponse, error)
@@ -11064,6 +12733,25 @@ type ClientWithResponsesInterface interface {
 	WorkflowsUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsUpdateResponse, error)
 
 	WorkflowsUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body WorkflowsUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsUpdateResponse, error)
+
+	// WorkflowsWebhooksIndexWithResponse request
+	WorkflowsWebhooksIndexWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksIndexResponse, error)
+
+	// WorkflowsWebhooksCreateWithBodyWithResponse request with any body
+	WorkflowsWebhooksCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksCreateResponse, error)
+
+	WorkflowsWebhooksCreateWithResponse(ctx context.Context, body WorkflowsWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksCreateResponse, error)
+
+	// WorkflowsWebhooksDestroyWithResponse request
+	WorkflowsWebhooksDestroyWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksDestroyResponse, error)
+
+	// WorkflowsWebhooksShowWithResponse request
+	WorkflowsWebhooksShowWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksShowResponse, error)
+
+	// WorkflowsWebhooksUpdateWithBodyWithResponse request with any body
+	WorkflowsWebhooksUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksUpdateResponse, error)
+
+	WorkflowsWebhooksUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body WorkflowsWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksUpdateResponse, error)
 }
 
 type AccessRequestForwardsIndexResponse struct {
@@ -11121,6 +12809,36 @@ func (r AccessRequestForwardsCreateResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r AccessRequestForwardsCreateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AccessRequestForwardUserResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ForwardResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AccessRequestForwardUserResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AccessRequestForwardUserResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AccessRequestForwardUserResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11552,7 +13270,7 @@ func (r AgentTokensUpdateResponse) ContentType() string {
 type AgentTokensRotateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *AgentTokenRotateResponseSchema
+	JSON200      *AgentTokenCreateResponseSchema
 }
 
 // Status returns HTTPResponse.Status
@@ -11633,6 +13351,216 @@ func (r AuditLogsSearchResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r AuditLogsSearchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuditWebhooksIndexResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetPublicAuditLogsWebhooksResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AuditWebhooksIndexResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuditWebhooksIndexResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuditWebhooksIndexResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuditWebhooksCreateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetPublicAuditLogsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AuditWebhooksCreateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuditWebhooksCreateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuditWebhooksCreateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuditWebhooksDestroyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetPublicAuditLogsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AuditWebhooksDestroyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuditWebhooksDestroyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuditWebhooksDestroyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuditWebhooksShowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetPublicAuditLogsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AuditWebhooksShowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuditWebhooksShowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuditWebhooksShowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuditWebhooksUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetPublicAuditLogsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AuditWebhooksUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuditWebhooksUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuditWebhooksUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AuditWebhooksEnableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *OkResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r AuditWebhooksEnableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AuditWebhooksEnableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AuditWebhooksEnableResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type BulkOperationsShowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *BulkOperationStatusResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r BulkOperationsShowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BulkOperationsShowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BulkOperationsShowResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11789,6 +13717,36 @@ func (r BundlesUpdateResponse) ContentType() string {
 	return ""
 }
 
+type ChatsGetChannelsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]map[string]interface{}
+}
+
+// Status returns HTTPResponse.Status
+func (r ChatsGetChannelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ChatsGetChannelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ChatsGetChannelsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type DirectoryGroupsIndexResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -11813,6 +13771,36 @@ func (r DirectoryGroupsIndexResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DirectoryGroupsIndexResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EligibleJitAccessIndexResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *EligibleJitAccessIndexResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r EligibleJitAccessIndexResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EligibleJitAccessIndexResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EligibleJitAccessIndexResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11853,6 +13841,7 @@ type IntegrationsCreateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *IntegrationResponseSchema
+	JSON201      *map[string]interface{}
 }
 
 // Status returns HTTPResponse.Status
@@ -11873,6 +13862,36 @@ func (r IntegrationsCreateResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r IntegrationsCreateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type IntegrationsBulkUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *BulkOperationQueuedResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r IntegrationsBulkUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r IntegrationsBulkUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r IntegrationsBulkUpdateResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11969,6 +13988,65 @@ func (r IntegrationsUpdateResponse) ContentType() string {
 	return ""
 }
 
+type OrgRolesIndexResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetOrgRolesResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r OrgRolesIndexResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r OrgRolesIndexResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r OrgRolesIndexResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type OrgRolesUpdateRoleIdentitiesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r OrgRolesUpdateRoleIdentitiesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r OrgRolesUpdateRoleIdentitiesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r OrgRolesUpdateRoleIdentitiesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PermissionsIndexResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -11999,14 +14077,14 @@ func (r PermissionsIndexResponse) ContentType() string {
 	return ""
 }
 
-type PermissionsIndexAccountResponse struct {
+type PermissionsByAccountResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *PermissionResponseSchema
 }
 
 // Status returns HTTPResponse.Status
-func (r PermissionsIndexAccountResponse) Status() string {
+func (r PermissionsByAccountResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -12014,7 +14092,7 @@ func (r PermissionsIndexAccountResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r PermissionsIndexAccountResponse) StatusCode() int {
+func (r PermissionsByAccountResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -12022,7 +14100,7 @@ func (r PermissionsIndexAccountResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r PermissionsIndexAccountResponse) ContentType() string {
+func (r PermissionsByAccountResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12269,6 +14347,36 @@ func (r ResourcesCreateResponse) ContentType() string {
 	return ""
 }
 
+type ResourcesBulkUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *BulkOperationQueuedResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r ResourcesBulkUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ResourcesBulkUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ResourcesBulkUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ResourcesDeleteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12420,6 +14528,36 @@ func (r RolesCreateResponse) ContentType() string {
 	return ""
 }
 
+type RolesBulkUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *IntegrationResourceRolesBulkUpdateResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r RolesBulkUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RolesBulkUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RolesBulkUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type RoleDeleteResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12510,6 +14648,126 @@ func (r RolesUpdateResponse) ContentType() string {
 	return ""
 }
 
+type TasksIndexResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TasksIndexResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r TasksIndexResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TasksIndexResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TasksIndexResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TasksArchiveResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SingleTaskIndexResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r TasksArchiveResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TasksArchiveResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TasksArchiveResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TasksShowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SingleTaskIndexResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r TasksShowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TasksShowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TasksShowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type TasksUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SingleTaskIndexResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r TasksUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r TasksUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r TasksUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UsersIndexResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12534,6 +14792,36 @@ func (r UsersIndexResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UsersIndexResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UsersGetUserPersonalAccessTokensResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetUserAccessTokensResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r UsersGetUserPersonalAccessTokensResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UsersGetUserPersonalAccessTokensResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UsersGetUserPersonalAccessTokensResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12781,6 +15069,156 @@ func (r WorkflowsUpdateResponse) ContentType() string {
 	return ""
 }
 
+type WorkflowsWebhooksIndexResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetWorkflowsWebhooksResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r WorkflowsWebhooksIndexResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WorkflowsWebhooksIndexResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WorkflowsWebhooksIndexResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type WorkflowsWebhooksCreateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetWorkflowsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r WorkflowsWebhooksCreateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WorkflowsWebhooksCreateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WorkflowsWebhooksCreateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type WorkflowsWebhooksDestroyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *OkResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r WorkflowsWebhooksDestroyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WorkflowsWebhooksDestroyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WorkflowsWebhooksDestroyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type WorkflowsWebhooksShowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetWorkflowsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r WorkflowsWebhooksShowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WorkflowsWebhooksShowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WorkflowsWebhooksShowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type WorkflowsWebhooksUpdateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *GetWorkflowsWebhookResponseSchema
+}
+
+// Status returns HTTPResponse.Status
+func (r WorkflowsWebhooksUpdateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WorkflowsWebhooksUpdateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r WorkflowsWebhooksUpdateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // AccessRequestForwardsIndexWithResponse request returning *AccessRequestForwardsIndexResponse
 func (c *ClientWithResponses) AccessRequestForwardsIndexWithResponse(ctx context.Context, params *AccessRequestForwardsIndexParams, reqEditors ...RequestEditorFn) (*AccessRequestForwardsIndexResponse, error) {
 	rsp, err := c.AccessRequestForwardsIndex(ctx, params, reqEditors...)
@@ -12805,6 +15243,15 @@ func (c *ClientWithResponses) AccessRequestForwardsCreateWithResponse(ctx contex
 		return nil, err
 	}
 	return ParseAccessRequestForwardsCreateResponse(rsp)
+}
+
+// AccessRequestForwardUserWithResponse request returning *AccessRequestForwardUserResponse
+func (c *ClientWithResponses) AccessRequestForwardUserWithResponse(ctx context.Context, forwardUserId string, reqEditors ...RequestEditorFn) (*AccessRequestForwardUserResponse, error) {
+	rsp, err := c.AccessRequestForwardUser(ctx, forwardUserId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAccessRequestForwardUserResponse(rsp)
 }
 
 // AccessRequestForwardsDestroyWithResponse request returning *AccessRequestForwardsDestroyResponse
@@ -13000,6 +15447,85 @@ func (c *ClientWithResponses) AuditLogsSearchWithResponse(ctx context.Context, b
 	return ParseAuditLogsSearchResponse(rsp)
 }
 
+// AuditWebhooksIndexWithResponse request returning *AuditWebhooksIndexResponse
+func (c *ClientWithResponses) AuditWebhooksIndexWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*AuditWebhooksIndexResponse, error) {
+	rsp, err := c.AuditWebhooksIndex(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksIndexResponse(rsp)
+}
+
+// AuditWebhooksCreateWithBodyWithResponse request with arbitrary body returning *AuditWebhooksCreateResponse
+func (c *ClientWithResponses) AuditWebhooksCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuditWebhooksCreateResponse, error) {
+	rsp, err := c.AuditWebhooksCreateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksCreateResponse(rsp)
+}
+
+func (c *ClientWithResponses) AuditWebhooksCreateWithResponse(ctx context.Context, body AuditWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*AuditWebhooksCreateResponse, error) {
+	rsp, err := c.AuditWebhooksCreate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksCreateResponse(rsp)
+}
+
+// AuditWebhooksDestroyWithResponse request returning *AuditWebhooksDestroyResponse
+func (c *ClientWithResponses) AuditWebhooksDestroyWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AuditWebhooksDestroyResponse, error) {
+	rsp, err := c.AuditWebhooksDestroy(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksDestroyResponse(rsp)
+}
+
+// AuditWebhooksShowWithResponse request returning *AuditWebhooksShowResponse
+func (c *ClientWithResponses) AuditWebhooksShowWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AuditWebhooksShowResponse, error) {
+	rsp, err := c.AuditWebhooksShow(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksShowResponse(rsp)
+}
+
+// AuditWebhooksUpdateWithBodyWithResponse request with arbitrary body returning *AuditWebhooksUpdateResponse
+func (c *ClientWithResponses) AuditWebhooksUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AuditWebhooksUpdateResponse, error) {
+	rsp, err := c.AuditWebhooksUpdateWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) AuditWebhooksUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body AuditWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*AuditWebhooksUpdateResponse, error) {
+	rsp, err := c.AuditWebhooksUpdate(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksUpdateResponse(rsp)
+}
+
+// AuditWebhooksEnableWithResponse request returning *AuditWebhooksEnableResponse
+func (c *ClientWithResponses) AuditWebhooksEnableWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*AuditWebhooksEnableResponse, error) {
+	rsp, err := c.AuditWebhooksEnable(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAuditWebhooksEnableResponse(rsp)
+}
+
+// BulkOperationsShowWithResponse request returning *BulkOperationsShowResponse
+func (c *ClientWithResponses) BulkOperationsShowWithResponse(ctx context.Context, jobId openapi_types.UUID, reqEditors ...RequestEditorFn) (*BulkOperationsShowResponse, error) {
+	rsp, err := c.BulkOperationsShow(ctx, jobId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBulkOperationsShowResponse(rsp)
+}
+
 // BundlesIndexWithResponse request returning *BundlesIndexResponse
 func (c *ClientWithResponses) BundlesIndexWithResponse(ctx context.Context, params *BundlesIndexParams, reqEditors ...RequestEditorFn) (*BundlesIndexResponse, error) {
 	rsp, err := c.BundlesIndex(ctx, params, reqEditors...)
@@ -13061,6 +15587,15 @@ func (c *ClientWithResponses) BundlesUpdateWithResponse(ctx context.Context, id 
 	return ParseBundlesUpdateResponse(rsp)
 }
 
+// ChatsGetChannelsWithResponse request returning *ChatsGetChannelsResponse
+func (c *ClientWithResponses) ChatsGetChannelsWithResponse(ctx context.Context, params *ChatsGetChannelsParams, reqEditors ...RequestEditorFn) (*ChatsGetChannelsResponse, error) {
+	rsp, err := c.ChatsGetChannels(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseChatsGetChannelsResponse(rsp)
+}
+
 // DirectoryGroupsIndexWithResponse request returning *DirectoryGroupsIndexResponse
 func (c *ClientWithResponses) DirectoryGroupsIndexWithResponse(ctx context.Context, params *DirectoryGroupsIndexParams, reqEditors ...RequestEditorFn) (*DirectoryGroupsIndexResponse, error) {
 	rsp, err := c.DirectoryGroupsIndex(ctx, params, reqEditors...)
@@ -13068,6 +15603,15 @@ func (c *ClientWithResponses) DirectoryGroupsIndexWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseDirectoryGroupsIndexResponse(rsp)
+}
+
+// EligibleJitAccessIndexWithResponse request returning *EligibleJitAccessIndexResponse
+func (c *ClientWithResponses) EligibleJitAccessIndexWithResponse(ctx context.Context, params *EligibleJitAccessIndexParams, reqEditors ...RequestEditorFn) (*EligibleJitAccessIndexResponse, error) {
+	rsp, err := c.EligibleJitAccessIndex(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEligibleJitAccessIndexResponse(rsp)
 }
 
 // IntegrationsIndexWithResponse request returning *IntegrationsIndexResponse
@@ -13094,6 +15638,23 @@ func (c *ClientWithResponses) IntegrationsCreateWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseIntegrationsCreateResponse(rsp)
+}
+
+// IntegrationsBulkUpdateWithBodyWithResponse request with arbitrary body returning *IntegrationsBulkUpdateResponse
+func (c *ClientWithResponses) IntegrationsBulkUpdateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*IntegrationsBulkUpdateResponse, error) {
+	rsp, err := c.IntegrationsBulkUpdateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseIntegrationsBulkUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) IntegrationsBulkUpdateWithResponse(ctx context.Context, body IntegrationsBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*IntegrationsBulkUpdateResponse, error) {
+	rsp, err := c.IntegrationsBulkUpdate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseIntegrationsBulkUpdateResponse(rsp)
 }
 
 // IntegrationsDestroyWithResponse request returning *IntegrationsDestroyResponse
@@ -13131,6 +15692,32 @@ func (c *ClientWithResponses) IntegrationsUpdateWithResponse(ctx context.Context
 	return ParseIntegrationsUpdateResponse(rsp)
 }
 
+// OrgRolesIndexWithResponse request returning *OrgRolesIndexResponse
+func (c *ClientWithResponses) OrgRolesIndexWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*OrgRolesIndexResponse, error) {
+	rsp, err := c.OrgRolesIndex(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOrgRolesIndexResponse(rsp)
+}
+
+// OrgRolesUpdateRoleIdentitiesWithBodyWithResponse request with arbitrary body returning *OrgRolesUpdateRoleIdentitiesResponse
+func (c *ClientWithResponses) OrgRolesUpdateRoleIdentitiesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*OrgRolesUpdateRoleIdentitiesResponse, error) {
+	rsp, err := c.OrgRolesUpdateRoleIdentitiesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOrgRolesUpdateRoleIdentitiesResponse(rsp)
+}
+
+func (c *ClientWithResponses) OrgRolesUpdateRoleIdentitiesWithResponse(ctx context.Context, body OrgRolesUpdateRoleIdentitiesJSONRequestBody, reqEditors ...RequestEditorFn) (*OrgRolesUpdateRoleIdentitiesResponse, error) {
+	rsp, err := c.OrgRolesUpdateRoleIdentities(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseOrgRolesUpdateRoleIdentitiesResponse(rsp)
+}
+
 // PermissionsIndexWithResponse request returning *PermissionsIndexResponse
 func (c *ClientWithResponses) PermissionsIndexWithResponse(ctx context.Context, params *PermissionsIndexParams, reqEditors ...RequestEditorFn) (*PermissionsIndexResponse, error) {
 	rsp, err := c.PermissionsIndex(ctx, params, reqEditors...)
@@ -13140,13 +15727,13 @@ func (c *ClientWithResponses) PermissionsIndexWithResponse(ctx context.Context, 
 	return ParsePermissionsIndexResponse(rsp)
 }
 
-// PermissionsIndexAccountWithResponse request returning *PermissionsIndexAccountResponse
-func (c *ClientWithResponses) PermissionsIndexAccountWithResponse(ctx context.Context, accountId openapi_types.UUID, params *PermissionsIndexAccountParams, reqEditors ...RequestEditorFn) (*PermissionsIndexAccountResponse, error) {
-	rsp, err := c.PermissionsIndexAccount(ctx, accountId, params, reqEditors...)
+// PermissionsByAccountWithResponse request returning *PermissionsByAccountResponse
+func (c *ClientWithResponses) PermissionsByAccountWithResponse(ctx context.Context, accountId openapi_types.UUID, params *PermissionsByAccountParams, reqEditors ...RequestEditorFn) (*PermissionsByAccountResponse, error) {
+	rsp, err := c.PermissionsByAccount(ctx, accountId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParsePermissionsIndexAccountResponse(rsp)
+	return ParsePermissionsByAccountResponse(rsp)
 }
 
 // PermissionsRevokeWithResponse request returning *PermissionsRevokeResponse
@@ -13245,6 +15832,23 @@ func (c *ClientWithResponses) ResourcesCreateWithResponse(ctx context.Context, b
 	return ParseResourcesCreateResponse(rsp)
 }
 
+// ResourcesBulkUpdateWithBodyWithResponse request with arbitrary body returning *ResourcesBulkUpdateResponse
+func (c *ClientWithResponses) ResourcesBulkUpdateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResourcesBulkUpdateResponse, error) {
+	rsp, err := c.ResourcesBulkUpdateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResourcesBulkUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) ResourcesBulkUpdateWithResponse(ctx context.Context, body ResourcesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*ResourcesBulkUpdateResponse, error) {
+	rsp, err := c.ResourcesBulkUpdate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseResourcesBulkUpdateResponse(rsp)
+}
+
 // ResourcesDeleteWithResponse request returning *ResourcesDeleteResponse
 func (c *ClientWithResponses) ResourcesDeleteWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ResourcesDeleteResponse, error) {
 	rsp, err := c.ResourcesDelete(ctx, id, reqEditors...)
@@ -13306,6 +15910,23 @@ func (c *ClientWithResponses) RolesCreateWithResponse(ctx context.Context, body 
 	return ParseRolesCreateResponse(rsp)
 }
 
+// RolesBulkUpdateWithBodyWithResponse request with arbitrary body returning *RolesBulkUpdateResponse
+func (c *ClientWithResponses) RolesBulkUpdateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RolesBulkUpdateResponse, error) {
+	rsp, err := c.RolesBulkUpdateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRolesBulkUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) RolesBulkUpdateWithResponse(ctx context.Context, body RolesBulkUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*RolesBulkUpdateResponse, error) {
+	rsp, err := c.RolesBulkUpdate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRolesBulkUpdateResponse(rsp)
+}
+
 // RoleDeleteWithResponse request returning *RoleDeleteResponse
 func (c *ClientWithResponses) RoleDeleteWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*RoleDeleteResponse, error) {
 	rsp, err := c.RoleDelete(ctx, id, reqEditors...)
@@ -13341,6 +15962,50 @@ func (c *ClientWithResponses) RolesUpdateWithResponse(ctx context.Context, id op
 	return ParseRolesUpdateResponse(rsp)
 }
 
+// TasksIndexWithResponse request returning *TasksIndexResponse
+func (c *ClientWithResponses) TasksIndexWithResponse(ctx context.Context, params *TasksIndexParams, reqEditors ...RequestEditorFn) (*TasksIndexResponse, error) {
+	rsp, err := c.TasksIndex(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTasksIndexResponse(rsp)
+}
+
+// TasksArchiveWithResponse request returning *TasksArchiveResponse
+func (c *ClientWithResponses) TasksArchiveWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*TasksArchiveResponse, error) {
+	rsp, err := c.TasksArchive(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTasksArchiveResponse(rsp)
+}
+
+// TasksShowWithResponse request returning *TasksShowResponse
+func (c *ClientWithResponses) TasksShowWithResponse(ctx context.Context, id openapi_types.UUID, params *TasksShowParams, reqEditors ...RequestEditorFn) (*TasksShowResponse, error) {
+	rsp, err := c.TasksShow(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTasksShowResponse(rsp)
+}
+
+// TasksUpdateWithBodyWithResponse request with arbitrary body returning *TasksUpdateResponse
+func (c *ClientWithResponses) TasksUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TasksUpdateResponse, error) {
+	rsp, err := c.TasksUpdateWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTasksUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) TasksUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body TasksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*TasksUpdateResponse, error) {
+	rsp, err := c.TasksUpdate(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTasksUpdateResponse(rsp)
+}
+
 // UsersIndexWithResponse request returning *UsersIndexResponse
 func (c *ClientWithResponses) UsersIndexWithResponse(ctx context.Context, params *UsersIndexParams, reqEditors ...RequestEditorFn) (*UsersIndexResponse, error) {
 	rsp, err := c.UsersIndex(ctx, params, reqEditors...)
@@ -13348,6 +16013,15 @@ func (c *ClientWithResponses) UsersIndexWithResponse(ctx context.Context, params
 		return nil, err
 	}
 	return ParseUsersIndexResponse(rsp)
+}
+
+// UsersGetUserPersonalAccessTokensWithResponse request returning *UsersGetUserPersonalAccessTokensResponse
+func (c *ClientWithResponses) UsersGetUserPersonalAccessTokensWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*UsersGetUserPersonalAccessTokensResponse, error) {
+	rsp, err := c.UsersGetUserPersonalAccessTokens(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUsersGetUserPersonalAccessTokensResponse(rsp)
 }
 
 // UsersAccountsIndexWithResponse request returning *UsersAccountsIndexResponse
@@ -13446,6 +16120,67 @@ func (c *ClientWithResponses) WorkflowsUpdateWithResponse(ctx context.Context, i
 	return ParseWorkflowsUpdateResponse(rsp)
 }
 
+// WorkflowsWebhooksIndexWithResponse request returning *WorkflowsWebhooksIndexResponse
+func (c *ClientWithResponses) WorkflowsWebhooksIndexWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksIndexResponse, error) {
+	rsp, err := c.WorkflowsWebhooksIndex(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksIndexResponse(rsp)
+}
+
+// WorkflowsWebhooksCreateWithBodyWithResponse request with arbitrary body returning *WorkflowsWebhooksCreateResponse
+func (c *ClientWithResponses) WorkflowsWebhooksCreateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksCreateResponse, error) {
+	rsp, err := c.WorkflowsWebhooksCreateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksCreateResponse(rsp)
+}
+
+func (c *ClientWithResponses) WorkflowsWebhooksCreateWithResponse(ctx context.Context, body WorkflowsWebhooksCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksCreateResponse, error) {
+	rsp, err := c.WorkflowsWebhooksCreate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksCreateResponse(rsp)
+}
+
+// WorkflowsWebhooksDestroyWithResponse request returning *WorkflowsWebhooksDestroyResponse
+func (c *ClientWithResponses) WorkflowsWebhooksDestroyWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksDestroyResponse, error) {
+	rsp, err := c.WorkflowsWebhooksDestroy(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksDestroyResponse(rsp)
+}
+
+// WorkflowsWebhooksShowWithResponse request returning *WorkflowsWebhooksShowResponse
+func (c *ClientWithResponses) WorkflowsWebhooksShowWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksShowResponse, error) {
+	rsp, err := c.WorkflowsWebhooksShow(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksShowResponse(rsp)
+}
+
+// WorkflowsWebhooksUpdateWithBodyWithResponse request with arbitrary body returning *WorkflowsWebhooksUpdateResponse
+func (c *ClientWithResponses) WorkflowsWebhooksUpdateWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksUpdateResponse, error) {
+	rsp, err := c.WorkflowsWebhooksUpdateWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) WorkflowsWebhooksUpdateWithResponse(ctx context.Context, id openapi_types.UUID, body WorkflowsWebhooksUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsWebhooksUpdateResponse, error) {
+	rsp, err := c.WorkflowsWebhooksUpdate(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsWebhooksUpdateResponse(rsp)
+}
+
 // ParseAccessRequestForwardsIndexResponse parses an HTTP response from a AccessRequestForwardsIndexWithResponse call
 func ParseAccessRequestForwardsIndexResponse(rsp *http.Response) (*AccessRequestForwardsIndexResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -13499,6 +16234,32 @@ func ParseAccessRequestForwardsCreateResponse(rsp *http.Response) (*AccessReques
 			return nil, err
 		}
 		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAccessRequestForwardUserResponse parses an HTTP response from a AccessRequestForwardUserWithResponse call
+func ParseAccessRequestForwardUserResponse(rsp *http.Response) (*AccessRequestForwardUserResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AccessRequestForwardUserResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ForwardResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	}
 
@@ -13898,7 +16659,7 @@ func ParseAgentTokensRotateResponse(rsp *http.Response) (*AgentTokensRotateRespo
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest AgentTokenRotateResponseSchema
+		var dest AgentTokenCreateResponseSchema
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -13951,6 +16712,188 @@ func ParseAuditLogsSearchResponse(rsp *http.Response) (*AuditLogsSearchResponse,
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest AuditLogResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAuditWebhooksIndexResponse parses an HTTP response from a AuditWebhooksIndexWithResponse call
+func ParseAuditWebhooksIndexResponse(rsp *http.Response) (*AuditWebhooksIndexResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuditWebhooksIndexResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetPublicAuditLogsWebhooksResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAuditWebhooksCreateResponse parses an HTTP response from a AuditWebhooksCreateWithResponse call
+func ParseAuditWebhooksCreateResponse(rsp *http.Response) (*AuditWebhooksCreateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuditWebhooksCreateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetPublicAuditLogsWebhookResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAuditWebhooksDestroyResponse parses an HTTP response from a AuditWebhooksDestroyWithResponse call
+func ParseAuditWebhooksDestroyResponse(rsp *http.Response) (*AuditWebhooksDestroyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuditWebhooksDestroyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetPublicAuditLogsWebhookResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAuditWebhooksShowResponse parses an HTTP response from a AuditWebhooksShowWithResponse call
+func ParseAuditWebhooksShowResponse(rsp *http.Response) (*AuditWebhooksShowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuditWebhooksShowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetPublicAuditLogsWebhookResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAuditWebhooksUpdateResponse parses an HTTP response from a AuditWebhooksUpdateWithResponse call
+func ParseAuditWebhooksUpdateResponse(rsp *http.Response) (*AuditWebhooksUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuditWebhooksUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetPublicAuditLogsWebhookResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAuditWebhooksEnableResponse parses an HTTP response from a AuditWebhooksEnableWithResponse call
+func ParseAuditWebhooksEnableResponse(rsp *http.Response) (*AuditWebhooksEnableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AuditWebhooksEnableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OkResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBulkOperationsShowResponse parses an HTTP response from a BulkOperationsShowWithResponse call
+func ParseBulkOperationsShowResponse(rsp *http.Response) (*BulkOperationsShowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BulkOperationsShowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BulkOperationStatusResponseSchema
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -14091,6 +17034,32 @@ func ParseBundlesUpdateResponse(rsp *http.Response) (*BundlesUpdateResponse, err
 	return response, nil
 }
 
+// ParseChatsGetChannelsResponse parses an HTTP response from a ChatsGetChannelsWithResponse call
+func ParseChatsGetChannelsResponse(rsp *http.Response) (*ChatsGetChannelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ChatsGetChannelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseDirectoryGroupsIndexResponse parses an HTTP response from a DirectoryGroupsIndexWithResponse call
 func ParseDirectoryGroupsIndexResponse(rsp *http.Response) (*DirectoryGroupsIndexResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -14107,6 +17076,32 @@ func ParseDirectoryGroupsIndexResponse(rsp *http.Response) (*DirectoryGroupsInde
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest DirectoryGroupIndexResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEligibleJitAccessIndexResponse parses an HTTP response from a EligibleJitAccessIndexWithResponse call
+func ParseEligibleJitAccessIndexResponse(rsp *http.Response) (*EligibleJitAccessIndexResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EligibleJitAccessIndexResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EligibleJitAccessIndexResponseSchema
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -14163,6 +17158,39 @@ func ParseIntegrationsCreateResponse(rsp *http.Response) (*IntegrationsCreateRes
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseIntegrationsBulkUpdateResponse parses an HTTP response from a IntegrationsBulkUpdateWithResponse call
+func ParseIntegrationsBulkUpdateResponse(rsp *http.Response) (*IntegrationsBulkUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &IntegrationsBulkUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest BulkOperationQueuedResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
 
 	}
 
@@ -14247,6 +17275,48 @@ func ParseIntegrationsUpdateResponse(rsp *http.Response) (*IntegrationsUpdateRes
 	return response, nil
 }
 
+// ParseOrgRolesIndexResponse parses an HTTP response from a OrgRolesIndexWithResponse call
+func ParseOrgRolesIndexResponse(rsp *http.Response) (*OrgRolesIndexResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &OrgRolesIndexResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetOrgRolesResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseOrgRolesUpdateRoleIdentitiesResponse parses an HTTP response from a OrgRolesUpdateRoleIdentitiesWithResponse call
+func ParseOrgRolesUpdateRoleIdentitiesResponse(rsp *http.Response) (*OrgRolesUpdateRoleIdentitiesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &OrgRolesUpdateRoleIdentitiesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParsePermissionsIndexResponse parses an HTTP response from a PermissionsIndexWithResponse call
 func ParsePermissionsIndexResponse(rsp *http.Response) (*PermissionsIndexResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -14273,15 +17343,15 @@ func ParsePermissionsIndexResponse(rsp *http.Response) (*PermissionsIndexRespons
 	return response, nil
 }
 
-// ParsePermissionsIndexAccountResponse parses an HTTP response from a PermissionsIndexAccountWithResponse call
-func ParsePermissionsIndexAccountResponse(rsp *http.Response) (*PermissionsIndexAccountResponse, error) {
+// ParsePermissionsByAccountResponse parses an HTTP response from a PermissionsByAccountWithResponse call
+func ParsePermissionsByAccountResponse(rsp *http.Response) (*PermissionsByAccountResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &PermissionsIndexAccountResponse{
+	response := &PermissionsByAccountResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -14507,6 +17577,32 @@ func ParseResourcesCreateResponse(rsp *http.Response) (*ResourcesCreateResponse,
 	return response, nil
 }
 
+// ParseResourcesBulkUpdateResponse parses an HTTP response from a ResourcesBulkUpdateWithResponse call
+func ParseResourcesBulkUpdateResponse(rsp *http.Response) (*ResourcesBulkUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ResourcesBulkUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest BulkOperationQueuedResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseResourcesDeleteResponse parses an HTTP response from a ResourcesDeleteWithResponse call
 func ParseResourcesDeleteResponse(rsp *http.Response) (*ResourcesDeleteResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -14644,6 +17740,32 @@ func ParseRolesCreateResponse(rsp *http.Response) (*RolesCreateResponse, error) 
 	return response, nil
 }
 
+// ParseRolesBulkUpdateResponse parses an HTTP response from a RolesBulkUpdateWithResponse call
+func ParseRolesBulkUpdateResponse(rsp *http.Response) (*RolesBulkUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RolesBulkUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest IntegrationResourceRolesBulkUpdateResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseRoleDeleteResponse parses an HTTP response from a RoleDeleteWithResponse call
 func ParseRoleDeleteResponse(rsp *http.Response) (*RoleDeleteResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -14722,6 +17844,110 @@ func ParseRolesUpdateResponse(rsp *http.Response) (*RolesUpdateResponse, error) 
 	return response, nil
 }
 
+// ParseTasksIndexResponse parses an HTTP response from a TasksIndexWithResponse call
+func ParseTasksIndexResponse(rsp *http.Response) (*TasksIndexResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TasksIndexResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TasksIndexResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTasksArchiveResponse parses an HTTP response from a TasksArchiveWithResponse call
+func ParseTasksArchiveResponse(rsp *http.Response) (*TasksArchiveResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TasksArchiveResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SingleTaskIndexResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTasksShowResponse parses an HTTP response from a TasksShowWithResponse call
+func ParseTasksShowResponse(rsp *http.Response) (*TasksShowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TasksShowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SingleTaskIndexResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseTasksUpdateResponse parses an HTTP response from a TasksUpdateWithResponse call
+func ParseTasksUpdateResponse(rsp *http.Response) (*TasksUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &TasksUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SingleTaskIndexResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseUsersIndexResponse parses an HTTP response from a UsersIndexWithResponse call
 func ParseUsersIndexResponse(rsp *http.Response) (*UsersIndexResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -14738,6 +17964,32 @@ func ParseUsersIndexResponse(rsp *http.Response) (*UsersIndexResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest GetUsersResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUsersGetUserPersonalAccessTokensResponse parses an HTTP response from a UsersGetUserPersonalAccessTokensWithResponse call
+func ParseUsersGetUserPersonalAccessTokensResponse(rsp *http.Response) (*UsersGetUserPersonalAccessTokensResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UsersGetUserPersonalAccessTokensResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetUserAccessTokensResponseSchema
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -14953,6 +18205,136 @@ func ParseWorkflowsUpdateResponse(rsp *http.Response) (*WorkflowsUpdateResponse,
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest FullWorkflowResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWorkflowsWebhooksIndexResponse parses an HTTP response from a WorkflowsWebhooksIndexWithResponse call
+func ParseWorkflowsWebhooksIndexResponse(rsp *http.Response) (*WorkflowsWebhooksIndexResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WorkflowsWebhooksIndexResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetWorkflowsWebhooksResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWorkflowsWebhooksCreateResponse parses an HTTP response from a WorkflowsWebhooksCreateWithResponse call
+func ParseWorkflowsWebhooksCreateResponse(rsp *http.Response) (*WorkflowsWebhooksCreateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WorkflowsWebhooksCreateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetWorkflowsWebhookResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWorkflowsWebhooksDestroyResponse parses an HTTP response from a WorkflowsWebhooksDestroyWithResponse call
+func ParseWorkflowsWebhooksDestroyResponse(rsp *http.Response) (*WorkflowsWebhooksDestroyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WorkflowsWebhooksDestroyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OkResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWorkflowsWebhooksShowResponse parses an HTTP response from a WorkflowsWebhooksShowWithResponse call
+func ParseWorkflowsWebhooksShowResponse(rsp *http.Response) (*WorkflowsWebhooksShowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WorkflowsWebhooksShowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetWorkflowsWebhookResponseSchema
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWorkflowsWebhooksUpdateResponse parses an HTTP response from a WorkflowsWebhooksUpdateWithResponse call
+func ParseWorkflowsWebhooksUpdateResponse(rsp *http.Response) (*WorkflowsWebhooksUpdateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WorkflowsWebhooksUpdateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest GetWorkflowsWebhookResponseSchema
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

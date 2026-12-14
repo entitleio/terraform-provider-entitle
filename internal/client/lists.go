@@ -1,19 +1,17 @@
 package client
 
-// Hand-written list calls for resources, roles and integrations. They support
-// the newer query parameters (ids, idsOperator, afterId, role filters) that are not yet in
-// the OpenAPI specification used to generate entitle.gen.go, and the resources
-// list returns full items (same fields as GET /public/v1/resources/{id}).
+// List calls for resources, roles and integrations on top of the generated
+// client: ListQuery is the provider-facing query, converted per endpoint into
+// the generated ...IndexParams, and ListAll / ListAllPaged read every page.
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
@@ -31,8 +29,8 @@ const (
 	IDsOperatorIsNot IDsOperator = "isNot"
 )
 
-// Defaults sent for unset filter operators (idsOperator defaults to
-// IDsOperatorIs), so results do not depend on the API's own defaults.
+// Defaults sent for unset filter operators, so results do not depend on the
+// API's own defaults. An operator is only sent together with its values.
 const (
 	DefaultOperator           = "is"
 	DefaultMaintainerOperator = "contains"
@@ -86,77 +84,6 @@ type ListQuery struct {
 	ResourceTags         []string
 	ResourceTagsOperator string // is, isNot
 	ResourceTagsRelation string // and, or
-}
-
-// Values encodes the query. ids is sent as a comma-separated list.
-func (q ListQuery) Values() url.Values {
-	v := url.Values{}
-	if len(q.IDs) > 0 {
-		v.Set("ids", strings.Join(q.IDs, ","))
-	}
-	setOperator(v, "idsOperator", string(q.IDsOperator), q.IDs)
-	if q.AfterID != "" {
-		v.Set("afterId", q.AfterID)
-	}
-	if q.Page > 0 {
-		v.Set("page", strconv.Itoa(q.Page))
-	}
-	if q.PerPage > 0 {
-		v.Set("perPage", strconv.Itoa(q.PerPage))
-	}
-	if q.Search != "" {
-		v.Set("search", q.Search)
-	}
-	if q.ExternalID != "" {
-		v.Set("externalId", q.ExternalID)
-	}
-	if q.IntegrationID != "" {
-		v.Set("integrationId", q.IntegrationID)
-	}
-	if q.ResourceID != "" {
-		v.Set("resourceId", q.ResourceID)
-	}
-	if q.Requestable != nil {
-		v.Set("requestable", strconv.FormatBool(*q.Requestable))
-	}
-	setList(v, "workflowId", q.WorkflowIDs)
-	setOperator(v, "workflowIdOperator", q.WorkflowIDOperator, q.WorkflowIDs)
-	setList(v, "resourceType", q.ResourceTypes)
-	setOperator(v, "resourceTypeOperator", q.ResourceTypeOperator, q.ResourceTypes)
-	setList(v, "resourceTags", q.ResourceTags)
-	setOperator(v, "resourceTagsOperator", q.ResourceTagsOperator, q.ResourceTags)
-	setOperator(v, "resourceTagsRelation", q.ResourceTagsRelation, q.ResourceTags)
-	setList(v, "ownerId", q.OwnerIDs)
-	setOperator(v, "ownerIdOperator", q.OwnerIDOperator, q.OwnerIDs)
-	setList(v, "maintainerId", q.MaintainerIDs)
-	setOperator(v, "maintainerIdOperator", q.MaintainerIDOperator, q.MaintainerIDs)
-	setList(v, "type", q.Types)
-	setOperator(v, "typeOperator", q.TypeOperator, q.Types)
-	setList(v, "tags", q.Tags)
-	setOperator(v, "tagsOperator", q.TagsOperator, q.Tags)
-	setOperator(v, "tagsRelation", q.TagsRelation, q.Tags)
-	setList(v, "name", q.Names)
-	setOperator(v, "nameOperator", q.NameOperator, q.Names)
-	setOperator(v, "nameRelation", q.NameRelation, q.Names)
-	setList(v, "applicationId", q.ApplicationIDs)
-	setOperator(v, "applicationIdOperator", q.ApplicationIDOperator, q.ApplicationIDs)
-	return v
-}
-
-// setList sends values as a repeated parameter, so values containing commas
-// (resource types and tags are free text) are not split by the API.
-func setList(v url.Values, key string, values []string) {
-	if len(values) > 0 {
-		v[key] = append([]string(nil), values...)
-	}
-}
-
-// setOperator sets an operator or relation only together with the values it
-// applies to: the API rejects an operator without them.
-func setOperator(v url.Values, key, op string, values []string) {
-	if op != "" && len(values) > 0 {
-		v.Set(key, op)
-	}
 }
 
 // ListFunc performs one list call.
@@ -274,115 +201,263 @@ func (r ListResponse[T]) StatusCode() int {
 	return 0
 }
 
-func list[T any](ctx context.Context, c *ClientWithResponses, path string, q ListQuery) (*ListResponse[T], error) {
-	if q.IDsOperator == "" {
-		q.IDsOperator = IDsOperatorIs
+// ResourcesListWithResponse calls GET /public/v1/resources. Items carry every
+// field of GET /public/v1/resources/{id}. Without integrationId it lists the
+// resources of every integration.
+func (c *ClientWithResponses) ResourcesListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[IntegrationResourceDetailedListItemResponseSchema], error) {
+	params, err := q.resourcesParams()
+	if err != nil {
+		return nil, err
 	}
-	if encoded := q.Values().Encode(); encoded != "" {
-		path += "?" + encoded
+	editors, err := workflowIDEditors(q.WorkflowIDs)
+	if err != nil {
+		return nil, err
 	}
-
-	httpResp, body, err := c.doJSON(ctx, http.MethodGet, path, nil)
+	r, err := c.ResourcesIndexWithResponse(ctx, params, editors...)
 	if err != nil {
 		return nil, err
 	}
 
-	resp := &ListResponse[T]{Body: body, HTTPResponse: httpResp}
-	if httpResp.StatusCode == http.StatusOK {
-		var dest struct {
-			Pagination *PaginationResponseSchema `json:"pagination"`
-			Result     []T                       `json:"result"`
-		}
-		if err := json.Unmarshal(body, &dest); err != nil {
-			return nil, fmt.Errorf("decoding list response from %s: %w", path, err)
-		}
-		resp.Pagination, resp.Result = dest.Pagination, dest.Result
+	out := &ListResponse[IntegrationResourceDetailedListItemResponseSchema]{Body: r.Body, HTTPResponse: r.HTTPResponse}
+	if r.JSON200 != nil {
+		out.Pagination, out.Result = &r.JSON200.Pagination, r.JSON200.Result
 	}
-	return resp, nil
-}
-
-// ResourcesListWithResponse calls GET /public/v1/resources. Items carry every
-// field of GET /public/v1/resources/{id}. Without integrationId it lists the
-// resources of every integration.
-func (c *ClientWithResponses) ResourcesListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[IntegrationResourceResultSchema], error) {
-	return list[IntegrationResourceResultSchema](ctx, c, "/public/v1/resources", q.withResourceDefaults())
-}
-
-// withResourceDefaults fills the unset resource filter operators with
-// DefaultOperator, DefaultMaintainerOperator and DefaultTagsRelation.
-func (q ListQuery) withResourceDefaults() ListQuery {
-	for _, op := range []*string{&q.WorkflowIDOperator, &q.OwnerIDOperator, &q.TypeOperator, &q.TagsOperator} {
-		if *op == "" {
-			*op = DefaultOperator
-		}
-	}
-	if q.MaintainerIDOperator == "" {
-		q.MaintainerIDOperator = DefaultMaintainerOperator
-	}
-	if q.TagsRelation == "" {
-		q.TagsRelation = DefaultTagsRelation
-	}
-	return q
+	return out, nil
 }
 
 // RolesListWithResponse calls GET /public/v1/roles.
-func (c *ClientWithResponses) RolesListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[IntegrationResourceRoleListItemResponseSchema], error) {
-	return list[IntegrationResourceRoleListItemResponseSchema](ctx, c, "/public/v1/roles", q.withRoleDefaults())
-}
-
-// withRoleDefaults fills the unset role filter operators with DefaultOperator
-// and DefaultTagsRelation.
-func (q ListQuery) withRoleDefaults() ListQuery {
-	for _, op := range []*string{&q.WorkflowIDOperator, &q.ResourceTypeOperator, &q.ResourceTagsOperator} {
-		if *op == "" {
-			*op = DefaultOperator
-		}
+func (c *ClientWithResponses) RolesListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[IntegrationResourceRoleListResultSchema], error) {
+	params, err := q.rolesParams()
+	if err != nil {
+		return nil, err
 	}
-	if q.ResourceTagsRelation == "" {
-		q.ResourceTagsRelation = DefaultTagsRelation
+	editors, err := workflowIDEditors(q.WorkflowIDs)
+	if err != nil {
+		return nil, err
 	}
-	return q
-}
+	r, err := c.RolesIndexWithResponse(ctx, params, editors...)
+	if err != nil {
+		return nil, err
+	}
 
-// BulkIntegrationItem is an integration list item with the fields the bulk
-// settings resource manages. Owner and workflow are pointers so that a null
-// value is distinguishable from an unset one.
-type BulkIntegrationItem struct {
-	Id          openapi_types.UUID                         `json:"id"`
-	Name        string                                     `json:"name"`
-	Requestable bool                                       `json:"requestable"`
-	Workflow    *WorkflowResponseSchema                    `json:"workflow"`
-	Owner       *EntityResponseSchema                      `json:"owner"`
-	Maintainers []IntegrationResultSchema_Maintainers_Item `json:"maintainers"`
-}
-
-// IntegrationsBulkListWithResponse calls GET /public/v1/integrations and decodes
-// the full items the bulk settings resource needs.
-func (c *ClientWithResponses) IntegrationsBulkListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[BulkIntegrationItem], error) {
-	return list[BulkIntegrationItem](ctx, c, "/public/v1/integrations", q.withIntegrationDefaults())
+	out := &ListResponse[IntegrationResourceRoleListResultSchema]{Body: r.Body, HTTPResponse: r.HTTPResponse}
+	if r.JSON200 != nil {
+		out.Pagination, out.Result = &r.JSON200.Pagination, r.JSON200.Result
+	}
+	return out, nil
 }
 
 // IntegrationsListWithResponse calls GET /public/v1/integrations.
-func (c *ClientWithResponses) IntegrationsListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[IntegrationBaseResponseSchema], error) {
-	return list[IntegrationBaseResponseSchema](ctx, c, "/public/v1/integrations", q.withIntegrationDefaults())
+func (c *ClientWithResponses) IntegrationsListWithResponse(ctx context.Context, q ListQuery) (*ListResponse[IntegrationListItemResponseSchema], error) {
+	params, err := q.integrationsParams()
+	if err != nil {
+		return nil, err
+	}
+	r, err := c.IntegrationsIndexWithResponse(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &ListResponse[IntegrationListItemResponseSchema]{Body: r.Body, HTTPResponse: r.HTTPResponse}
+	if r.JSON200 != nil {
+		out.Pagination, out.Result = &r.JSON200.Pagination, r.JSON200.Result
+	}
+	return out, nil
 }
 
-// withIntegrationDefaults fills the unset integration filter operators with
-// DefaultOperator, DefaultMaintainerOperator, DefaultNameOperator and DefaultNameRelation.
-func (q ListQuery) withIntegrationDefaults() ListQuery {
-	for _, op := range []*string{&q.WorkflowIDOperator, &q.OwnerIDOperator, &q.ApplicationIDOperator} {
-		if *op == "" {
-			*op = DefaultOperator
+// resourcesParams converts the query into GET /public/v1/resources parameters.
+func (q ListQuery) resourcesParams() (*ResourcesIndexParams, error) {
+	var (
+		p   ResourcesIndexParams
+		err error
+	)
+	p.Page, p.PerPage, p.Search, p.ExternalId = intPtr(q.Page), intPtr(q.PerPage), strPtr(q.Search), strPtr(q.ExternalID)
+	p.Requestable = q.Requestable
+	if p.AfterId, err = uuidPtr("afterId", q.AfterID); err != nil {
+		return nil, err
+	}
+	if p.IntegrationId, err = uuidPtr("integrationId", q.IntegrationID); err != nil {
+		return nil, err
+	}
+	if p.Ids, err = uuidsPtr("ids", q.IDs); err != nil {
+		return nil, err
+	}
+	p.IdsOperator = operator[ResourcesIndexParamsIdsOperator](q.IDs, string(q.IDsOperator), string(IDsOperatorIs))
+	// p.WorkflowId stays unset: workflowIDEditors sends it. Validated here so
+	// an invalid ID fails like the other parameters.
+	if _, err = uuidsPtr("workflowId", q.WorkflowIDs); err != nil {
+		return nil, err
+	}
+	p.WorkflowIdOperator = operator[ResourcesIndexParamsWorkflowIdOperator](q.WorkflowIDs, q.WorkflowIDOperator, DefaultOperator)
+	if p.OwnerId, err = uuidsPtr("ownerId", q.OwnerIDs); err != nil {
+		return nil, err
+	}
+	p.OwnerIdOperator = operator[ResourcesIndexParamsOwnerIdOperator](q.OwnerIDs, q.OwnerIDOperator, DefaultOperator)
+	if p.MaintainerId, err = uuidsPtr("maintainerId", q.MaintainerIDs); err != nil {
+		return nil, err
+	}
+	p.MaintainerIdOperator = operator[ResourcesIndexParamsMaintainerIdOperator](q.MaintainerIDs, q.MaintainerIDOperator, DefaultMaintainerOperator)
+	p.Type = slicePtr(q.Types)
+	p.TypeOperator = operator[ResourcesIndexParamsTypeOperator](q.Types, q.TypeOperator, DefaultOperator)
+	p.Tags = slicePtr(q.Tags)
+	p.TagsOperator = operator[ResourcesIndexParamsTagsOperator](q.Tags, q.TagsOperator, DefaultOperator)
+	p.TagsRelation = operator[ResourcesIndexParamsTagsRelation](q.Tags, q.TagsRelation, DefaultTagsRelation)
+	return &p, nil
+}
+
+// rolesParams converts the query into GET /public/v1/roles parameters.
+func (q ListQuery) rolesParams() (*RolesIndexParams, error) {
+	var (
+		p   RolesIndexParams
+		err error
+	)
+	p.Page, p.PerPage, p.Search, p.ExternalId = intPtr(q.Page), intPtr(q.PerPage), strPtr(q.Search), strPtr(q.ExternalID)
+	p.Requestable = q.Requestable
+	if p.AfterId, err = uuidPtr("afterId", q.AfterID); err != nil {
+		return nil, err
+	}
+	if p.ResourceId, err = uuidPtr("resourceId", q.ResourceID); err != nil {
+		return nil, err
+	}
+	if p.IntegrationId, err = uuidPtr("integrationId", q.IntegrationID); err != nil {
+		return nil, err
+	}
+	if p.Ids, err = uuidsPtr("ids", q.IDs); err != nil {
+		return nil, err
+	}
+	p.IdsOperator = operator[RolesIndexParamsIdsOperator](q.IDs, string(q.IDsOperator), string(IDsOperatorIs))
+	// p.WorkflowId stays unset: workflowIDEditors sends it. Validated here so
+	// an invalid ID fails like the other parameters.
+	if _, err = uuidsPtr("workflowId", q.WorkflowIDs); err != nil {
+		return nil, err
+	}
+	p.WorkflowIdOperator = operator[RolesIndexParamsWorkflowIdOperator](q.WorkflowIDs, q.WorkflowIDOperator, DefaultOperator)
+	p.ResourceType = slicePtr(q.ResourceTypes)
+	p.ResourceTypeOperator = operator[RolesIndexParamsResourceTypeOperator](q.ResourceTypes, q.ResourceTypeOperator, DefaultOperator)
+	p.ResourceTags = slicePtr(q.ResourceTags)
+	p.ResourceTagsOperator = operator[RolesIndexParamsResourceTagsOperator](q.ResourceTags, q.ResourceTagsOperator, DefaultOperator)
+	p.ResourceTagsRelation = operator[RolesIndexParamsResourceTagsRelation](q.ResourceTags, q.ResourceTagsRelation, DefaultTagsRelation)
+	return &p, nil
+}
+
+// integrationsParams converts the query into GET /public/v1/integrations
+// parameters. The endpoint has no search, external ID or scope.
+func (q ListQuery) integrationsParams() (*IntegrationsIndexParams, error) {
+	var (
+		p   IntegrationsIndexParams
+		err error
+	)
+	p.Page, p.PerPage = intPtr(q.Page), intPtr(q.PerPage)
+	p.Requestable = q.Requestable
+	if p.AfterId, err = uuidPtr("afterId", q.AfterID); err != nil {
+		return nil, err
+	}
+	if p.Ids, err = uuidsPtr("ids", q.IDs); err != nil {
+		return nil, err
+	}
+	p.IdsOperator = operator[IntegrationsIndexParamsIdsOperator](q.IDs, string(q.IDsOperator), string(IDsOperatorIs))
+	p.Name = slicePtr(q.Names)
+	p.NameOperator = operator[IntegrationsIndexParamsNameOperator](q.Names, q.NameOperator, DefaultNameOperator)
+	p.NameRelation = operator[IntegrationsIndexParamsNameRelation](q.Names, q.NameRelation, DefaultNameRelation)
+	if p.WorkflowId, err = uuidsPtr("workflowId", q.WorkflowIDs); err != nil {
+		return nil, err
+	}
+	p.WorkflowIdOperator = operator[IntegrationsIndexParamsWorkflowIdOperator](q.WorkflowIDs, q.WorkflowIDOperator, DefaultOperator)
+	if p.OwnerId, err = uuidsPtr("ownerId", q.OwnerIDs); err != nil {
+		return nil, err
+	}
+	p.OwnerIdOperator = operator[IntegrationsIndexParamsOwnerIdOperator](q.OwnerIDs, q.OwnerIDOperator, DefaultOperator)
+	if p.MaintainerId, err = uuidsPtr("maintainerId", q.MaintainerIDs); err != nil {
+		return nil, err
+	}
+	p.MaintainerIdOperator = operator[IntegrationsIndexParamsMaintainerIdOperator](q.MaintainerIDs, q.MaintainerIDOperator, DefaultMaintainerOperator)
+	if p.ApplicationId, err = uuidsPtr("applicationId", q.ApplicationIDs); err != nil {
+		return nil, err
+	}
+	p.ApplicationIdOperator = operator[IntegrationsIndexParamsApplicationIdOperator](q.ApplicationIDs, q.ApplicationIDOperator, DefaultOperator)
+	return &p, nil
+}
+
+// operator returns the operator (or relation) to send for a filter: nil when
+// the filter has no values (the API rejects an operator without them),
+// otherwise op, or def when op is unset.
+func operator[T ~string](values []string, op, def string) *T {
+	if len(values) == 0 {
+		return nil
+	}
+	if op == "" {
+		op = def
+	}
+	v := T(op)
+	return &v
+}
+
+func intPtr(n int) *int {
+	if n <= 0 {
+		return nil
+	}
+	return &n
+}
+
+func strPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func slicePtr(in []string) *[]string {
+	if len(in) == 0 {
+		return nil
+	}
+	out := append([]string(nil), in...)
+	return &out
+}
+
+func uuidPtr(name, s string) (*openapi_types.UUID, error) {
+	if s == "" {
+		return nil, nil
+	}
+	id, err := uuid.Parse(s)
+	if err != nil {
+		return nil, fmt.Errorf("%s: invalid UUID %q: %w", name, s, err)
+	}
+	return &id, nil
+}
+
+func uuidsPtr(name string, in []string) (*[]openapi_types.UUID, error) {
+	if len(in) == 0 {
+		return nil, nil
+	}
+	out := make([]openapi_types.UUID, len(in))
+	for i, s := range in {
+		id, err := uuid.Parse(s)
+		if err != nil {
+			return nil, fmt.Errorf("%s: invalid UUID %q: %w", name, s, err)
 		}
+		out[i] = id
 	}
-	if q.MaintainerIDOperator == "" {
-		q.MaintainerIDOperator = DefaultMaintainerOperator
+	return &out, nil
+}
+
+// workflowIDEditors returns a request editor that adds the workflowId filter
+// of GET /public/v1/roles and /public/v1/resources. The spec allows null items
+// there ("no workflow of its own"), so the generated parameter is
+// []nullable.Nullable[UUID], which the oapi-codegen runtime cannot serialize
+// into a query string. The provider only sends UUIDs, appended to the URL the
+// generated client built (repeated parameter, like its other arrays).
+func workflowIDEditors(ids []string) ([]RequestEditorFn, error) {
+	parsed, err := uuidsPtr("workflowId", ids)
+	if err != nil || parsed == nil {
+		return nil, err
 	}
-	if q.NameOperator == "" {
-		q.NameOperator = DefaultNameOperator
-	}
-	if q.NameRelation == "" {
-		q.NameRelation = DefaultNameRelation
-	}
-	return q
+	return []RequestEditorFn{func(_ context.Context, req *http.Request) error {
+		for _, id := range *parsed {
+			if req.URL.RawQuery != "" {
+				req.URL.RawQuery += "&"
+			}
+			req.URL.RawQuery += "workflowId=" + url.QueryEscape(id.String())
+		}
+		return nil
+	}}, nil
 }

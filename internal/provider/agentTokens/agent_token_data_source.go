@@ -106,7 +106,7 @@ func (d *AgentTokenDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 
 	// Parse the Agent Token ID from the configuration model
-	uid := uuid.MustParse(data.ID.String())
+	uid := uuid.MustParse(data.ID.ValueString())
 
 	// Fetch Agent Token details from the Entitle API
 	agentTokenResp, err := d.client.AgentTokensShowWithResponse(ctx, uid)

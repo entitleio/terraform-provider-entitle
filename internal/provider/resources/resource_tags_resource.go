@@ -16,7 +16,6 @@ import (
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
-	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
 	"github.com/entitleio/terraform-provider-entitle/internal/validators"
 )
 
@@ -248,13 +247,16 @@ func (r *ResourceTagsResource) Delete(ctx context.Context, req resource.DeleteRe
 	bulk.AddNotEditableWarning(&resp.Diagnostics, "resources", res.NotEditable)
 }
 
-// apply runs removals first, then the remaining changes. Removals always skip
-// resources that no longer exist or cannot be edited; changes skip them only
-// when skipMissing (skip_missing_ids) is set. The result lists the skipped IDs.
+// apply runs removals first, then the additions. Removing tags this resource
+// added — from IDs removed from resource_ids, and tags removed from tags on
+// resources that stay — always skips resources that no longer exist or cannot
+// be edited (documented for skip_missing_ids); additions skip them only when
+// skipMissing (skip_missing_ids) is set. The result lists the skipped IDs.
 func (r *ResourceTagsResource) apply(ctx context.Context, p bulk.AdditivePlan, skipMissing bool) (bulk.Result, error) {
+	removals, additions := bulk.SplitRemovals(p.Changes)
 	ops := append(
-		r.operations("remove resource tags", p.Removals, true),
-		r.operations("update resource tags", p.Changes, skipMissing)...,
+		r.operations("remove resource tags", append(slices.Clone(p.Removals), removals...), true),
+		r.operations("update resource tags", additions, skipMissing)...,
 	)
 	res, err := r.executor.RunAll(ctx, ops...)
 	return res, err
@@ -277,7 +279,7 @@ func (r *ResourceTagsResource) values(ctx context.Context, m ResourceTagsResourc
 func (r *ResourceTagsResource) operations(name string, groups []bulk.ChangeGroup, skipMissing bool) []bulk.Operation {
 	ops := make([]bulk.Operation, 0, len(groups))
 	for _, g := range groups {
-		tagsUpdate := &client.BulkTagsUpdate{}
+		tagsUpdate := &client.IntegrationResourcesBulkTagsUpdateSchema{}
 		if len(g.Add) > 0 {
 			add := g.Add
 			tagsUpdate.Add = &add
@@ -291,7 +293,7 @@ func (r *ResourceTagsResource) operations(name string, groups []bulk.ChangeGroup
 			Name:           name,
 			IDs:            g.IDs,
 			SkipMissingIDs: skipMissing,
-			Submit:         bulk.ResourcesUpdate(r.client, client.BulkResourceUpdate{Tags: tagsUpdate}),
+			Submit:         bulk.ResourcesUpdate(r.client, client.IntegrationResourcesBulkUpdateFieldsSchema{Tags: tagsUpdate}),
 		})
 	}
 	return ops
@@ -309,9 +311,10 @@ func (r *ResourceTagsResource) inspect(ctx context.Context, want map[string][]st
 // resource, and "Prod" is a different tag from "prod". Matching more loosely
 // would report a tag as present that the API never wrote, or make a removal
 // that differs in case silently do nothing.
-func resourceTagsPresence(result *client.IntegrationResourceResultSchema, tags []string) (bulk.Presence, error) {
+func resourceTagsPresence(result *client.IntegrationResourceDetailedListItemResponseSchema, tags []string) (bulk.Presence, error) {
 	current := map[string]struct{}{}
-	for _, t := range utils.StringSliceValue(result.UserDefinedTags) {
+	userDefined, _ := result.UserDefinedTags.Get() // null or missing: no custom tags
+	for _, t := range userDefined {
 		current[t] = struct{}{}
 	}
 

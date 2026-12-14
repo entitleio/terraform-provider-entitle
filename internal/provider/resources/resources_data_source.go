@@ -307,13 +307,13 @@ func (d *ResourcesDataSource) Read(ctx context.Context, req datasource.ReadReque
 		query.IntegrationID = data.IntegrationID.ValueString()
 	}
 
-	idOf := func(r client.IntegrationResourceResultSchema) string { return r.Id.String() }
-	nameOf := func(r client.IntegrationResourceResultSchema) string { return r.Name }
+	idOf := func(r client.IntegrationResourceDetailedListItemResponseSchema) string { return r.Id.String() }
+	nameOf := func(r client.IntegrationResourceDetailedListItemResponseSchema) string { return r.Name }
 	searchOnly := data.searchOnly()
 
 	var (
-		items   []client.IntegrationResourceResultSchema
-		apiResp *client.ListResponse[client.IntegrationResourceResultSchema]
+		items   []client.IntegrationResourceDetailedListItemResponseSchema
+		apiResp *client.ListResponse[client.IntegrationResourceDetailedListItemResponseSchema]
 		err     error
 	)
 	if searchOnly {
@@ -356,14 +356,9 @@ func (d *ResourcesDataSource) Read(ctx context.Context, req datasource.ReadReque
 			}
 		}
 
-		var externalID string
-		if r.ExternalId != nil {
-			externalID = *r.ExternalId
-		}
-
 		resources[i] = ResourceListItemModel{
 			ID:          types.StringValue(r.Id.String()),
-			ExternalID:  types.StringValue(externalID),
+			ExternalID:  types.StringValue(r.ExternalId),
 			Name:        types.StringValue(r.Name),
 			Integration: integration,
 		}

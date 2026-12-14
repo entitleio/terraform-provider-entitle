@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/oapi-codegen/nullable"
+
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 )
 
@@ -11,7 +13,10 @@ import (
 func TestResourceTagsPresence(t *testing.T) {
 	custom := []string{"Prod", "pci", " spaced "}
 	system := []string{"prod", "sox"}
-	res := &client.IntegrationResourceResultSchema{UserDefinedTags: &custom, Tags: &system}
+	res := &client.IntegrationResourceDetailedListItemResponseSchema{
+		UserDefinedTags: nullable.NewNullableWithValue(custom),
+		Tags:            nullable.NewNullableWithValue(system),
+	}
 
 	for name, tc := range map[string]struct {
 		wanted []string
@@ -34,9 +39,12 @@ func TestResourceTagsPresence(t *testing.T) {
 		})
 	}
 
-	// No custom tags at all.
-	p, err := resourceTagsPresence(&client.IntegrationResourceResultSchema{Tags: &system}, []string{"prod"})
-	if err != nil || len(p.Values) != 0 {
-		t.Fatalf("got %q, %v; want no values", p.Values, err)
+	// No custom tags at all: missing or null.
+	for _, udt := range []nullable.Nullable[[]string]{nil, nullable.NewNullNullable[[]string]()} {
+		res := &client.IntegrationResourceDetailedListItemResponseSchema{UserDefinedTags: udt, Tags: nullable.NewNullableWithValue(system)}
+		p, err := resourceTagsPresence(res, []string{"prod"})
+		if err != nil || len(p.Values) != 0 {
+			t.Fatalf("got %q, %v; want no values", p.Values, err)
+		}
 	}
 }

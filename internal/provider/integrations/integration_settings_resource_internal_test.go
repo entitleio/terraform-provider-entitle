@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulksettings"
 )
 
 func newTestClient(t *testing.T, h http.HandlerFunc) *client.ClientWithResponses {
@@ -109,7 +110,12 @@ func TestFetchIntegrationSettingsBatches(t *testing.T) {
 		if q.Has("integrationId") {
 			t.Errorf("integrationId must not be sent: %v", q)
 		}
-		ids := strings.Split(q.Get("ids"), ",")
+		// Repeated parameter (ids=a&ids=b, as the generated client sends);
+		// comma-separated values are accepted too, like the API.
+		var ids []string
+		for _, v := range q["ids"] {
+			ids = append(ids, strings.Split(v, ",")...)
+		}
 		mu.Lock()
 		batches = append(batches, len(ids))
 		mu.Unlock()
@@ -180,13 +186,13 @@ func TestIntegrationSettingsSubmit(t *testing.T) {
 	}
 
 	requestable := false
-	submit := integrationSettingsKind().Submit(c, client.BulkSettingsUpdate{Requestable: &requestable})
+	submit := integrationSettingsKind().Submit(c, bulksettings.Update{Requestable: &requestable})
 	resp, err := submit(context.Background(), []string{"44444444-4444-4444-4444-444444444444"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.StatusCode() != http.StatusAccepted || resp.JSON202 == nil {
-		t.Fatalf("status %d, job %+v", resp.StatusCode(), resp.JSON202)
+	if resp.StatusCode != http.StatusAccepted || !resp.HasJob || resp.Count != 1 {
+		t.Fatalf("status %d, job %+v", resp.StatusCode, resp)
 	}
 	if gotMethod != http.MethodPatch || gotPath != "/public/v1/integrations/bulk" {
 		t.Errorf("request = %s %s", gotMethod, gotPath)

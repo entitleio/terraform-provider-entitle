@@ -51,9 +51,8 @@ func TestRolesFilterQueryOperators(t *testing.T) {
 		t.Fatal(diags)
 	}
 
-	got := q.Values()
-	if got.Get("workflowIdOperator") != "isNot" || got.Get("resourceTagsOperator") != "isNot" || got.Get("resourceTagsRelation") != "and" {
-		t.Fatalf("unexpected query %s", got.Encode())
+	if q.WorkflowIDOperator != "isNot" || q.ResourceTagsOperator != "isNot" || q.ResourceTagsRelation != "and" {
+		t.Fatalf("unexpected query %+v", q)
 	}
 }
 

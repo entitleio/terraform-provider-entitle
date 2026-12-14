@@ -2,11 +2,13 @@ package resources
 
 import (
 	"context"
-	"net/url"
+	"reflect"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/entitleio/terraform-provider-entitle/internal/client"
 )
 
 func stringSet(values ...string) types.Set {
@@ -61,20 +63,21 @@ func TestResourcesFilterQuery(t *testing.T) {
 		t.Fatal(diags)
 	}
 
-	want := url.Values{
-		"integrationId":        {"00000000-0000-0000-0000-000000000001"},
-		"requestable":          {"true"},
-		"ownerId":              {"00000000-0000-0000-0000-000000000002"},
-		"ownerIdOperator":      {"isNot"},
-		"maintainerId":         {"00000000-0000-0000-0000-000000000003"},
-		"maintainerIdOperator": {"notContains"},
-		"type":                 {"Policy"},
-		"typeOperator":         {"contains"},
-		"tags":                 {"env: prod"},
-		"tagsRelation":         {"and"},
+	requestable := true
+	want := client.ListQuery{
+		IntegrationID:        "00000000-0000-0000-0000-000000000001",
+		Requestable:          &requestable,
+		OwnerIDs:             []string{"00000000-0000-0000-0000-000000000002"},
+		OwnerIDOperator:      "isNot",
+		MaintainerIDs:        []string{"00000000-0000-0000-0000-000000000003"},
+		MaintainerIDOperator: "notContains",
+		Types:                []string{"Policy"},
+		TypeOperator:         "contains",
+		Tags:                 []string{"env: prod"},
+		TagsRelation:         "and",
 	}
-	if got := q.Values(); got.Encode() != want.Encode() {
-		t.Fatalf("got %s, want %s", got.Encode(), want.Encode())
+	if !reflect.DeepEqual(q, want) {
+		t.Fatalf("got %+v, want %+v", q, want)
 	}
 }
 
@@ -84,8 +87,8 @@ func TestResourcesFilterQueryUnsetOperators(t *testing.T) {
 	if diags.HasError() {
 		t.Fatal(diags)
 	}
-	if enc := q.Values().Encode(); enc != "" {
-		t.Fatalf("expected an empty query, got %s", enc)
+	if !reflect.DeepEqual(q, client.ListQuery{}) {
+		t.Fatalf("expected an empty query, got %+v", q)
 	}
 }
 

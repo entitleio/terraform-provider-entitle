@@ -1114,52 +1114,6 @@ func TestGetWorkflowsRules_SlackChannelApprovalEntityID(t *testing.T) {
 	}
 }
 
-// TestGetWorkflowsRules_TeamsChannelApprovalEntityID verifies that a TeamsChannel
-// approval entity sends the correct channel ID to the API.
-func TestGetWorkflowsRules_TeamsChannelApprovalEntityID(t *testing.T) {
-	ctx := context.Background()
-
-	const channelID = "19:meeting-channel-id@thread.tacv2"
-
-	planRules := []*workflowRulesModel{
-		{
-			SortOrder:     types.NumberValue(big.NewFloat(0)),
-			UnderDuration: types.NumberValue(big.NewFloat(3600)),
-			AnySchedule:   types.BoolValue(false),
-			ApprovalFlow: &workflowRulesApprovalFlowModel{
-				Steps: []*workflowRulesApprovalFlowStepModel{
-					{
-						SortOrder: types.NumberValue(big.NewFloat(0)),
-						Operator:  types.StringValue("and"),
-						ApprovalEntities: []*workflowRulesApprovalFlowStepApprovalNotifiedModel{
-							makeChannelEntity(t, "TeamsChannel", channelID),
-						},
-					},
-				},
-			},
-		},
-	}
-
-	rules, diags := getWorkflowsRules(ctx, planRules)
-	if diags.HasError() {
-		t.Fatalf("getWorkflowsRules returned errors: %s", diags.Errors())
-	}
-
-	approval := rules[0].ApprovalFlow.Steps[0].ApprovalEntities
-	if len(approval) != 1 {
-		t.Fatalf("expected 1 approval entity, got %d", len(approval))
-	}
-
-	b, err := approval[0].MarshalJSON()
-	if err != nil {
-		t.Fatalf("failed to marshal approval entity: %v", err)
-	}
-	jsonStr := string(b)
-	if !containsChannelID(jsonStr, channelID) {
-		t.Errorf("approval entity JSON does not contain channel ID %q: %s", channelID, jsonStr)
-	}
-}
-
 // TestGetWorkflowsRules_SlackChannelNotifiedEntityID verifies that a SlackChannel
 // notified entity sends the correct channel ID to the API. This specifically tests
 // the bug fix where entity.Schedule was mistakenly used instead of entity.Channel.
@@ -1207,108 +1161,6 @@ func TestGetWorkflowsRules_SlackChannelNotifiedEntityID(t *testing.T) {
 	jsonStr := string(b)
 	if !containsChannelID(jsonStr, channelID) {
 		t.Errorf("notified entity JSON does not contain channel ID %q: %s", channelID, jsonStr)
-	}
-}
-
-// TestGetWorkflowsRules_TeamsChannelNotifiedEntityID verifies that a TeamsChannel
-// notified entity sends the correct channel ID to the API. This specifically tests
-// the bug fix where entity.Schedule was mistakenly used instead of entity.Channel.
-func TestGetWorkflowsRules_TeamsChannelNotifiedEntityID(t *testing.T) {
-	ctx := context.Background()
-
-	const channelID = "19:teams-notified-channel@thread.tacv2"
-
-	planRules := []*workflowRulesModel{
-		{
-			SortOrder:     types.NumberValue(big.NewFloat(0)),
-			UnderDuration: types.NumberValue(big.NewFloat(3600)),
-			AnySchedule:   types.BoolValue(false),
-			ApprovalFlow: &workflowRulesApprovalFlowModel{
-				Steps: []*workflowRulesApprovalFlowStepModel{
-					{
-						SortOrder: types.NumberValue(big.NewFloat(0)),
-						Operator:  types.StringValue("and"),
-						NotifiedEntities: []*workflowRulesApprovalFlowStepApprovalNotifiedModel{
-							makeChannelEntity(t, "TeamsChannel", channelID),
-						},
-						ApprovalEntities: []*workflowRulesApprovalFlowStepApprovalNotifiedModel{
-							makeNullEntity("Automatic"),
-						},
-					},
-				},
-			},
-		},
-	}
-
-	rules, diags := getWorkflowsRules(ctx, planRules)
-	if diags.HasError() {
-		t.Fatalf("getWorkflowsRules returned errors: %s", diags.Errors())
-	}
-
-	notified := rules[0].ApprovalFlow.Steps[0].NotifiedEntities
-	if len(notified) != 1 {
-		t.Fatalf("expected 1 notified entity, got %d", len(notified))
-	}
-
-	b, err := notified[0].MarshalJSON()
-	if err != nil {
-		t.Fatalf("failed to marshal notified entity: %v", err)
-	}
-	jsonStr := string(b)
-	if !containsChannelID(jsonStr, channelID) {
-		t.Errorf("notified entity JSON does not contain channel ID %q: %s", channelID, jsonStr)
-	}
-}
-
-// TestGetWorkflowsRules_MixedChannelEntities verifies that a step with both
-// approval and notified channel entities is handled correctly.
-func TestGetWorkflowsRules_MixedChannelEntities(t *testing.T) {
-	ctx := context.Background()
-
-	const (
-		slackApprovalID = "C3333333333"
-		teamsNotifiedID = "19:teams-notified@thread.tacv2"
-	)
-
-	planRules := []*workflowRulesModel{
-		{
-			SortOrder:     types.NumberValue(big.NewFloat(0)),
-			UnderDuration: types.NumberValue(big.NewFloat(3600)),
-			AnySchedule:   types.BoolValue(false),
-			ApprovalFlow: &workflowRulesApprovalFlowModel{
-				Steps: []*workflowRulesApprovalFlowStepModel{
-					{
-						SortOrder: types.NumberValue(big.NewFloat(0)),
-						Operator:  types.StringValue("and"),
-						NotifiedEntities: []*workflowRulesApprovalFlowStepApprovalNotifiedModel{
-							makeChannelEntity(t, "TeamsChannel", teamsNotifiedID),
-						},
-						ApprovalEntities: []*workflowRulesApprovalFlowStepApprovalNotifiedModel{
-							makeChannelEntity(t, "SlackChannel", slackApprovalID),
-						},
-					},
-				},
-			},
-		},
-	}
-
-	rules, diags := getWorkflowsRules(ctx, planRules)
-	if diags.HasError() {
-		t.Fatalf("getWorkflowsRules returned errors: %s", diags.Errors())
-	}
-
-	step := rules[0].ApprovalFlow.Steps[0]
-
-	// Check approval entity
-	approvalJSON, _ := step.ApprovalEntities[0].MarshalJSON()
-	if !containsChannelID(string(approvalJSON), slackApprovalID) {
-		t.Errorf("approval entity missing SlackChannel ID %q: %s", slackApprovalID, string(approvalJSON))
-	}
-
-	// Check notified entity
-	notifiedJSON, _ := step.NotifiedEntities[0].MarshalJSON()
-	if !containsChannelID(string(notifiedJSON), teamsNotifiedID) {
-		t.Errorf("notified entity missing TeamsChannel ID %q: %s", teamsNotifiedID, string(notifiedJSON))
 	}
 }
 
@@ -1443,7 +1295,7 @@ func makeEntityForType(t *testing.T, entityType string) *workflowRulesApprovalFl
 		return makeGroupEntity(t, id, "Group")
 	case "Webhook":
 		return makeWebhookEntity(t, id, "Webhook")
-	case string(client.SlackChannel), string(client.TeamsChannel):
+	case string(client.SlackChannel):
 		return makeChannelEntity(t, entityType, channel)
 	case string(client.OnCallIntegrationSchedule):
 		entity := makeNullEntity(entityType)

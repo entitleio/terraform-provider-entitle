@@ -158,7 +158,7 @@ func (d *DirectoryGroupsDataSource) Read(ctx context.Context, req datasource.Rea
 		directoryGroups[i] = DirectoryGroupListItem{
 			Id:     types.StringValue(r.Id.String()),
 			Name:   types.StringValue(r.Name),
-			Email:  types.StringValue(r.Email),
+			Email:  types.StringValue(string(r.Email)),
 			Origin: types.StringValue(r.Origin),
 		}
 	}

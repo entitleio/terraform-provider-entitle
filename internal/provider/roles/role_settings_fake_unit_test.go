@@ -23,9 +23,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk/bulktest"
 )
 
 var roleSettingsProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
@@ -46,7 +46,7 @@ type fakeRolesAPI struct {
 	deleteOnBulk []string        // roles deleted when the next bulk request arrives
 	failNextJob  bool
 	failedJobs   map[string]bool
-	calls        []client.BulkUpdateRolesRequest
+	calls        []bulktest.BulkUpdateRolesRequest
 	rawUpdates   []map[string]any
 	lists        []url.Values
 	other        []string // any request the resource must not make
@@ -156,7 +156,7 @@ func (f *fakeRolesAPI) bulk(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Update map[string]any `json:"update"`
 	}
-	var req client.BulkUpdateRolesRequest
+	var req bulktest.BulkUpdateRolesRequest
 	if err := json.Unmarshal(raw, &body); err != nil {
 		f.t.Errorf("decoding bulk request: %v", err)
 	}

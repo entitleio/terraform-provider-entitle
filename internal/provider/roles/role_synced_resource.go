@@ -28,6 +28,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/oapi-codegen/nullable"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -415,7 +416,7 @@ func (r *RoleSyncedResource) compareAndUpdate(ctx context.Context, plan roleSync
 		}
 		if !utils.AllowedDurationsEqual(planDurations, result.AllowedDurations) {
 			diff = true
-			updateRequest.AllowedDurations = &planDurations
+			updateRequest.AllowedDurations = nullable.NewNullableWithValue(planDurations)
 		}
 	}
 
@@ -423,14 +424,14 @@ func (r *RoleSyncedResource) compareAndUpdate(ctx context.Context, plan roleSync
 	if !plan.Workflow.IsNull() && !plan.Workflow.IsUnknown() {
 		if idAttr, ok := plan.Workflow.Attributes()["id"].(types.String); ok && !idAttr.IsNull() && !idAttr.IsUnknown() {
 			planWorkflowID := idAttr.ValueString()
-			if result.Workflow == nil || result.Workflow.Id.String() != planWorkflowID {
+			if result.Workflow.IsNull() || result.Workflow.GetOrEmpty().Id.String() != planWorkflowID {
 				diff = true
 				wfID, err := uuid.Parse(planWorkflowID)
 				if err != nil {
 					resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to parse workflow id to UUID: %v", err))
 					return
 				}
-				updateRequest.Workflow = &client.IdParamsSchema{Id: wfID}
+				updateRequest.Workflow = nullable.NewNullableWithValue(client.IdParamsSchema{Id: wfID})
 			}
 		}
 	}
@@ -450,8 +451,8 @@ func (r *RoleSyncedResource) compareAndUpdate(ctx context.Context, plan roleSync
 			item := client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item{}
 			mergeErr := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if mergeErr != nil {
@@ -462,7 +463,7 @@ func (r *RoleSyncedResource) compareAndUpdate(ctx context.Context, plan roleSync
 		}
 		if len(ppData) > 0 {
 			diff = true
-			updateRequest.PrerequisitePermissions = &ppData
+			updateRequest.PrerequisitePermissions = nullable.NewNullableWithValue(ppData)
 		}
 	}
 
@@ -604,7 +605,7 @@ func (r *RoleSyncedResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
-	var allowedDurations *[]client.EnumAllowedDurations
+	var allowedDurations nullable.Nullable[[]client.EnumAllowedDurations]
 	if !data.AllowedDurations.IsNull() && !data.AllowedDurations.IsUnknown() {
 		aDurations, diags := utils.GetEnumAllowedDurationsSliceFromNumberSet(ctx, data.AllowedDurations)
 		if diags.HasError() {
@@ -612,10 +613,10 @@ func (r *RoleSyncedResource) Update(ctx context.Context, req resource.UpdateRequ
 			return
 		}
 
-		allowedDurations = &aDurations
+		allowedDurations = nullable.NewNullableWithValue(aDurations)
 	}
 
-	var prerequisitePermissions *[][]client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item
+	var prerequisitePermissions nullable.Nullable[[][]client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item]
 	if len(data.PrerequisitePermissions) > 0 {
 		ppData := make([][]client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item, 0, len(data.PrerequisitePermissions))
 		for _, pp := range data.PrerequisitePermissions {
@@ -626,8 +627,8 @@ func (r *RoleSyncedResource) Update(ctx context.Context, req resource.UpdateRequ
 			item := client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item{}
 			err := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if err != nil {
@@ -641,13 +642,13 @@ func (r *RoleSyncedResource) Update(ctx context.Context, req resource.UpdateRequ
 				item,
 			})
 		}
-		prerequisitePermissions = &ppData
+		prerequisitePermissions = nullable.NewNullableWithValue(ppData)
 	}
 
-	var workflow *client.IdParamsSchema
+	var workflow nullable.Nullable[client.IdParamsSchema]
 	if data.Workflow != nil && !data.Workflow.ID.IsNull() && !data.Workflow.ID.IsUnknown() {
-		workflow = new(client.IdParamsSchema)
-		workflow.Id, err = uuid.Parse(data.Workflow.ID.String())
+		var w client.IdParamsSchema
+		w.Id, err = uuid.Parse(data.Workflow.ID.String())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Client Error",
@@ -655,6 +656,8 @@ func (r *RoleSyncedResource) Update(ctx context.Context, req resource.UpdateRequ
 			)
 			return
 		}
+
+		workflow = nullable.NewNullableWithValue(w)
 	}
 
 	// Send a request to the Entitle API to update the role.
@@ -737,7 +740,7 @@ func (r *RoleSyncedResource) ImportState(ctx context.Context, req resource.Impor
 // getRoleID paginates through IntegrationResourceListItemResponseSchema to find a role by exact name or external id
 // within the given integrationId.
 func (r *RoleSyncedResource) getRoleID(ctx context.Context, resourceID uuid.UUID, externalID, name *string) (*uuid.UUID, error) {
-	fetch := func(ctx context.Context, page int) ([]client.IntegrationResourceRoleListItemResponseSchema, int, error) {
+	fetch := func(ctx context.Context, page int) ([]client.IntegrationResourceRoleListResultSchema, int, error) {
 		params := client.RolesIndexParams{
 			PerPage:    utils.IntPointer(100),
 			Page:       utils.IntPointer(page),
@@ -761,7 +764,7 @@ func (r *RoleSyncedResource) getRoleID(ctx context.Context, resourceID uuid.UUID
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 

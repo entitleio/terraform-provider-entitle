@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulksettings"
 )
 
 func newRolesTestClient(t *testing.T, h http.HandlerFunc) *client.ClientWithResponses {
@@ -89,7 +90,12 @@ func TestFetchRoleSettingsBatches(t *testing.T) {
 		if q.Has("integrationId") || q.Has("resourceId") {
 			t.Errorf("scope parameters must not be sent with ids: %v", q)
 		}
-		ids := strings.Split(q.Get("ids"), ",")
+		// Repeated parameter (ids=a&ids=b, as the generated client sends);
+		// comma-separated values are accepted too, like the API.
+		var ids []string
+		for _, v := range q["ids"] {
+			ids = append(ids, strings.Split(v, ",")...)
+		}
 		mu.Lock()
 		batches = append(batches, len(ids))
 		mu.Unlock()
@@ -166,17 +172,18 @@ func TestRoleSettingsSubmit(t *testing.T) {
 	}
 
 	requestable := true
-	submit := kind.Submit(c, client.BulkSettingsUpdate{
+	workflow, owner := "3fa85f64-5717-4562-b3fc-2c963f66afa6", "must-not-be-sent@example.com"
+	submit := kind.Submit(c, bulksettings.Update{
 		Requestable: &requestable,
-		Workflow:    client.RefTo("3fa85f64-5717-4562-b3fc-2c963f66afa6"),
-		Owner:       client.RefTo("must-not-be-sent@example.com"),
+		Workflow:    &workflow,
+		Owner:       &owner,
 	})
 	resp, err := submit(context.Background(), []string{"11111111-aaaa-4aaa-8aaa-111111111111"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.StatusCode() != http.StatusAccepted || resp.JSON202 == nil {
-		t.Fatalf("status %d, job %+v", resp.StatusCode(), resp.JSON202)
+	if resp.StatusCode != http.StatusAccepted || !resp.HasJob || resp.Count != 1 {
+		t.Fatalf("status %d, job %+v", resp.StatusCode, resp)
 	}
 	if gotMethod != http.MethodPatch || gotPath != "/public/v1/roles/bulk" {
 		t.Errorf("request = %s %s", gotMethod, gotPath)

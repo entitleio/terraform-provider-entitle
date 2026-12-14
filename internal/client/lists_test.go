@@ -2,112 +2,149 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
-func TestListQueryValues(t *testing.T) {
-	q := ListQuery{
-		IDs:         []string{"a", "b"},
-		IDsOperator: IDsOperatorIsNot,
-		AfterID:     "c",
-		PerPage:     50,
-	}
-	got := q.Values()
-	want := url.Values{"ids": {"a,b"}, "idsOperator": {"isNot"}, "afterId": {"c"}, "perPage": {"50"}}
-	if got.Encode() != want.Encode() {
-		t.Fatalf("got %s, want %s", got.Encode(), want.Encode())
-	}
+const (
+	uuid1 = "00000000-0000-0000-0000-000000000001"
+	uuid2 = "00000000-0000-0000-0000-000000000002"
+	uuid3 = "00000000-0000-0000-0000-000000000003"
+)
 
-	if enc := (ListQuery{}).Values().Encode(); enc != "" {
-		t.Fatalf("empty query should encode to nothing, got %q", enc)
+// sameJSON compares generated params by their JSON form (their json tags match
+// the query parameter names), so the test does not depend on pointer layout.
+func sameJSON(t *testing.T, got any, want map[string]any) {
+	t.Helper()
+	raw, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Round-trip through a map: struct fields marshal in declaration order,
+	// maps in sorted key order.
+	var asMap map[string]any
+	if err := json.Unmarshal(raw, &asMap); err != nil {
+		t.Fatal(err)
+	}
+	g, err := json.Marshal(asMap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := json.Marshal(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(g) != string(w) {
+		t.Fatalf("got %s, want %s", g, w)
 	}
 }
 
-func TestListQueryValuesResourceFilters(t *testing.T) {
+func TestListQueryParams(t *testing.T) {
 	q := ListQuery{
-		OwnerIDs:             []string{"o1", "o2"},
+		IDs:         []string{uuid1, uuid2},
+		IDsOperator: IDsOperatorIsNot,
+		AfterID:     uuid3,
+		PerPage:     50,
+	}
+	p, err := q.resourcesParams()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, p, map[string]any{"ids": []string{uuid1, uuid2}, "idsOperator": "isNot", "afterId": uuid3, "perPage": 50})
+
+	empty, err := ListQuery{}.resourcesParams()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, empty, map[string]any{})
+}
+
+func TestListQueryParamsResourceFilters(t *testing.T) {
+	p, err := ListQuery{
+		OwnerIDs:             []string{uuid1, uuid2},
 		OwnerIDOperator:      "isNot",
-		MaintainerIDs:        []string{"m"},
+		MaintainerIDs:        []string{uuid3},
 		MaintainerIDOperator: "notContains",
 		Types:                []string{"a,b"},
 		TypeOperator:         "contains",
 		Tags:                 []string{"env: prod"},
 		TagsOperator:         "isNot",
 		TagsRelation:         "and",
+	}.resourcesParams()
+	if err != nil {
+		t.Fatal(err)
 	}
-	want := url.Values{
-		"ownerId":              {"o1", "o2"},
-		"ownerIdOperator":      {"isNot"},
-		"maintainerId":         {"m"},
-		"maintainerIdOperator": {"notContains"},
-		"type":                 {"a,b"},
-		"typeOperator":         {"contains"},
-		"tags":                 {"env: prod"},
-		"tagsOperator":         {"isNot"},
-		"tagsRelation":         {"and"},
-	}
-	if got := q.Values(); got.Encode() != want.Encode() {
-		t.Fatalf("got %s, want %s", got.Encode(), want.Encode())
-	}
+	sameJSON(t, p, map[string]any{
+		"ownerId":              []string{uuid1, uuid2},
+		"ownerIdOperator":      "isNot",
+		"maintainerId":         []string{uuid3},
+		"maintainerIdOperator": "notContains",
+		"type":                 []string{"a,b"},
+		"typeOperator":         "contains",
+		"tags":                 []string{"env: prod"},
+		"tagsOperator":         "isNot",
+		"tagsRelation":         "and",
+	})
 }
 
-func TestListQueryValuesIntegrationFilters(t *testing.T) {
-	q := ListQuery{
+func TestListQueryParamsIntegrationFilters(t *testing.T) {
+	p, err := ListQuery{
 		Names:                 []string{"prod", "aws"},
 		NameOperator:          "notContains",
 		NameRelation:          "and",
-		ApplicationIDs:        []string{"a"},
+		ApplicationIDs:        []string{uuid1},
 		ApplicationIDOperator: "isNot",
+	}.integrationsParams()
+	if err != nil {
+		t.Fatal(err)
 	}
-	want := url.Values{
-		"name":                  {"prod", "aws"},
-		"nameOperator":          {"notContains"},
-		"nameRelation":          {"and"},
-		"applicationId":         {"a"},
-		"applicationIdOperator": {"isNot"},
-	}
-	if got := q.Values(); got.Encode() != want.Encode() {
-		t.Fatalf("got %s, want %s", got.Encode(), want.Encode())
-	}
+	sameJSON(t, p, map[string]any{
+		"name":                  []string{"prod", "aws"},
+		"nameOperator":          "notContains",
+		"nameRelation":          "and",
+		"applicationId":         []string{uuid1},
+		"applicationIdOperator": "isNot",
+	})
 }
 
-func TestListQueryValuesRoleFilters(t *testing.T) {
+func TestListQueryParamsRoleFilters(t *testing.T) {
 	requestable := false
-	q := ListQuery{
-		IntegrationID:        "i",
+	p, err := ListQuery{
+		IntegrationID:        uuid1,
 		Requestable:          &requestable,
-		WorkflowIDs:          []string{"w1", "w2"},
+		WorkflowIDs:          []string{uuid2, uuid3},
 		WorkflowIDOperator:   "isNot",
 		ResourceTypes:        []string{"a,b", "c"},
 		ResourceTypeOperator: "contains",
 		ResourceTags:         []string{"env: prod"},
 		ResourceTagsOperator: "is",
 		ResourceTagsRelation: "and",
+	}.rolesParams()
+	if err != nil {
+		t.Fatal(err)
 	}
-	want := url.Values{
-		"integrationId":        {"i"},
-		"requestable":          {"false"},
-		"workflowId":           {"w1", "w2"},
-		"workflowIdOperator":   {"isNot"},
-		"resourceType":         {"a,b", "c"},
-		"resourceTypeOperator": {"contains"},
-		"resourceTags":         {"env: prod"},
-		"resourceTagsOperator": {"is"},
-		"resourceTagsRelation": {"and"},
-	}
-	if got := q.Values(); got.Encode() != want.Encode() {
-		t.Fatalf("got %s, want %s", got.Encode(), want.Encode())
-	}
+	// workflowId itself is sent by a request editor (see workflowIDEditors).
+	sameJSON(t, p, map[string]any{
+		"integrationId":        uuid1,
+		"requestable":          false,
+		"workflowIdOperator":   "isNot",
+		"resourceType":         []string{"a,b", "c"},
+		"resourceTypeOperator": "contains",
+		"resourceTags":         []string{"env: prod"},
+		"resourceTagsOperator": "is",
+		"resourceTagsRelation": "and",
+	})
 }
 
 // An operator without its values is not sent: the API rejects it.
-func TestListQueryValuesOperatorsWithoutValues(t *testing.T) {
+func TestListQueryParamsOperatorsWithoutValues(t *testing.T) {
 	q := ListQuery{
-		IntegrationID:         "i",
+		IntegrationID:         uuid1,
 		IDsOperator:           IDsOperatorIsNot,
 		WorkflowIDOperator:    "isNot",
 		ResourceTypeOperator:  "contains",
@@ -122,8 +159,40 @@ func TestListQueryValuesOperatorsWithoutValues(t *testing.T) {
 		NameRelation:          "and",
 		ApplicationIDOperator: "isNot",
 	}
-	if got, want := q.Values().Encode(), "integrationId=i"; got != want {
-		t.Fatalf("got %s, want %s", got, want)
+	roles, err := q.rolesParams()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, roles, map[string]any{"integrationId": uuid1})
+
+	resources, err := q.resourcesParams()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, resources, map[string]any{"integrationId": uuid1})
+
+	integrations, err := q.integrationsParams()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameJSON(t, integrations, map[string]any{})
+}
+
+// The generated parameters are typed as UUIDs: anything else fails before a
+// request is sent, naming the parameter.
+func TestListQueryParamsInvalidUUID(t *testing.T) {
+	for name, q := range map[string]ListQuery{
+		"ids":           {IDs: []string{"not-a-uuid"}},
+		"afterId":       {AfterID: "x"},
+		"integrationId": {IntegrationID: "x"},
+		"workflowId":    {WorkflowIDs: []string{"x"}},
+		"ownerId":       {OwnerIDs: []string{"x"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := q.resourcesParams(); err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("expected an error for %s, got %v", name, err)
+			}
+		})
 	}
 }
 
@@ -292,11 +361,13 @@ func queryOf(t *testing.T, got *url.Values) *ClientWithResponses {
 }
 
 // Unset operators are sent with the defaults, each endpoint only its own.
+// Checked on the wire, so the generated request encoding is covered too.
 func TestListDefaultOperators(t *testing.T) {
 	var got url.Values
 	c := queryOf(t, &got)
 	ctx := context.Background()
-	v := []string{"x"}
+	v := []string{uuid2}
+	text := []string{"x"}
 
 	check := func(name string, want url.Values) {
 		t.Helper()
@@ -306,43 +377,43 @@ func TestListDefaultOperators(t *testing.T) {
 	}
 
 	// Without values, no operator is sent (not even a default).
-	if _, err := c.RolesListWithResponse(ctx, ListQuery{IntegrationID: "i"}); err != nil {
+	if _, err := c.RolesListWithResponse(ctx, ListQuery{IntegrationID: uuid1}); err != nil {
 		t.Fatal(err)
 	}
-	check("roles without values", url.Values{"integrationId": {"i"}})
+	check("roles without values", url.Values{"integrationId": {uuid1}})
 
-	if _, err := c.RolesListWithResponse(ctx, ListQuery{IDs: v, WorkflowIDs: v, ResourceTypes: v, ResourceTags: v}); err != nil {
+	if _, err := c.RolesListWithResponse(ctx, ListQuery{IDs: v, WorkflowIDs: v, ResourceTypes: text, ResourceTags: text}); err != nil {
 		t.Fatal(err)
 	}
 	check("roles defaults", url.Values{
 		"ids": v, "idsOperator": {"is"},
 		"workflowId": v, "workflowIdOperator": {"is"},
-		"resourceType": v, "resourceTypeOperator": {"is"},
-		"resourceTags": v, "resourceTagsOperator": {"is"}, "resourceTagsRelation": {"or"},
+		"resourceType": text, "resourceTypeOperator": {"is"},
+		"resourceTags": text, "resourceTagsOperator": {"is"}, "resourceTagsRelation": {"or"},
 	})
 
 	if _, err := c.RolesListWithResponse(ctx, ListQuery{
 		IDs: v, IDsOperator: IDsOperatorIsNot,
 		WorkflowIDs: v, WorkflowIDOperator: "isNot",
-		ResourceTypes: v, ResourceTypeOperator: "contains",
-		ResourceTags: v, ResourceTagsOperator: "isNot", ResourceTagsRelation: "and",
+		ResourceTypes: text, ResourceTypeOperator: "contains",
+		ResourceTags: text, ResourceTagsOperator: "isNot", ResourceTagsRelation: "and",
 	}); err != nil {
 		t.Fatal(err)
 	}
 	check("roles configured", url.Values{
 		"ids": v, "idsOperator": {"isNot"},
 		"workflowId": v, "workflowIdOperator": {"isNot"},
-		"resourceType": v, "resourceTypeOperator": {"contains"},
-		"resourceTags": v, "resourceTagsOperator": {"isNot"}, "resourceTagsRelation": {"and"},
+		"resourceType": text, "resourceTypeOperator": {"contains"},
+		"resourceTags": text, "resourceTagsOperator": {"isNot"}, "resourceTagsRelation": {"and"},
 	})
 
-	if _, err := c.ResourcesListWithResponse(ctx, ListQuery{IntegrationID: "i"}); err != nil {
+	if _, err := c.ResourcesListWithResponse(ctx, ListQuery{IntegrationID: uuid1}); err != nil {
 		t.Fatal(err)
 	}
-	check("resources without values", url.Values{"integrationId": {"i"}})
+	check("resources without values", url.Values{"integrationId": {uuid1}})
 
 	if _, err := c.ResourcesListWithResponse(ctx, ListQuery{
-		IDs: v, WorkflowIDs: v, OwnerIDs: v, MaintainerIDs: v, Types: v, Tags: v,
+		IDs: v, WorkflowIDs: v, OwnerIDs: v, MaintainerIDs: v, Types: text, Tags: text,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -351,8 +422,8 @@ func TestListDefaultOperators(t *testing.T) {
 		"workflowId": v, "workflowIdOperator": {"is"},
 		"ownerId": v, "ownerIdOperator": {"is"},
 		"maintainerId": v, "maintainerIdOperator": {"contains"},
-		"type": v, "typeOperator": {"is"},
-		"tags": v, "tagsOperator": {"is"}, "tagsRelation": {"or"},
+		"type": text, "typeOperator": {"is"},
+		"tags": text, "tagsOperator": {"is"}, "tagsRelation": {"or"},
 	})
 
 	if _, err := c.IntegrationsListWithResponse(ctx, ListQuery{}); err != nil {
@@ -361,13 +432,13 @@ func TestListDefaultOperators(t *testing.T) {
 	check("integrations without values", url.Values{})
 
 	if _, err := c.IntegrationsListWithResponse(ctx, ListQuery{
-		IDs: v, Names: v, WorkflowIDs: v, OwnerIDs: v, MaintainerIDs: v, ApplicationIDs: v,
+		IDs: v, Names: text, WorkflowIDs: v, OwnerIDs: v, MaintainerIDs: v, ApplicationIDs: v,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	check("integrations defaults", url.Values{
 		"ids": v, "idsOperator": {"is"},
-		"name": v, "nameOperator": {"contains"}, "nameRelation": {"or"},
+		"name": text, "nameOperator": {"contains"}, "nameRelation": {"or"},
 		"workflowId": v, "workflowIdOperator": {"is"},
 		"ownerId": v, "ownerIdOperator": {"is"},
 		"maintainerId": v, "maintainerIdOperator": {"contains"},
@@ -388,6 +459,7 @@ func TestResourcesListWithResponse(t *testing.T) {
 		  "result": [{
 		    "requestable": true,
 		    "id": "0006d765-fcff-4e7c-b2df-19a805e0f0b5",
+		    "externalId": "arn:aws:iam::policy/Policy",
 		    "integration": {"application": {"name": "AWS"}, "id": "ccea6b23-b73b-47f9-a061-7a1ccedf75be", "adapterName": "aws", "name": "aws"},
 		    "maintainers": null, "name": "Policy", "owner": null,
 		    "tags": ["account: Lab"], "type": "Policy", "userDefinedTags": null, "workflow": null
@@ -412,11 +484,15 @@ func TestResourcesListWithResponse(t *testing.T) {
 		t.Fatalf("status %d, result %+v", resp.StatusCode(), resp.Result)
 	}
 	res := resp.Result[0]
-	if !res.Requestable || res.Owner != nil || res.Workflow != nil || res.Maintainers != nil {
+	if !res.Requestable || res.ExternalId != "arn:aws:iam::policy/Policy" {
 		t.Fatalf("unexpected item %+v", res)
 	}
-	if res.Tags == nil || (*res.Tags)[0] != "account: Lab" {
-		t.Fatalf("tags = %v", res.Tags)
+	// Explicit nulls decode as null, not as unset.
+	if !res.Owner.IsNull() || !res.Workflow.IsNull() || !res.Maintainers.IsNull() || !res.UserDefinedTags.IsNull() {
+		t.Fatalf("expected null owner, workflow, maintainers and userDefinedTags: %+v", res)
+	}
+	if tags, err := res.Tags.Get(); err != nil || len(tags) != 1 || tags[0] != "account: Lab" {
+		t.Fatalf("tags = %v, %v", tags, err)
 	}
 	if resp.Pagination == nil || resp.Pagination.TotalResults != 1 {
 		t.Fatalf("pagination = %+v", resp.Pagination)
@@ -425,7 +501,7 @@ func TestResourcesListWithResponse(t *testing.T) {
 
 // The integrations list response (as returned by the API) decodes into the
 // fields entitle_integration_settings compares for drift.
-func TestIntegrationsBulkListWithResponse(t *testing.T) {
+func TestIntegrationsListWithResponse(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/public/v1/integrations" || r.URL.Query().Get("ids") == "" {
 			t.Errorf("unexpected request %s?%s", r.URL.Path, r.URL.RawQuery)
@@ -454,7 +530,7 @@ func TestIntegrationsBulkListWithResponse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	resp, err := c.IntegrationsBulkListWithResponse(context.Background(), ListQuery{IDs: []string{"00000000-0000-0000-0000-000000000001"}})
+	resp, err := c.IntegrationsListWithResponse(context.Background(), ListQuery{IDs: []string{uuid1}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -466,21 +542,20 @@ func TestIntegrationsBulkListWithResponse(t *testing.T) {
 	if !it.Requestable {
 		t.Error("requestable not decoded")
 	}
-	if it.Workflow == nil || it.Workflow.Id.String() != "3fa85f64-5717-4562-b3fc-2c963f66afa6" {
+	if it.Workflow.Id.String() != "3fa85f64-5717-4562-b3fc-2c963f66afa6" {
 		t.Errorf("workflow = %+v", it.Workflow)
 	}
-	if it.Owner == nil || it.Owner.Id.String() != "00000000-0000-0000-0000-000000000002" ||
-		it.Owner.Email == nil || string(*it.Owner.Email) != "user@org.domain" {
+	if email, err := it.Owner.Email.Get(); it.Owner.Id.String() != uuid2 || err != nil || string(email) != "user@org.domain" {
 		t.Errorf("owner = %+v", it.Owner)
 	}
-	if len(it.Maintainers) != 2 {
-		t.Fatalf("maintainers = %d, want 2", len(it.Maintainers))
+	if it.Maintainers == nil || len(*it.Maintainers) != 2 {
+		t.Fatalf("maintainers = %v, want 2", it.Maintainers)
 	}
-	group, err := it.Maintainers[0].AsMaintainerGroupResponseSchema()
-	if err != nil || group.Group.Id.String() != "00000000-0000-0000-0000-000000000003" {
+	group, err := (*it.Maintainers)[0].AsMaintainerGroupResponseSchema()
+	if err != nil || group.Group.Id.String() != uuid3 {
 		t.Errorf("group maintainer = %+v, %v", group, err)
 	}
-	user, err := it.Maintainers[1].AsMaintainerUserResponseSchema()
+	user, err := (*it.Maintainers)[1].AsMaintainerUserResponseSchema()
 	if err != nil || user.User.Id.String() != "00000000-0000-0000-0000-000000000004" {
 		t.Errorf("user maintainer = %+v, %v", user, err)
 	}

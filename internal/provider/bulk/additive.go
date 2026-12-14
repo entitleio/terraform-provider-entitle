@@ -159,6 +159,22 @@ type ChangeGroup struct {
 	Change
 }
 
+// SplitRemovals splits changes into their removal and addition parts. Removing
+// values the resource added always skips entities that no longer exist or
+// cannot be edited, while additions only do so with skip_missing_ids, so the
+// two parts run as separate operations.
+func SplitRemovals(changes []ChangeGroup) (removals, additions []ChangeGroup) {
+	for _, g := range changes {
+		if len(g.Remove) > 0 {
+			removals = append(removals, ChangeGroup{IDs: g.IDs, Change: Change{Remove: g.Remove}})
+		}
+		if len(g.Add) > 0 {
+			additions = append(additions, ChangeGroup{IDs: g.IDs, Change: Change{Add: g.Add}})
+		}
+	}
+	return removals, additions
+}
+
 // GroupChanges merges entities with identical changes so each distinct change
 // becomes one bulk operation. Empty changes are dropped. Output is deterministic.
 func GroupChanges(changes map[string]Change) []ChangeGroup {

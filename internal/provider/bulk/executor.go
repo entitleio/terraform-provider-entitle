@@ -61,6 +61,17 @@ func SetDefaultTimingsForTesting(t Timings) (restore func()) {
 	return func() { defaultTimings = prev }
 }
 
+// Submitted is the outcome of one bulk submit. The generated bulk responses
+// differ per endpoint (roles vs resources and integrations), so each SubmitFunc
+// copies the fields the executor needs into this common shape.
+type Submitted struct {
+	StatusCode int
+	Body       []byte // the API error on a non-2xx status
+	HasJob     bool   // the API accepted a job (202 with a result)
+	JobID      openapi_types.UUID
+	Count      int
+}
+
 // SubmitFunc sends one bulk request for the given chunk of IDs.
 //
 // The executor marks ctx with client.WithIdempotent, so the request is retried
@@ -70,7 +81,7 @@ func SetDefaultTimingsForTesting(t Timings) (restore func()) {
 // processed despite the error, the retry gets a 409 while that job runs, the
 // executor waits it out, and an identical job runs after it: one bulk job runs
 // per tenant at a time, so it cannot land after a later operation.
-type SubmitFunc func(ctx context.Context, ids []string) (*client.BulkSubmitResponse, error)
+type SubmitFunc func(ctx context.Context, ids []string) (Submitted, error)
 
 // Operation is a single logical bulk change applied to a set of IDs.
 type Operation struct {
@@ -236,28 +247,28 @@ func (e *Executor) runChunk(ctx context.Context, op Operation, ids []string) (Re
 		}
 
 		res.Queued += job.Count
-		return res, e.wait(ctx, op, job.JobId)
+		return res, e.wait(ctx, op, job.JobID)
 	}
 
 	return res, nil
 }
 
 // submit sends a chunk, retrying while another bulk operation is running (409).
-func (e *Executor) submit(ctx context.Context, op Operation, ids []string) (client.BulkJobResult, error) {
+func (e *Executor) submit(ctx context.Context, op Operation, ids []string) (Submitted, error) {
 	backoff := e.ConflictBackoff
 
 	for {
 		resp, err := op.Submit(client.WithIdempotent(ctx), ids)
 		if err != nil {
-			return client.BulkJobResult{}, err
+			return Submitted{}, err
 		}
 
-		switch code := resp.StatusCode(); code {
+		switch code := resp.StatusCode; code {
 		case http.StatusOK, http.StatusAccepted:
-			if resp.JSON202 == nil {
-				return client.BulkJobResult{}, fmt.Errorf("bulk request returned status %d without a job", code)
+			if !resp.HasJob {
+				return Submitted{}, fmt.Errorf("bulk request returned status %d without a job", code)
 			}
-			return resp.JSON202.Result, nil
+			return resp, nil
 
 		case http.StatusConflict:
 			tflog.Debug(ctx, "Another bulk operation is in progress, retrying", map[string]any{
@@ -265,12 +276,12 @@ func (e *Executor) submit(ctx context.Context, op Operation, ids []string) (clie
 				"backoff":   backoff.String(),
 			})
 			if err := sleep(ctx, backoff); err != nil {
-				return client.BulkJobResult{}, fmt.Errorf("waiting for another bulk operation to finish: %w", err)
+				return Submitted{}, fmt.Errorf("waiting for another bulk operation to finish: %w", err)
 			}
 			backoff = min(backoff*2, e.MaxConflictBackoff)
 
 		default:
-			return client.BulkJobResult{}, NewAPIError(code, resp.Body)
+			return Submitted{}, NewAPIError(code, resp.Body)
 		}
 	}
 }
@@ -302,16 +313,16 @@ func (e *Executor) wait(ctx context.Context, op Operation, jobID openapi_types.U
 		})
 
 		switch status.Status {
-		case client.BulkOperationStatusCompleted:
+		case client.BulkOperationStateCompleted:
 			return nil
-		case client.BulkOperationStatusFailed:
+		case client.BulkOperationStateFailed:
 			return &JobFailedError{
 				JobID:     jobID.String(),
 				Message:   utils.StringValue(status.Error),
 				Processed: status.Processed,
 				Total:     status.Total,
 			}
-		case client.BulkOperationStatusQueued, client.BulkOperationStatusRunning:
+		case client.BulkOperationStateQueued, client.BulkOperationStateRunning:
 			// Still in progress: keep polling.
 		default:
 			// A status this provider does not know (e.g. a future "cancelled")

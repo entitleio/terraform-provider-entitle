@@ -4,17 +4,16 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/entitleio/terraform-provider-entitle/docs"
+	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
+	"github.com/entitleio/terraform-provider-entitle/internal/validators"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-
-	"github.com/entitleio/terraform-provider-entitle/docs"
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
-	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
-	"github.com/entitleio/terraform-provider-entitle/internal/validators"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -374,18 +373,18 @@ func (d *ResourceDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 	var owner *utils.IdEmailModel
 
-	if resourceResp.JSON200.Result.Owner != nil {
+	if v, err := resourceResp.JSON200.Result.Owner.Get(); err == nil {
 		owner = &utils.IdEmailModel{
-			Id:    utils.TrimmedStringValue(resourceResp.JSON200.Result.Owner.Id.String()),
-			Email: utils.GetNullableEmailStringValue(resourceResp.JSON200.Result.Owner.Email),
+			Id:    utils.TrimmedStringValue(v.Id.String()),
+			Email: utils.GetNullableEmailStringValue(v.Email),
 		}
 	}
 
 	var workflow *utils.IdNameModel
-	if resourceResp.JSON200.Result.Workflow != nil {
+	if v, err := resourceResp.JSON200.Result.Workflow.Get(); err == nil {
 		workflow = &utils.IdNameModel{
-			ID:   utils.TrimmedStringValue(resourceResp.JSON200.Result.Workflow.Id.String()),
-			Name: utils.TrimmedStringValue(resourceResp.JSON200.Result.Workflow.Name),
+			ID:   utils.TrimmedStringValue(v.Id.String()),
+			Name: utils.TrimmedStringValue(v.Name),
 		}
 	}
 
@@ -403,15 +402,15 @@ func (d *ResourceDataSource) Read(ctx context.Context, req datasource.ReadReques
 		return
 	}
 
-	maintainers, diags := utils.GetMaintainers(ctx, resourceResp.JSON200.Result.Maintainers)
+	maintainers, diags := utils.GetMaintainers(ctx, resourceResp.JSON200.Result.Maintainers.GetOrEmpty())
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var externalID string
-	if resourceResp.JSON200.Result.ExternalId != nil {
-		externalID = *resourceResp.JSON200.Result.ExternalId
+	if resourceResp.JSON200.Result.ExternalId != "" {
+		externalID = resourceResp.JSON200.Result.ExternalId
 	}
 	data = ResourceDataSourceModel{
 		Id:                     utils.TrimmedStringValue(resourceResp.JSON200.Result.Id.String()),
@@ -421,8 +420,8 @@ func (d *ResourceDataSource) Read(ctx context.Context, req datasource.ReadReques
 		Requestable:            types.BoolValue(resourceResp.JSON200.Result.Requestable),
 		Tags:                   tags,
 		UserDefinedTags:        userDefinedTags,
-		Description:            utils.TrimmedStringValue(utils.StringValue(resourceResp.JSON200.Result.Description)),
-		UserDefinedDescription: utils.TrimmedStringValue(utils.StringValue(resourceResp.JSON200.Result.UserDefinedDescription)),
+		Description:            utils.TrimmedStringValue(resourceResp.JSON200.Result.Description.GetOrEmpty()),
+		UserDefinedDescription: utils.TrimmedStringValue(resourceResp.JSON200.Result.UserDefinedDescription.GetOrEmpty()),
 		Owner:                  owner,
 		Workflow:               workflow,
 		Integration:            integrationObkect,

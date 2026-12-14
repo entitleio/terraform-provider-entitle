@@ -17,8 +17,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk/bulktest"
 )
 
 // fakeEntitle is an in-memory stand-in for the resources and bulk endpoints,
@@ -64,7 +64,7 @@ type fakeEntitle struct {
 	bulkForbidden map[string]bool // readable resources the bulk endpoint rejects with 403 (API key may not edit them)
 	failNextJob   bool            // next accepted job applies its changes but reports "failed"
 	failedJobs    map[string]bool
-	calls         []client.BulkUpdateResourcesRequest
+	calls         []bulktest.BulkUpdateResourcesRequest
 	listCalls     []url.Values // queries of GET /public/v1/resources
 	singleGets    int          // GET /public/v1/resources/{id} requests
 }
@@ -206,7 +206,7 @@ func (f *fakeEntitle) requests() (lists []url.Values, singles int) {
 	return slices.Clone(f.listCalls), f.singleGets
 }
 
-func toFakeMaintainers(in []client.BulkMaintainer) []fakeMaintainer {
+func toFakeMaintainers(in []bulktest.BulkMaintainer) []fakeMaintainer {
 	out := make([]fakeMaintainer, 0, len(in))
 	for _, m := range in {
 		ref := m.User
@@ -228,7 +228,7 @@ func (f *fakeEntitle) bulkUpdate(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	var req client.BulkUpdateResourcesRequest
+	var req bulktest.BulkUpdateResourcesRequest
 	if err := json.Unmarshal(raw, &req); err != nil {
 		f.t.Errorf("decoding bulk request: %v", err)
 		w.WriteHeader(http.StatusBadRequest)
@@ -401,7 +401,7 @@ func (f *fakeEntitle) callCount() int {
 	return len(f.calls)
 }
 
-func (f *fakeEntitle) callsSince(n int) []client.BulkUpdateResourcesRequest {
+func (f *fakeEntitle) callsSince(n int) []bulktest.BulkUpdateResourcesRequest {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.calls[n:])
@@ -447,6 +447,8 @@ func (f *fakeEntitle) checkResource(id string, fn func(r fakeResource) error) re
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
+	// The generated client decodes a body only when Content-Type is JSON.
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
 }

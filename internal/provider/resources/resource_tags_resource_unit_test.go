@@ -290,7 +290,7 @@ resource "entitle_resource_tags" "test" {
 			return fmt.Errorf("expected at least 2 list requests for 150 resources, got %d", len(lists))
 		}
 		for _, q := range lists {
-			if n := len(strings.Split(q.Get("ids"), ",")); n > 100 {
+			if n := countIDs(q["ids"]); n > 100 {
 				return fmt.Errorf("list request with %d ids (max 100)", n)
 			}
 			if q.Has("integrationId") {
@@ -379,4 +379,14 @@ resource "entitle_resource_tags" "test" {
 			},
 		},
 	})
+}
+
+// countIDs counts the ids of a list request: a repeated parameter (as the
+// generated client sends) and/or comma-separated values.
+func countIDs(values []string) int {
+	n := 0
+	for _, v := range values {
+		n += len(strings.Split(v, ","))
+	}
+	return n
 }

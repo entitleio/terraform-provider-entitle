@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -14,9 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
-	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
+	"github.com/oapi-codegen/nullable"
 )
 
 func CreateIntegration(
@@ -28,7 +28,12 @@ func CreateIntegration(
 ) (BaseIntegrationResourceModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
-	body, diags := BuildCreateBodyFromPlan(ctx, base, appName, parsedConnectionJson)
+	var connectionJson nullable.Nullable[map[string]interface{}] // unset = omitted
+	if parsedConnectionJson != nil {
+		connectionJson = nullable.NewNullableWithValue(*parsedConnectionJson)
+	}
+
+	body, diags := BuildCreateBodyFromPlan(ctx, base, appName, connectionJson)
 	if diags.HasError() {
 		return BaseIntegrationResourceModel{}, diags
 	}
@@ -108,6 +113,7 @@ func UpdateIntegration(
 			resp.State.RemoveResource(ctx)
 			return nil
 		}
+
 		resp.Diagnostics.AddError(
 			utils.ErrApiResponse.Error(),
 			fmt.Sprintf(
@@ -238,14 +244,14 @@ func BuildUpdateBodyFromPlan(
 		return client.IntegrationsUpdateBodySchema{}, diags
 	}
 
-	var allowedDurations *[]client.EnumAllowedDurations
+	var allowedDurations nullable.Nullable[[]client.EnumAllowedDurations]
 	aDurations, aDiags := utils.GetEnumAllowedDurationsSliceFromNumberSet(ctx, data.AllowedDurations)
 	if aDiags.HasError() {
 		diags.Append(aDiags...)
 		return client.IntegrationsUpdateBodySchema{}, diags
 	}
 	if aDurations != nil {
-		allowedDurations = &aDurations
+		allowedDurations.Set(aDurations)
 	}
 
 	var workflow client.IdParamsSchema
@@ -296,7 +302,7 @@ func BuildCreateBodyFromPlan(
 	ctx context.Context,
 	plan BaseIntegrationResourceModel,
 	appName applicationName,
-	parsedConnectionJson *map[string]interface{},
+	parsedConnectionJson nullable.Nullable[map[string]interface{}],
 ) (client.IntegrationCreateBodySchema, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
@@ -305,14 +311,14 @@ func BuildCreateBodyFromPlan(
 		return client.IntegrationCreateBodySchema{}, diags
 	}
 
-	var allowedDurations *[]client.EnumAllowedDurations
+	var allowedDurations nullable.Nullable[[]client.EnumAllowedDurations]
 	aDurations, aDiags := utils.GetEnumAllowedDurationsSliceFromNumberSet(ctx, plan.AllowedDurations)
 	if aDiags.HasError() {
 		diags.Append(aDiags...)
 		return client.IntegrationCreateBodySchema{}, diags
 	}
 	if aDurations != nil {
-		allowedDurations = &aDurations
+		allowedDurations.Set(aDurations)
 	}
 
 	var agentToken *client.NameSchema
@@ -381,7 +387,11 @@ func ConvertBaseIntegrationResultToBaseModel(
 		return BaseIntegrationResourceModel{}, "", diags
 	}
 
-	maintainers, maintainerDiags := utils.GetMaintainers(ctx, data.Maintainers)
+	var resultMaintainers []client.IntegrationResultSchema_Maintainers_Item
+	if data.Maintainers != nil {
+		resultMaintainers = *data.Maintainers
+	}
+	maintainers, maintainerDiags := utils.GetMaintainers(ctx, resultMaintainers)
 	if maintainerDiags.HasError() {
 		diags.Append(maintainerDiags...)
 		return BaseIntegrationResourceModel{}, "", diags
@@ -452,6 +462,23 @@ func ConvertBaseIntegrationResultToBaseModel(
 		}
 	}
 
+	// workflow and owner are required objects in the spec, so a null from the
+	// API decodes to a zero value: treat the zero ID as none.
+	var owner *utils.IdEmailModel
+	if data.Owner.Id != uuid.Nil {
+		owner = &utils.IdEmailModel{
+			Id:    utils.TrimmedStringValue(data.Owner.Id.String()),
+			Email: utils.GetNullableEmailStringValue(data.Owner.Email),
+		}
+	}
+	var workflow *utils.IdNameModel
+	if data.Workflow.Id != uuid.Nil {
+		workflow = &utils.IdNameModel{
+			ID:   utils.TrimmedStringValue(data.Workflow.Id.String()),
+			Name: utils.TrimmedStringValue(data.Workflow.Name),
+		}
+	}
+
 	return BaseIntegrationResourceModel{
 		ID:                                   utils.TrimmedStringValue(data.Id.String()),
 		Name:                                 utils.TrimmedStringValue(data.Name),
@@ -464,17 +491,11 @@ func ConvertBaseIntegrationResultToBaseModel(
 		AutoAssignRecommendedMaintainers:     types.BoolValue(data.AutoAssignRecommendedMaintainers),
 		AutoAssignRecommendedOwners:          types.BoolValue(data.AutoAssignRecommendedOwners),
 		NotifyAboutExternalPermissionChanges: types.BoolValue(data.NotifyAboutExternalPermissionChanges),
-		Owner: &utils.IdEmailModel{
-			Id:    utils.TrimmedStringValue(data.Owner.Id.String()),
-			Email: utils.GetNullableEmailStringValue(data.Owner.Email),
-		},
-		AgentToken: agentToken,
-		Workflow: &utils.IdNameModel{
-			ID:   utils.TrimmedStringValue(data.Workflow.Id.String()),
-			Name: utils.TrimmedStringValue(data.Workflow.Name),
-		},
-		Maintainers:             maintainersSet,
-		PrerequisitePermissions: prerequisitePermissions,
+		Owner:                                owner,
+		AgentToken:                           agentToken,
+		Workflow:                             workflow,
+		Maintainers:                          maintainersSet,
+		PrerequisitePermissions:              prerequisitePermissions,
 	}, strings.ToLower(data.Application.Name), diags
 }
 
@@ -619,7 +640,7 @@ type prereqPermItemPtr[T any] interface {
 // T is the value type; PT is its pointer (*T), which carries the Merge method.
 func buildPrerequisitePermissionsFromPlan[T any, PT prereqPermItemPtr[T]](
 	plan []utils.PrerequisitePermissionModel,
-) (*[][]T, diag.Diagnostics) {
+) (nullable.Nullable[[][]T], diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	if len(plan) == 0 {
@@ -635,7 +656,9 @@ func buildPrerequisitePermissionsFromPlan[T any, PT prereqPermItemPtr[T]](
 		var item T
 		if err := PT(&item).MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 			Default: pp.Default.ValueBool(),
-			Role:    map[string]interface{}{"id": pp.Role.ID.ValueString()},
+			Role: client.PrerequisitePermissionRoleCreateBodySchema{
+				Id: utils.TerraformValueToUUID(pp.Role.ID),
+			},
 		}); err != nil {
 			diags.AddError("Client Error", fmt.Sprintf("Failed to merge prerequisite permission data, error: %v", err))
 			return nil, diags
@@ -644,14 +667,14 @@ func buildPrerequisitePermissionsFromPlan[T any, PT prereqPermItemPtr[T]](
 		ppData = append(ppData, []T{item})
 	}
 
-	return &ppData, diags
+	return nullable.NewNullableWithValue(ppData), diags
 }
 
 // BuildCreatePrerequisitePermissionsFromPlan converts plan prerequisite permissions into API create body items.
 // Returns nil if the plan slice is empty.
 func BuildCreatePrerequisitePermissionsFromPlan(
 	plan []utils.PrerequisitePermissionModel,
-) (*[][]client.IntegrationCreateBodySchema_PrerequisitePermissions_Item, diag.Diagnostics) {
+) (nullable.Nullable[[][]client.IntegrationCreateBodySchema_PrerequisitePermissions_Item], diag.Diagnostics) {
 	return buildPrerequisitePermissionsFromPlan[
 		client.IntegrationCreateBodySchema_PrerequisitePermissions_Item,
 		*client.IntegrationCreateBodySchema_PrerequisitePermissions_Item,
@@ -662,7 +685,7 @@ func BuildCreatePrerequisitePermissionsFromPlan(
 // Returns nil if the plan slice is empty.
 func BuildUpdatePrerequisitePermissionsFromPlan(
 	plan []utils.PrerequisitePermissionModel,
-) (*[][]client.IntegrationsUpdateBodySchema_PrerequisitePermissions_Item, diag.Diagnostics) {
+) (nullable.Nullable[[][]client.IntegrationsUpdateBodySchema_PrerequisitePermissions_Item], diag.Diagnostics) {
 	return buildPrerequisitePermissionsFromPlan[
 		client.IntegrationsUpdateBodySchema_PrerequisitePermissions_Item,
 		*client.IntegrationsUpdateBodySchema_PrerequisitePermissions_Item,

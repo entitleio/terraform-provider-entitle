@@ -249,9 +249,9 @@ func (r *PolicyResource) Create(
 	}
 
 	inGroups := getInGroupsFromPlan(plan.InGroups)
-	var sortOrder *float32
+	var sortOrder *int
 	if plan.SortOrder.ValueInt64() > 0 {
-		sortOrder = utils.Float32Pointer(float32(plan.SortOrder.ValueInt64()))
+		sortOrder = new(int(plan.SortOrder.ValueInt64()))
 	}
 
 	policyResp, err := r.client.PoliciesCreateWithResponse(ctx, client.PolicyCreateSchema{
@@ -419,9 +419,9 @@ func (r *PolicyResource) Update(
 	}
 
 	inGroups := getInGroupsFromPlan(data.InGroups)
-	var sortOrder *float32
+	var sortOrder *int
 	if data.SortOrder.ValueInt64() > 0 {
-		sortOrder = utils.Float32Pointer(float32(data.SortOrder.ValueInt64()))
+		sortOrder = new(int(data.SortOrder.ValueInt64()))
 	}
 
 	policyResp, err := r.client.PoliciesUpdateWithResponse(ctx, uid, client.PolicyUpdateSchema{

@@ -9,10 +9,10 @@ description: |-
   Maintainers
   There are two mutually exclusive ways to manage maintainers:
   maintainers (replace): The configured list becomes the exact maintainer list of every integration; existing maintainers not in the list are removed. An empty list (maintainers = []) removes all maintainers.additional_maintainers (add): The configured maintainers are added and existing maintainers are kept. Before adding, the provider reads the affected integrations (in the same batches) and records which maintainers they already had. Taking a maintainer out of the list, or an integration out of integration_ids, removes only the maintainers this resource added. The record is kept in the provider's private state, so it does not appear in plans.
-  Maintainers, like the owner, can be given as a UUID or an email address.
+  Maintainers, like the owner, are given as a UUID or an email address. Other identifiers the API accepts, such as an EUID, are rejected at plan time: they cannot be matched against what the API returns, so every plan would show a change.
   Switching from additional_maintainers to maintainers replaces the whole list, so the maintainers added earlier are removed unless they are in the new list. Switching from maintainers to additional_maintainers keeps the current list and adds to it; the maintainers set by the earlier replace count as pre-existing and are never removed.
   Removing Integrations and Destroy
-  Removing an ID: Removing an ID from integration_ids leaves that integration's settings as they are. Only additional maintainers this resource added are removed from it.Destroy: Destroying this resource (or removing the block) only removes it from Terraform state. All settings and maintainers — including additional maintainers — stay as they are in Entitle, the same as entitle_role_synced.
+  Removing an ID: Removing an ID from integration_ids leaves that integration's settings as they are. Only additional maintainers this resource added are removed from it.Destroy: Destroying this resource (or removing the block) removes the additional_maintainers it added, from every integration it manages, the same way entitle_resource_tags removes its tags. Maintainers that were already there, or were added outside Terraform, stay. All settings (requestable, workflow_id, owner, and maintainers in replace mode) stay as they are in Entitle, the same as entitle_role_synced. Integrations that no longer exist are skipped; those the API key may not edit are skipped with a warning and keep the maintainers. To stop managing the resource without removing anything, use a removed block with lifecycle { destroy = false } (Terraform 1.7+) or terraform state rm.
   Drift Detection
   Every refresh reads every integration in batches: Integrations are read with the list endpoint, 100 IDs per request, with up to bulk.parallelism requests at a time.Changed settings are re-applied: An integration whose configured settings differ — or that is missing one of the additional_maintainers — is shown as a change in the next plan, and apply sends every configured setting to that integration only.Matching: The owner and maintainers match by UUID or email, ignoring case. A maintainer must also match its type (user or group): a maintainer configured with the wrong type never matches and shows as drift on every plan. With maintainers, any extra maintainer is drift; with additional_maintainers, extra maintainers are ignored.Unmanaged attributes are ignored: Changes to attributes not set in the configuration are not drift.Deleted integrations: An integration that no longer exists is dropped from state. If its ID is still in integration_ids, the next apply fails with a 404 listing that ID; remove it from the configuration.
   Error Handling
@@ -76,7 +76,7 @@ description: |-
   }
   
   Notes
-  entitle_integrations returns every matching integration (the provider reads all pages), so data.entitle_integrations.<name>.integrations[*].id can be passed to integration_ids directlyintegration_ids must contain at least one UUID; additional_maintainers, when set, at least one maintainerImport is not supported — declare the resource and applyChanging any attribute never replaces the resource; changes are applied in place
+  There is no inherit_workflow / inherit_owner: integrations have no parent to inherit a workflow or owner from, so they always have their ownentitle_integrations returns every matching integration (the provider reads all pages), so data.entitle_integrations.<name>.integrations[*].id can be passed to integration_ids directlyintegration_ids must contain at least one UUID; additional_maintainers, when set, at least one maintainerImport is not supported — declare the resource and applyChanging any attribute never replaces the resource; changes are applied in place
 ---
 
 # entitle_integration_settings (Resource)
@@ -99,14 +99,14 @@ There are two mutually exclusive ways to manage maintainers:
 - **`maintainers` (replace)**: The configured list becomes the exact maintainer list of every integration; existing maintainers not in the list are removed. An empty list (`maintainers = []`) removes all maintainers.
 - **`additional_maintainers` (add)**: The configured maintainers are added and existing maintainers are kept. Before adding, the provider reads the affected integrations (in the same batches) and records which maintainers they already had. Taking a maintainer out of the list, or an integration out of `integration_ids`, removes only the maintainers this resource added. The record is kept in the provider's private state, so it does not appear in plans.
 
-Maintainers, like the owner, can be given as a UUID or an email address.
+Maintainers, like the owner, are given as a UUID or an email address. Other identifiers the API accepts, such as an EUID, are rejected at plan time: they cannot be matched against what the API returns, so every plan would show a change.
 
 Switching from `additional_maintainers` to `maintainers` replaces the whole list, so the maintainers added earlier are removed unless they are in the new list. Switching from `maintainers` to `additional_maintainers` keeps the current list and adds to it; the maintainers set by the earlier replace count as pre-existing and are never removed.
 
 ## Removing Integrations and Destroy
 
 - **Removing an ID**: Removing an ID from `integration_ids` leaves that integration's settings as they are. Only additional maintainers this resource added are removed from it.
-- **Destroy**: Destroying this resource (or removing the block) only removes it from Terraform state. All settings and maintainers — including additional maintainers — stay as they are in Entitle, the same as `entitle_role_synced`.
+- **Destroy**: Destroying this resource (or removing the block) removes the `additional_maintainers` it added, from every integration it manages, the same way `entitle_resource_tags` removes its tags. Maintainers that were already there, or were added outside Terraform, stay. All settings (`requestable`, `workflow_id`, `owner`, and `maintainers` in replace mode) stay as they are in Entitle, the same as `entitle_role_synced`. Integrations that no longer exist are skipped; those the API key may not edit are skipped with a warning and keep the maintainers. To stop managing the resource without removing anything, use a `removed` block with `lifecycle { destroy = false }` (Terraform 1.7+) or `terraform state rm`.
 
 ## Drift Detection
 
@@ -200,6 +200,7 @@ resource "entitle_integration_settings" "frozen" {
 
 ## Notes
 
+- There is no `inherit_workflow` / `inherit_owner`: integrations have no parent to inherit a workflow or owner from, so they always have their own
 - `entitle_integrations` returns every matching integration (the provider reads all pages), so `data.entitle_integrations.<name>.integrations[*].id` can be passed to `integration_ids` directly
 - `integration_ids` must contain at least one UUID; `additional_maintainers`, when set, at least one maintainer
 - Import is not supported — declare the resource and apply

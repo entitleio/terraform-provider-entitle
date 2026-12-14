@@ -48,7 +48,6 @@ var notifiedEntityTypes = []string{
 	string(client.OnCallIntegrationSchedule),
 	string(client.DirectoryGroup),
 	string(client.SlackChannel),
-	string(client.TeamsChannel),
 	string(client.EnumApprovalEntityUserUserUser),
 	string(client.EnumNotifiedEntityWithoutEntityDirectManager),
 	string(client.EnumNotifiedEntityWithoutEntityIntegrationMaintainer),
@@ -63,7 +62,6 @@ var approvalEntityTypes = []string{
 	string(client.OnCallIntegrationSchedule),
 	string(client.DirectoryGroup),
 	string(client.SlackChannel),
-	string(client.TeamsChannel),
 	string(client.EnumApprovalEntityUserUserUser),
 	string(client.EnumApprovalEntityWithoutEntityAutomatic),
 	string(client.EnumApprovalEntityWithoutEntityDirectManager),
@@ -614,7 +612,7 @@ func (r *WorkflowResource) Read(
 		return
 	}
 
-	uid := uuid.MustParse(data.ID.String())
+	uid := uuid.MustParse(data.ID.ValueString())
 	priorRules := data.Rules
 
 	workflowResp, err := r.client.WorkflowsShowWithResponse(ctx, uid)
@@ -682,7 +680,7 @@ func (r *WorkflowResource) Update(
 		return
 	}
 
-	uid := uuid.MustParse(data.ID.String())
+	uid := uuid.MustParse(data.ID.ValueString())
 	name := data.Name.ValueStringPointer()
 	planRules := data.Rules
 
@@ -761,7 +759,7 @@ func (r *WorkflowResource) Delete(
 		return
 	}
 
-	parsedUUID := uuid.MustParse(data.ID.String())
+	parsedUUID := uuid.MustParse(data.ID.ValueString())
 
 	httpResp, err := r.client.WorkflowsDestroyWithResponse(ctx, parsedUUID)
 	if err != nil {

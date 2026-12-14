@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk/bulktest"
 )
 
 const (
@@ -62,7 +62,7 @@ type sent struct {
 	maintainers bool
 }
 
-func (s sent) check(u client.BulkSettingsUpdate) error {
+func (s sent) check(u bulktest.BulkSettingsUpdate) error {
 	switch {
 	case (s.requestable == nil) != (u.Requestable == nil):
 		return fmt.Errorf("requestable sent = %v, want %v", u.Requestable != nil, s.requestable != nil)
@@ -85,7 +85,7 @@ const sentNull = "null"
 
 // checkRef compares a sent workflow/owner with want: "" not sent, sentNull
 // null, otherwise the referenced ID.
-func checkRef(name, want string, got client.NullableRef) error {
+func checkRef(name, want string, got bulktest.NullableRef) error {
 	switch {
 	case want == "" && got.Set:
 		return fmt.Errorf("%s sent = %+v, want not sent", name, got)
@@ -181,7 +181,7 @@ func TestUnitIntegrationSettingsResource_CreateSendsOnlyConfigured(t *testing.T)
 					resource.TestCheckResourceAttr("entitle_integration_settings.test", "integration_ids.#", "2"),
 					fake.check(intg1, all(requestable(false), workflow(wf1), owner(dave))),
 					fake.check(intg2, all(requestable(false), workflow(wf1))),
-					fake.expectUpdates(&mark, map[string]func(client.BulkSettingsUpdate) error{
+					fake.expectUpdates(&mark, map[string]func(bulktest.BulkSettingsUpdate) error{
 						intg1: sent{requestable: boolp(false), workflow: wf1}.check,
 						intg2: sent{requestable: boolp(false), workflow: wf1}.check,
 					}),
@@ -220,7 +220,7 @@ func TestUnitIntegrationSettingsResource_UpdateSendsOnlyChanges(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.check(intg1, all(requestable(false), workflow(wf2))),
 					fake.check(intg3, all(requestable(false), workflow(wf2))),
-					fake.expectUpdates(&mark, map[string]func(client.BulkSettingsUpdate) error{
+					fake.expectUpdates(&mark, map[string]func(bulktest.BulkSettingsUpdate) error{
 						intg1: sent{workflow: wf2}.check,
 						intg2: sent{workflow: wf2}.check,
 						intg3: sent{requestable: boolp(false), workflow: wf2}.check,
@@ -289,7 +289,7 @@ func TestUnitIntegrationSettingsResource_Drift(t *testing.T) {
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.check(intg2, workflow(wf1)),
-					fake.expectUpdates(&mark, map[string]func(client.BulkSettingsUpdate) error{
+					fake.expectUpdates(&mark, map[string]func(bulktest.BulkSettingsUpdate) error{
 						intg2: sent{workflow: wf1}.check,
 					}),
 				),
@@ -399,7 +399,7 @@ func TestUnitIntegrationSettingsResource_AdditionalMaintainers(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					fake.check(intg1, maintainers("user:"+dave, "user:"+alice)),
 					fake.check(intg2, maintainers("user:"+alice, "user:"+bob)),
-					fake.expectUpdates(&mark, map[string]func(client.BulkSettingsUpdate) error{
+					fake.expectUpdates(&mark, map[string]func(bulktest.BulkSettingsUpdate) error{
 						intg2: sent{maintainers: true}.check,
 					}),
 				),

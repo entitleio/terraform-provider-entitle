@@ -23,9 +23,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk/bulktest"
 )
 
 var unitTestProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
@@ -75,7 +75,7 @@ type fakeAPI struct {
 	integrations map[string]*fakeIntegration
 	failNextJob  bool
 	failedJobs   map[string]bool
-	calls        []client.BulkUpdateIntegrationsRequest
+	calls        []bulktest.BulkUpdateIntegrationsRequest
 	rawBodies    []map[string]any
 	lists        []url.Values
 	other        []string // any request the resource must not make
@@ -98,6 +98,8 @@ func setupFake(t *testing.T, ids ...string) *fakeAPI {
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
+	// The generated client decodes a body only when Content-Type is JSON.
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
 }
@@ -181,7 +183,7 @@ func (f *fakeAPI) list(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func toMaintainers(in []client.BulkMaintainer) []maintainer {
+func toMaintainers(in []bulktest.BulkMaintainer) []maintainer {
 	out := make([]maintainer, 0, len(in))
 	for _, m := range in {
 		ref := m.User
@@ -198,7 +200,7 @@ func toMaintainers(in []client.BulkMaintainer) []maintainer {
 func (f *fakeAPI) bulk(w http.ResponseWriter, r *http.Request) {
 	raw, _ := io.ReadAll(r.Body)
 	var body map[string]any
-	var req client.BulkUpdateIntegrationsRequest
+	var req bulktest.BulkUpdateIntegrationsRequest
 	if err := json.Unmarshal(raw, &body); err != nil {
 		f.t.Errorf("decoding bulk request: %v", err)
 	}
@@ -338,12 +340,12 @@ func (f *fakeAPI) checkRequests() resource.TestCheckFunc {
 
 // expectUpdates checks the bulk requests since *mark: each listed integration
 // received exactly one update, accepted by its check; no other integration was updated.
-func (f *fakeAPI) expectUpdates(mark *int, want map[string]func(client.BulkSettingsUpdate) error) resource.TestCheckFunc {
+func (f *fakeAPI) expectUpdates(mark *int, want map[string]func(bulktest.BulkSettingsUpdate) error) resource.TestCheckFunc {
 	return func(*terraform.State) error {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 
-		got := map[string][]client.BulkSettingsUpdate{}
+		got := map[string][]bulktest.BulkSettingsUpdate{}
 		for _, call := range f.calls[*mark:] {
 			for _, id := range call.Ids {
 				got[id] = append(got[id], call.Update)

@@ -7,7 +7,6 @@ import (
 
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
-	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulk"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/bulksettings"
 )
 
@@ -26,9 +25,7 @@ func NewResourceSettingsResource() resource.Resource {
 		WithMaintainers:     true,
 		InheritWorkflow:     true, // a resource can inherit its integration's workflow and owner
 		InheritOwner:        true,
-		Submit: func(c *client.ClientWithResponses, u client.BulkSettingsUpdate) bulk.SubmitFunc {
-			return bulk.ResourcesUpdate(c, u.AsResourceUpdate())
-		},
+		Submit:              bulksettings.SubmitResources,
 	})
 }
 
@@ -41,17 +38,18 @@ func fetchResourceSettings(ctx context.Context, c *client.ClientWithResponses, p
 
 	out := make(map[string]*bulksettings.Entity, len(found))
 	for id, res := range found {
-		maintainers, err := bulksettings.ParseMaintainers(res.Maintainers)
-		if err != nil {
-			return nil, err
+		var maintainers []bulksettings.Maintainer
+		if items, err := res.Maintainers.Get(); err == nil {
+			if maintainers, err = bulksettings.ParseMaintainers(items); err != nil {
+				return nil, err
+			}
 		}
-		e := &bulksettings.Entity{
-			Requestable: res.Requestable,
-			Owner:       bulksettings.IdentityOf(res.Owner),
-			Maintainers: maintainers,
+		e := &bulksettings.Entity{Requestable: res.Requestable, Maintainers: maintainers}
+		if owner, err := res.Owner.Get(); err == nil {
+			e.Owner = bulksettings.IdentityOf(&owner)
 		}
-		if res.Workflow != nil {
-			e.WorkflowID = res.Workflow.Id.String()
+		if wf, err := res.Workflow.Get(); err == nil {
+			e.WorkflowID = wf.Id.String()
 		}
 		out[id] = e
 	}

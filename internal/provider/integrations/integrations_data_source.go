@@ -246,7 +246,7 @@ func (d *IntegrationsDataSource) Read(ctx context.Context, req datasource.ReadRe
 	}
 
 	items, apiResp, err := client.ListAll(ctx, query, d.client.IntegrationsListWithResponse,
-		func(it client.IntegrationBaseResponseSchema) string { return it.Id.String() })
+		func(it client.IntegrationListItemResponseSchema) string { return it.Id.String() })
 	if err != nil {
 		resp.Diagnostics.AddError(utils.ErrApiConnection.Error(), fmt.Sprintf("Unable to list integrations: %s", err))
 		return

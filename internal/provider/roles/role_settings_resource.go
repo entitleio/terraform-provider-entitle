@@ -32,18 +32,14 @@ func roleSettingsKind() bulksettings.Kind {
 		MarkdownDescription: docs.RoleSettingsResourceMarkdownDescription,
 		Fetch:               fetchRoleSettings,
 		InheritWorkflow:     true, // a role can inherit its resource's workflow
-		Submit: func(c *client.ClientWithResponses, u client.BulkSettingsUpdate) bulk.SubmitFunc {
-			return func(ctx context.Context, ids []string) (*client.BulkSubmitResponse, error) {
-				return c.RolesBulkUpdateWithResponse(ctx, client.BulkUpdateRolesRequest{Ids: ids, Update: u.AsRoleUpdate()})
-			}
-		},
+		Submit:              bulksettings.SubmitRoles,
 	}
 }
 
 // fetchRoleSettings reads roles (100 per list request) into the common settings view.
 func fetchRoleSettings(ctx context.Context, c *client.ClientWithResponses, parallelism int, ids []string) (map[string]*bulksettings.Entity, error) {
 	found, err := bulk.FetchByIDs(ctx, parallelism, ids,
-		func(ctx context.Context, chunk []string) ([]client.IntegrationResourceRoleListItemResponseSchema, error) {
+		func(ctx context.Context, chunk []string) ([]client.IntegrationResourceRoleListResultSchema, error) {
 			resp, err := c.RolesListWithResponse(ctx, client.ListQuery{IDs: chunk, PerPage: client.MaxListPerPage})
 			if err != nil {
 				return nil, fmt.Errorf("listing roles: %w", err)
@@ -53,7 +49,7 @@ func fetchRoleSettings(ctx context.Context, c *client.ClientWithResponses, paral
 			}
 			return resp.Result, nil
 		},
-		func(r client.IntegrationResourceRoleListItemResponseSchema) string { return r.Id.String() },
+		func(r client.IntegrationResourceRoleListResultSchema) string { return r.Id.String() },
 	)
 	if err != nil {
 		return nil, err
@@ -61,9 +57,9 @@ func fetchRoleSettings(ctx context.Context, c *client.ClientWithResponses, paral
 
 	out := make(map[string]*bulksettings.Entity, len(found))
 	for id, role := range found {
-		e := &bulksettings.Entity{Requestable: utils.BoolValue(role.Requestable)}
-		if role.Workflow != nil {
-			e.WorkflowID = role.Workflow.Id.String()
+		e := &bulksettings.Entity{Requestable: role.Requestable}
+		if wf, err := role.Workflow.Get(); err == nil {
+			e.WorkflowID = wf.Id.String()
 		}
 		out[id] = e
 	}

@@ -35,11 +35,11 @@ type fakeAPI struct {
 	forbidAll         bool            // every submission fails with 403 without params.ids
 	// jobStatus is reported from the second poll on; firstStatus on the first
 	// poll (default running).
-	jobStatus   client.BulkOperationStatus
-	firstStatus client.BulkOperationStatus
+	jobStatus   client.BulkOperationState
+	firstStatus client.BulkOperationState
 	jobError    string
 	submitted   [][]string // IDs of accepted submissions
-	bodies      []client.BulkUpdateResourcesRequest
+	bodies      []client.IntegrationResourcesBulkUpdateBodySchema
 	polls       map[string]int // jobId -> number of polls
 }
 
@@ -47,18 +47,21 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		// The generated client decodes a body only when Content-Type is JSON.
+		w.Header().Set("Content-Type", "application/json")
 
 		switch {
 		case r.Method == http.MethodPatch && r.URL.Path == "/public/v1/resources/bulk":
 			if r.Header.Get("Authorization") != "Bearer token" {
 				t.Errorf("missing auth header")
 			}
-			var body client.BulkUpdateResourcesRequest
+			var body client.IntegrationResourcesBulkUpdateBodySchema
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 				t.Errorf("decode: %v", err)
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
+			ids := testNames(body.Ids)
 
 			if f.serverErrorsLeft > 0 {
 				f.serverErrorsLeft--
@@ -74,7 +77,7 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 			}
 
 			var missing []string
-			for _, id := range body.Ids {
+			for _, id := range ids {
 				if f.missing[strings.ToLower(id)] {
 					missing = append(missing, strings.ToLower(id))
 				}
@@ -87,7 +90,7 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 
 			if len(missing) == 0 {
 				var forbidden []string
-				for _, id := range body.Ids {
+				for _, id := range ids {
 					if f.forbidden[strings.ToLower(id)] {
 						forbidden = append(forbidden, strings.ToLower(id))
 					}
@@ -115,36 +118,36 @@ func (f *fakeAPI) handler(t *testing.T) http.Handler {
 
 			if f.lostResponsesLeft > 0 {
 				f.lostResponsesLeft--
-				f.submitted = append(f.submitted, body.Ids)
+				f.submitted = append(f.submitted, ids)
 				f.bodies = append(f.bodies, body)
 				f.conflictsLeft++ // the job created above is running
 				w.WriteHeader(http.StatusGatewayTimeout)
 				return
 			}
 
-			f.submitted = append(f.submitted, body.Ids)
+			f.submitted = append(f.submitted, ids)
 			f.bodies = append(f.bodies, body)
 			w.WriteHeader(http.StatusAccepted)
-			_ = json.NewEncoder(w).Encode(client.BulkJobResponseSchema{
-				Result: client.BulkJobResult{JobId: uuid.New(), Count: len(body.Ids)},
+			_ = json.NewEncoder(w).Encode(client.BulkOperationQueuedResponseSchema{
+				Result: client.BulkOperationQueuedResultSchema{JobId: uuid.New(), Count: len(ids)},
 			})
 
 		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/public/v1/bulkOperations/"):
 			jobID := strings.TrimPrefix(r.URL.Path, "/public/v1/bulkOperations/")
 			f.polls[jobID]++
 
-			status := client.BulkOperationStatusRunning
+			status := client.BulkOperationStateRunning
 			if f.firstStatus != "" {
 				status = f.firstStatus
 			}
 			if f.polls[jobID] > 1 {
 				status = f.jobStatus
 			}
-			res := client.BulkOperationResult{Status: status, Processed: 1, Total: 1}
-			if status == client.BulkOperationStatusFailed {
+			res := client.BulkOperationStatusResultSchema{Status: status, Processed: 1, Total: 1}
+			if status == client.BulkOperationStateFailed {
 				res.Error = &f.jobError
 			}
-			_ = json.NewEncoder(w).Encode(client.BulkOperationResponseSchema{Result: res})
+			_ = json.NewEncoder(w).Encode(client.BulkOperationStatusResponseSchema{Result: res})
 
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
@@ -159,7 +162,7 @@ func newTestExecutor(t *testing.T, api *fakeAPI, cfg utils.BulkConfig) *Executor
 		api.polls = map[string]int{}
 	}
 	if api.jobStatus == "" {
-		api.jobStatus = client.BulkOperationStatusCompleted
+		api.jobStatus = client.BulkOperationStateCompleted
 	}
 
 	srv := httptest.NewServer(api.handler(t))
@@ -185,12 +188,49 @@ func newTestExecutor(t *testing.T, api *fakeAPI, cfg utils.BulkConfig) *Executor
 
 func tagsOp(e *Executor, ids []string, skipMissing bool) Operation {
 	add := []string{"pci"}
+	submit := ResourcesUpdate(e.client, client.IntegrationResourcesBulkUpdateFieldsSchema{
+		Tags: &client.IntegrationResourcesBulkTagsUpdateSchema{Add: &add},
+	})
 	return Operation{
 		Name:           "add tags",
 		IDs:            ids,
 		SkipMissingIDs: skipMissing,
-		Submit:         ResourcesUpdate(e.client, client.BulkResourceUpdate{Tags: &client.BulkTagsUpdate{Add: &add}}),
+		// The generated body takes UUIDs; short test names ("a", "role-0420")
+		// are sent as derived UUIDs, which the fake maps back (testNames).
+		Submit: func(ctx context.Context, ids []string) (Submitted, error) {
+			return submit(ctx, testUUIDs(ids))
+		},
 	}
+}
+
+// testIDs maps a sent UUID (lower case, as serialized) to the test's ID.
+var testIDs sync.Map
+
+// testUUIDs converts test IDs into UUIDs: real UUIDs are kept as written,
+// other names get a derived UUID. Both are remembered for testNames.
+func testUUIDs(ids []string) []string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		u, err := uuid.Parse(id)
+		if err != nil {
+			u = uuid.NewSHA1(uuid.NameSpaceOID, []byte(id))
+		}
+		testIDs.Store(u.String(), id)
+		out[i] = u.String()
+	}
+	return out
+}
+
+// testNames converts the UUIDs the fake received back into the test's IDs.
+func testNames(ids []uuid.UUID) []string {
+	out := make([]string, len(ids))
+	for i, u := range ids {
+		out[i] = u.String()
+		if name, ok := testIDs.Load(u.String()); ok {
+			out[i] = name.(string)
+		}
+	}
+	return out
 }
 
 func TestExecutorChunksAndWaits(t *testing.T) {
@@ -201,9 +241,11 @@ func TestExecutorChunksAndWaits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if res.Queued != 5 {
 		t.Fatalf("queued = %d, want 5", res.Queued)
 	}
+
 	if len(api.submitted) != 3 {
 		t.Fatalf("submissions = %d, want 3", len(api.submitted))
 	}
@@ -219,6 +261,7 @@ func TestExecutorChunksAndWaits(t *testing.T) {
 	if strings.Join(all, ",") != "a,b,c,d,e" {
 		t.Fatalf("submitted ids = %v", all)
 	}
+
 	if got := *api.bodies[0].Update.Tags.Add; len(got) != 1 || got[0] != "pci" {
 		t.Fatalf("unexpected tags body: %v", got)
 	}
@@ -245,6 +288,7 @@ func TestExecutorNotFound(t *testing.T) {
 	if !ok || !apiErr.IsNotFound() || len(apiErr.IDs) != 1 || apiErr.IDs[0] != "b" {
 		t.Fatalf("expected not found error for b, got %v", err)
 	}
+
 	if len(api.submitted) != 0 {
 		t.Fatal("nothing should be applied")
 	}
@@ -258,9 +302,11 @@ func TestExecutorSkipMissing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(res.Skipped) != 1 || res.Skipped[0] != "b" {
 		t.Fatalf("skipped = %v", res.Skipped)
 	}
+
 	if len(api.submitted) != 1 || strings.Join(api.submitted[0], ",") != "a,c" {
 		t.Fatalf("submitted = %v", api.submitted)
 	}
@@ -283,13 +329,16 @@ func TestExecutorSkipMissingFiveIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(res.Skipped, []string{ids[2]}) {
 		t.Fatalf("skipped = %v, want [%s]", res.Skipped, ids[2])
 	}
+
 	want := []string{ids[0], ids[1], ids[3], ids[4]}
 	if len(api.submitted) != 1 || !slices.Equal(api.submitted[0], want) {
 		t.Fatalf("submitted = %v, want one request with %v", api.submitted, want)
 	}
+
 	if res.Queued != 4 {
 		t.Fatalf("queued = %d, want 4", res.Queued)
 	}
@@ -314,9 +363,11 @@ func TestExecutorSkipMissingAcrossChunks(t *testing.T) {
 	if len(res.Skipped) != 1 || res.Skipped[0] != deleted {
 		t.Fatalf("skipped = %v", res.Skipped)
 	}
+
 	if res.Queued != len(ids)-1 {
 		t.Fatalf("queued = %d, want %d", res.Queued, len(ids)-1)
 	}
+
 	if len(api.submitted) != 10 {
 		t.Fatalf("accepted submissions = %d, want 10", len(api.submitted))
 	}
@@ -325,6 +376,7 @@ func TestExecutorSkipMissingAcrossChunks(t *testing.T) {
 	for _, s := range api.submitted {
 		all = append(all, s...)
 	}
+
 	if len(all) != len(ids)-1 || slices.Contains(all, deleted) {
 		t.Fatalf("submitted %d ids (deleted included: %v), want %d without it", len(all), slices.Contains(all, deleted), len(ids)-1)
 	}
@@ -376,9 +428,11 @@ func TestExecutorSkipNotEditable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(res.NotEditable, []string{"b"}) || len(res.Skipped) != 0 {
 		t.Fatalf("not editable = %v, skipped = %v", res.NotEditable, res.Skipped)
 	}
+
 	if len(api.submitted) != 1 || strings.Join(api.submitted[0], ",") != "a,c" {
 		t.Fatalf("submitted = %v", api.submitted)
 	}
@@ -429,7 +483,7 @@ func TestExecutorForbiddenWithoutIDsFails(t *testing.T) {
 }
 
 func TestExecutorJobFailed(t *testing.T) {
-	api := &fakeAPI{jobStatus: client.BulkOperationStatusFailed, jobError: "boom"}
+	api := &fakeAPI{jobStatus: client.BulkOperationStateFailed, jobError: "boom"}
 	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
 
 	_, err := e.Run(context.Background(), tagsOp(e, []string{"a"}, false))
@@ -441,7 +495,7 @@ func TestExecutorJobFailed(t *testing.T) {
 
 // A queued job is polled like a running one until it completes.
 func TestExecutorWaitsForQueuedJob(t *testing.T) {
-	api := &fakeAPI{firstStatus: client.BulkOperationStatusQueued}
+	api := &fakeAPI{firstStatus: client.BulkOperationStateQueued}
 	e := newTestExecutor(t, api, utils.DefaultBulkConfig())
 
 	if _, err := e.Run(context.Background(), tagsOp(e, []string{"a"}, false)); err != nil {

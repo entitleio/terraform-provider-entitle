@@ -210,8 +210,8 @@ func (r *PermissionResource) ImportState(ctx context.Context, req resource.Impor
 // findPermissionByID searches the permission list for the given ID.
 func (r *PermissionResource) findPermissionByID(ctx context.Context, id string, page int) (*client.PermissionSchema, error) {
 	params := client.PermissionsIndexParams{
-		PerPage: utils.Float32Pointer(1000),
-		Page:    utils.Float32Pointer(float32(page)),
+		PerPage: new(1000),
+		Page:    new(page),
 	}
 	permissionsResp, err := r.client.PermissionsIndexWithResponse(ctx, &params)
 	if err != nil {
@@ -227,7 +227,7 @@ func (r *PermissionResource) findPermissionByID(ctx context.Context, id string, 
 		}
 	}
 
-	if permissionsResp.JSON200.Pagination.TotalPages > float32(page) {
+	if permissionsResp.JSON200.Pagination.TotalPages > page {
 		return r.findPermissionByID(ctx, id, page+1)
 	}
 
@@ -244,7 +244,7 @@ func mapPermissionToModel(ctx context.Context, model *PermissionResourceModel, p
 	model.ID = utils.TrimmedStringValue(perm.PermissionId.String())
 	actor := &utils.IdEmailModel{
 		Id:    utils.TrimmedStringValue(perm.Account.Id.String()),
-		Email: utils.TrimmedStringValue(perm.Account.Email),
+		Email: utils.TrimmedStringValue(string(perm.Account.Email)),
 	}
 	model.Actor, diags = actor.AsObjectValue(ctx)
 	if diags.HasError() {

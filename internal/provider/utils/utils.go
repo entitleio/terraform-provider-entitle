@@ -4,24 +4,29 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	openapi_types "github.com/oapi-codegen/runtime/types"
+	"github.com/oapi-codegen/nullable"
 )
 
-// GetEmailStringValue is a function that extracts a string value from an openapi_types.Email.
+// GetEmailStringValue extracts a lower-cased email from an API value. Emails
+// are plain strings in the generated client (the spec's format: email is
+// removed, as the API returns values the email regex rejects); ~string also
+// accepts openapi_types.Email.
 // Trims any surrounding double quotes and escape characters.
-func GetEmailStringValue(email openapi_types.Email) types.String {
+func GetEmailStringValue[S ~string](email S) types.String {
 	result := strings.Trim(string(email), `"`)
 	result = strings.Trim(result, "\\\"")
 	return TrimmedStringValue(strings.ToLower(result))
 }
 
-// GetNullableEmailStringValue is a function that extracts a string value from an *openapi_types.Email.
-func GetNullableEmailStringValue(email *openapi_types.Email) types.String {
-	if email == nil {
+// GetNullableEmailStringValue is GetEmailStringValue for a nullable email;
+// null or missing gives "".
+func GetNullableEmailStringValue[S ~string](email nullable.Nullable[S]) types.String {
+	v, err := email.Get()
+	if err != nil {
 		return TrimmedStringValue("")
 	}
 
-	return GetEmailStringValue(*email)
+	return GetEmailStringValue(v)
 }
 
 // TrimPrefixSuffix is a function that trims double quotes and escape characters

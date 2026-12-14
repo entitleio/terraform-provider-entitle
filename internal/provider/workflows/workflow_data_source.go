@@ -413,7 +413,7 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 		uid = *id
 	} else {
-		uid = uuid.MustParse(data.Id.String())
+		uid = uuid.MustParse(data.Id.ValueString())
 	}
 
 	workflowResp, err := d.client.WorkflowsShowWithResponse(ctx, uid)
@@ -458,9 +458,9 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
 func (d *WorkflowDataSource) getWorkflowIDByName(ctx context.Context, name string) (*openapi_types.UUID, error) {
 	fetch := func(ctx context.Context, page int) ([]client.WorkflowIndexResultResponseSchema, int, error) {
 		params := client.WorkflowsIndexParams{
-			PerPage: utils.Float32Pointer(100),
-			Page:    utils.Float32Pointer(float32(page)),
-			Search:  utils.StringPointer(name),
+			PerPage: new(100),
+			Page:    new(page),
+			Search:  new(name),
 		}
 
 		resp, err := d.client.WorkflowsIndexWithResponse(ctx, &params)
@@ -504,10 +504,16 @@ func converterWorkflow(
 	if len(data.Rules) > 0 {
 		rules = make([]*workflowRulesModel, 0, len(data.Rules))
 		for _, rule := range data.Rules {
+			// underDuration is nullable: null stays null rather than becoming 0.
+			underDuration := types.NumberNull()
+			if d, err := rule.UnderDuration.Get(); err == nil {
+				underDuration = types.NumberValue(big.NewFloat(float64(d)))
+			}
+
 			ruleModel := &workflowRulesModel{
 				AnySchedule:   types.BoolValue(rule.AnySchedule),
 				SortOrder:     types.NumberValue(big.NewFloat(float64(rule.SortOrder))),
-				UnderDuration: types.NumberValue(big.NewFloat(float64(rule.UnderDuration))),
+				UnderDuration: underDuration,
 				// ApprovalFlow is left nil; set below only when the API returns steps.
 			}
 
@@ -755,35 +761,6 @@ func converterWorkflow(
 									Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
 									Webhook:  types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
 								})
-							case string(client.TeamsChannel):
-								var teamsChannelData struct {
-									Entity struct {
-										Id string `json:"id"`
-									} `json:"entity"`
-									Type string `json:"type"`
-								}
-								if err := json.Unmarshal(jsonData, &teamsChannelData); err != nil {
-									diags.AddError(
-										"Failed to parse teams channel entity",
-										err.Error(),
-									)
-									return WorkflowDataSourceModel{}, diags
-								}
-								teamsChannelObj, diagsAs := utils.IdentityOnlyModel{
-									Id: utils.TrimmedStringValue(teamsChannelData.Entity.Id),
-								}.AsObjectValue(ctx)
-								if diagsAs.HasError() {
-									diags.Append(diagsAs...)
-									return WorkflowDataSourceModel{}, diags
-								}
-								flowStep.NotifiedEntities = append(flowStep.NotifiedEntities, &workflowRulesApprovalFlowStepApprovalNotifiedModel{
-									Type:     utils.TrimmedStringValue(string(client.TeamsChannel)),
-									Channel:  teamsChannelObj,
-									User:     types.ObjectNull((&utils.IdEmailModel{}).AttributeTypes()),
-									Group:    types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
-									Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
-									Webhook:  types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
-								})
 							}
 						}
 					}
@@ -990,35 +967,6 @@ func converterWorkflow(
 							flowStep.ApprovalEntities = append(flowStep.ApprovalEntities, &workflowRulesApprovalFlowStepApprovalNotifiedModel{
 								Type:     utils.TrimmedStringValue(string(client.SlackChannel)),
 								Channel:  slackChannelObj,
-								User:     types.ObjectNull((&utils.IdEmailModel{}).AttributeTypes()),
-								Group:    types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
-								Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
-								Webhook:  types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
-							})
-						case string(client.TeamsChannel):
-							var teamsChannelData struct {
-								Entity struct {
-									Id string `json:"id"`
-								} `json:"entity"`
-								Type string `json:"type"`
-							}
-							if err := json.Unmarshal(jsonData, &teamsChannelData); err != nil {
-								diags.AddError(
-									"Failed to parse teams channel entity",
-									err.Error(),
-								)
-								return WorkflowDataSourceModel{}, diags
-							}
-							teamsChannelObj, diagsAs := utils.IdentityOnlyModel{
-								Id: utils.TrimmedStringValue(teamsChannelData.Entity.Id),
-							}.AsObjectValue(ctx)
-							if diagsAs.HasError() {
-								diags.Append(diagsAs...)
-								return WorkflowDataSourceModel{}, diags
-							}
-							flowStep.ApprovalEntities = append(flowStep.ApprovalEntities, &workflowRulesApprovalFlowStepApprovalNotifiedModel{
-								Type:     utils.TrimmedStringValue(string(client.TeamsChannel)),
-								Channel:  teamsChannelObj,
 								User:     types.ObjectNull((&utils.IdEmailModel{}).AttributeTypes()),
 								Group:    types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
 								Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),

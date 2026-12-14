@@ -22,12 +22,12 @@ func TestAgentTokenResource(t *testing.T) {
 				Config: testhelpers.ProviderConfig + `
 
 resource "entitle_agent_token" "my_agent_token" {
-	name = "My Agent Token"
+	name = "TF My Agent Token"
 }
 `,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify
-					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", "My Agent Token"),
+					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", "TF My Agent Token"),
 
 					// Verify dynamic values have any value set in the state.
 					resource.TestCheckResourceAttrSet("entitle_agent_token.my_agent_token", "id"),
@@ -39,12 +39,12 @@ resource "entitle_agent_token" "my_agent_token" {
 				Config: testhelpers.ProviderConfig + `
 
 resource "entitle_agent_token" "my_agent_token" {
-	name = "My Agent Token UPDATED"
+	name = "TF My Agent Token UPDATED"
 }
 `,
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify
-					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", "My Agent Token UPDATED"),
+					resource.TestCheckResourceAttr("entitle_agent_token.my_agent_token", "name", "TF My Agent Token UPDATED"),
 				),
 			},
 		},
@@ -96,7 +96,7 @@ func TestAgentTokenResourceRotation(t *testing.T) {
 			return testhelpers.ProviderConfig + `
 
 resource "entitle_agent_token" "rotating_agent" {
-	name = "Rotating Agent Token"
+	name = "TF Rotating Agent Token"
 }
 `
 		}
@@ -104,7 +104,7 @@ resource "entitle_agent_token" "rotating_agent" {
 		return testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_agent_token" "rotating_agent" {
-	name     = "Rotating Agent Token"
+	name     = "TF Rotating Agent Token"
 	rotation = %q
 }
 `, rotation)
