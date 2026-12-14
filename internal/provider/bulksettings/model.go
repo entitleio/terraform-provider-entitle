@@ -208,8 +208,14 @@ type maintainerRef struct {
 const maintainerKeySep = "\x1f"
 
 // key is the stable identity used for ownership tracking.
+//
+// The ID is lower-cased: emails and UUIDs are case-insensitive, and presence
+// is checked case-insensitively (identityMatches). With a case-sensitive key, a
+// case-only edit (Bob@corp.com -> bob@corp.com) would see the new key as
+// present, record it as pre-existing, and remove the old, owned key — removing
+// the maintainer everywhere.
 func (m maintainerRef) key() string {
-	return strings.ToLower(m.Type) + maintainerKeySep + m.ID
+	return strings.ToLower(m.Type) + maintainerKeySep + strings.ToLower(m.ID)
 }
 
 func parseMaintainerKey(key string) (maintainerRef, bool) {
@@ -246,7 +252,7 @@ func sameRefs(a, b []maintainerRef) bool {
 	keys := func(refs []maintainerRef) []string {
 		out := make([]string, len(refs))
 		for i, m := range refs {
-			out[i] = strings.ToLower(m.key())
+			out[i] = m.key()
 		}
 		sort.Strings(out)
 		return out

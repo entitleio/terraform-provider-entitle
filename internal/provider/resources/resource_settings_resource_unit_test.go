@@ -683,3 +683,41 @@ func TestUnitResourceSettingsResource_InheritConflicts(t *testing.T) {
 		})
 	}
 }
+
+// A case-only edit of an additional maintainer (Bob@ -> bob@) is no change: the
+// maintainer stays and nothing is sent. Before ownership keys were lower-cased,
+// it removed the maintainer from every resource.
+func TestUnitResourceSettingsResource_AdditionalMaintainerCaseOnlyEdit(t *testing.T) {
+	fake := setupFakeEntitle(t, newResources(tagsR1, tagsR2))
+	config := func(id string) string {
+		return settingsConfig([]string{tagsR1, tagsR2}, fmt.Sprintf("  additional_maintainers = [{ type = \"user\", id = %q }]\n", id))
+	}
+	var mark int
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: unitTestProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("Bob@Example.com"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkResource(tagsR1, expectMaintainers("user:"+settingsBob)),
+					fake.checkResource(tagsR2, expectMaintainers("user:"+settingsBob)),
+				),
+			},
+			{
+				PreConfig: func() { mark = fake.callCount() },
+				Config:    config(settingsBob), // bob@example.com
+				Check: resource.ComposeAggregateTestCheckFunc(
+					fake.checkResource(tagsR1, expectMaintainers("user:"+settingsBob)),
+					fake.checkResource(tagsR2, expectMaintainers("user:"+settingsBob)),
+					expectNoCalls(fake, &mark),
+				),
+			},
+			// Still managed: destroy removes him.
+		},
+		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
+			fake.checkResource(tagsR1, expectMaintainers()),
+			fake.checkResource(tagsR2, expectMaintainers()),
+		),
+	})
+}
