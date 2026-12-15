@@ -64,7 +64,11 @@ func TerraformValueToNullableUUID(v types.String) *openapi_types.UUID {
 	return new(TerraformValueToUUID(v))
 }
 func TerraformValueToUUID(v types.String) openapi_types.UUID {
-	i := uuid.MustParse(v.ValueString())
+	i, err := uuid.Parse(v.ValueString())
+	if err != nil {
+		return uuid.Nil
+	}
+
 	return i
 }
 
