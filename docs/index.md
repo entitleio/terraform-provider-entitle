@@ -251,5 +251,5 @@ Optional:
 
 Optional:
 
-- `budget` (String) Maximum total time for one API request, including all attempts and the waits between them, as a duration such as `"10m"` or `"90s"`. When the next wait would not fit, the last response (e.g. the 429) is returned. At least `1s`. Defaults to `"10m"`. Can also be set via the `ENTITLE_RETRY_BUDGET` environment variable.
+- `budget` (String) Maximum total time for one API request, including all attempts and the waits between them, as a duration such as `"10m"` or `"90s"`. When the next wait would not fit, the last response (e.g. the 429) is returned. At least `1s`. Defaults to `"2m"`. Can also be set via the `ENTITLE_RETRY_BUDGET` environment variable.
 - `max_attempts` (Number) Maximum number of attempts per API request, including the first one, when the API rate-limits (429) or is temporarily unavailable (502/503/504), or a network error occurs. Rate-limited requests are always retried; the other errors for every request except creates. Between 1 and 50. Defaults to `10`. Can also be set via the `ENTITLE_RETRY_MAX_ATTEMPTS` environment variable.
