@@ -212,7 +212,8 @@ jobs:
     environment: ${{ (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.fork) && 'acceptance' || '' }}
     name: Terraform Provider Acceptance Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Covers setup plus the three region steps below (up to 10 minutes each).
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -237,6 +238,9 @@ jobs:
       - name: test eu region
         env:
           TF_ACC: "1"
+          # Fail a slow request fast with an error naming it, well below the
+          # test timeout, instead of retrying for the default 2 minutes.
+          ENTITLE_RETRY_BUDGET: "30s"
           ENTITLE_ACCESS_REQUEST_FORWARD_ID: ${{ secrets.ENTITLE_ACCESS_REQUEST_FORWARD_ID }}
           ENTITLE_ACCESS_REVIEW_FORWARD_ID: ${{ secrets.ENTITLE_ACCESS_REVIEW_FORWARD_ID }}
           ENTITLE_AGENT_TOKEN_ID: ${{ secrets.ENTITLE_AGENT_TOKEN_ID }}
@@ -272,11 +276,16 @@ jobs:
           BITBUCKET_EMAIL: ${{ secrets.BITBUCKET_EMAIL }}
           BITBUCKET_APP_TOKEN: ${{ secrets.BITBUCKET_APP_TOKEN }}
         # TestUnit* are the fake-API tests; they run in ci.yml, not once per region.
-        run: go test -v -cover -tags=acceptance -skip '^TestUnit' ./internal/provider/...
+        # -timeout below the step's timeout-minutes, so a hung test panics with
+        # its name and a goroutine dump before the runner kills the step.
+        run: go test -v -cover -tags=acceptance -skip '^TestUnit' -timeout 9m ./internal/provider/...
         timeout-minutes: 10
       - name: test us region
         env:
           TF_ACC: "1"
+          # Fail a slow request fast with an error naming it, well below the
+          # test timeout, instead of retrying for the default 2 minutes.
+          ENTITLE_RETRY_BUDGET: "30s"
           ENTITLE_ACCESS_REQUEST_FORWARD_ID: ${{ secrets.ENTITLE_US_ACCESS_REQUEST_FORWARD_ID }}
           ENTITLE_ACCESS_REVIEW_FORWARD_ID: ${{ secrets.ENTITLE_US_ACCESS_REVIEW_FORWARD_ID }}
           ENTITLE_AGENT_TOKEN_ID: ${{ secrets.ENTITLE_US_AGENT_TOKEN_ID }}
@@ -312,11 +321,16 @@ jobs:
           BITBUCKET_EMAIL: ${{ secrets.BITBUCKET_EMAIL }}
           BITBUCKET_APP_TOKEN: ${{ secrets.BITBUCKET_APP_TOKEN }}
         # TestUnit* are the fake-API tests; they run in ci.yml, not once per region.
-        run: go test -v -cover -tags=acceptance -skip '^TestUnit' ./internal/provider/...
+        # -timeout below the step's timeout-minutes, so a hung test panics with
+        # its name and a goroutine dump before the runner kills the step.
+        run: go test -v -cover -tags=acceptance -skip '^TestUnit' -timeout 9m ./internal/provider/...
         timeout-minutes: 10
       - name: test ca region
         env:
           TF_ACC: "1"
+          # Fail a slow request fast with an error naming it, well below the
+          # test timeout, instead of retrying for the default 2 minutes.
+          ENTITLE_RETRY_BUDGET: "30s"
           ENTITLE_ACCESS_REQUEST_FORWARD_ID: ${{ secrets.ENTITLE_CA_ACCESS_REQUEST_FORWARD_ID }}
           ENTITLE_ACCESS_REVIEW_FORWARD_ID: ${{ secrets.ENTITLE_CA_ACCESS_REVIEW_FORWARD_ID }}
           ENTITLE_AGENT_TOKEN_ID: ${{ secrets.ENTITLE_CA_AGENT_TOKEN_ID }}
@@ -353,7 +367,9 @@ jobs:
           BITBUCKET_EMAIL: ${{ secrets.BITBUCKET_EMAIL }}
           BITBUCKET_APP_TOKEN: ${{ secrets.BITBUCKET_APP_TOKEN }}
         # TestUnit* are the fake-API tests; they run in ci.yml, not once per region.
-        run: go test -v -cover -tags=acceptance -skip '^TestUnit' ./internal/provider/...
+        # -timeout below the step's timeout-minutes, so a hung test panics with
+        # its name and a goroutine dump before the runner kills the step.
+        run: go test -v -cover -tags=acceptance -skip '^TestUnit' -timeout 9m ./internal/provider/...
         timeout-minutes: 10
       # wait some time, so api is fully synced before next run of the same tests
       - run: sleep 30
