@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -150,7 +149,7 @@ func (d *PermissionsDataSource) Configure(ctx context.Context, req datasource.Co
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
@@ -173,13 +172,13 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 	params := client.PermissionsIndexParams{}
 	if data.Filter != nil {
 		if data.Filter.IntegrationID.ValueString() != "" {
-			params.IntegrationId = data.Filter.IntegrationID.ValueStringPointer()
+			params.IntegrationId = utils.TerraformValueToNullableUUID(data.Filter.IntegrationID)
 		}
 		if data.Filter.ResourceID.ValueString() != "" {
-			params.ResourceId = data.Filter.ResourceID.ValueStringPointer()
+			params.ResourceId = utils.TerraformValueToNullableUUID(data.Filter.ResourceID)
 		}
 		if data.Filter.RoleID.ValueString() != "" {
-			params.RoleId = data.Filter.RoleID.ValueStringPointer()
+			params.RoleId = utils.TerraformValueToNullableUUID(data.Filter.RoleID)
 		}
 		if data.Filter.Search.ValueString() != "" {
 			params.Search = data.Filter.Search.ValueStringPointer()
@@ -192,9 +191,9 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 	var reqBody []byte
 	var reqResponse []client.PermissionSchema
 	if data.Filter.AccountID.ValueString() != "" {
-		accountId := uuid.MustParse(data.Filter.AccountID.ValueString())
+		accountId := utils.TerraformValueToUUID(data.Filter.AccountID)
 
-		permissionsResp, err := d.client.PermissionsIndexAccountWithResponse(ctx, accountId, &client.PermissionsIndexAccountParams{
+		permissionsResp, err := d.client.PermissionsByAccountWithResponse(ctx, accountId, &client.PermissionsByAccountParams{
 			Page:          params.Page,
 			PerPage:       params.PerPage,
 			IntegrationId: params.IntegrationId,

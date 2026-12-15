@@ -93,7 +93,7 @@ func (r *AgentTokenResource) Configure(ctx context.Context, req resource.Configu
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -243,7 +243,9 @@ func (r *AgentTokenResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
-	if agentTokenResp.JSON200 == nil || agentTokenResp.JSON200.Result == nil {
+	// result is a required object in the spec, so a response without it
+	// decodes to a zero value: treat the zero ID as no result.
+	if agentTokenResp.JSON200 == nil || agentTokenResp.JSON200.Result.Id == uuid.Nil {
 		resp.Diagnostics.AddError(
 			utils.ErrApiResponse.Error(),
 			fmt.Sprintf("The Agent Token read response for the id (%s) contained no result", uid.String()),

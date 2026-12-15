@@ -3,6 +3,7 @@ package bundles
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
@@ -12,10 +13,11 @@ import (
 // getWorkflow extracts and converts workflow information from the API response into an IdNameModel.
 //
 // It returns the IdNameModel containing the workflow ID and Name.
-// If the API response does not contain a valid ID, it returns nil.
+// If the API response does not contain a valid ID, it returns nil: workflow is
+// a required object in the spec, so a null decodes to the zero ID (whose
+// String() is never empty).
 func getWorkflow(data client.WorkflowResponseSchema) *utils.IdNameModel {
-	// Extract and convert the workflow information from the API response
-	if len(data.Id.String()) > 0 {
+	if data.Id != uuid.Nil {
 		return &utils.IdNameModel{
 			ID:   utils.TrimmedStringValue(data.Id.String()),
 			Name: utils.TrimmedStringValue(data.Name),

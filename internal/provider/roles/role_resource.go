@@ -21,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/oapi-codegen/nullable"
 
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
@@ -244,7 +245,7 @@ func (r *RoleResource) Configure(ctx context.Context, req resource.ConfigureRequ
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -289,7 +290,7 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 		}
 	}
 
-	var allowedDurations *[]client.EnumAllowedDurations
+	var allowedDurations nullable.Nullable[[]client.EnumAllowedDurations]
 	aDurations, diags := utils.GetEnumAllowedDurationsSliceFromNumberSet(ctx, plan.AllowedDurations)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -297,10 +298,10 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 
 	if aDurations != nil {
-		allowedDurations = &aDurations
+		allowedDurations.Set(aDurations)
 	}
 
-	var prerequisitePermissions *[][]client.IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item
+	var prerequisitePermissions nullable.Nullable[[][]client.IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item]
 	if len(plan.PrerequisitePermissions) > 0 {
 		ppData := make([][]client.IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item, 0, len(plan.PrerequisitePermissions))
 		for _, pp := range plan.PrerequisitePermissions {
@@ -311,8 +312,8 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 			item := client.IntegrationResourceRoleCreateBodySchema_PrerequisitePermissions_Item{}
 			err := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if err != nil {
@@ -327,12 +328,12 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 				item,
 			})
 		}
-		prerequisitePermissions = &ppData
+		prerequisitePermissions = nullable.NewNullableWithValue(ppData)
 	}
 
 	request := client.RolesCreateJSONRequestBody{
 		AllowedDurations:        allowedDurations,
-		Name:                    plan.Name.ValueStringPointer(),
+		Name:                    plan.Name.ValueString(),
 		PrerequisitePermissions: prerequisitePermissions,
 		Requestable:             plan.Requestable.ValueBool(),
 	}
@@ -351,7 +352,7 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 
 	if plan.Workflow != nil {
-		workflow := new(client.IdParamsSchema)
+		var workflow client.IdParamsSchema
 		workflow.Id, err = uuid.Parse(plan.Workflow.ID.String())
 		if err != nil {
 			resp.Diagnostics.AddError(
@@ -361,7 +362,7 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 			return
 		}
 
-		request.Workflow = workflow
+		request.Workflow = nullable.NewNullableWithValue(workflow)
 	}
 
 	// Send a request to the Entitle API to create the role.
@@ -505,7 +506,7 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
-	var allowedDurations *[]client.EnumAllowedDurations
+	var allowedDurations nullable.Nullable[[]client.EnumAllowedDurations]
 	aDurations, diags := utils.GetEnumAllowedDurationsSliceFromNumberSet(ctx, data.AllowedDurations)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -513,10 +514,10 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 
 	if aDurations != nil {
-		allowedDurations = &aDurations
+		allowedDurations = nullable.NewNullableWithValue(aDurations)
 	}
 
-	var prerequisitePermissions *[][]client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item
+	var prerequisitePermissions nullable.Nullable[[][]client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item]
 	if len(data.PrerequisitePermissions) > 0 {
 		ppData := make([][]client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item, 0, len(data.PrerequisitePermissions))
 		for _, pp := range data.PrerequisitePermissions {
@@ -527,8 +528,8 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 			item := client.IntegrationResourceRolesUpdateBodySchema_PrerequisitePermissions_Item{}
 			err := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if err != nil {
@@ -542,13 +543,13 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 				item,
 			})
 		}
-		prerequisitePermissions = &ppData
+		prerequisitePermissions = nullable.NewNullableWithValue(ppData)
 	}
 
-	var workflow *client.IdParamsSchema
+	var workflow nullable.Nullable[client.IdParamsSchema]
 	if data.Workflow != nil {
-		workflow = new(client.IdParamsSchema)
-		workflow.Id, err = uuid.Parse(data.Workflow.ID.String())
+		var w client.IdParamsSchema
+		w.Id, err = uuid.Parse(data.Workflow.ID.String())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Client Error",
@@ -556,6 +557,8 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 			)
 			return
 		}
+
+		workflow = nullable.NewNullableWithValue(w)
 	}
 
 	// Send a request to the Entitle API to update the role.
@@ -665,37 +668,40 @@ func (r *RoleResource) ImportState(ctx context.Context, req resource.ImportState
 func IntegrationResourceRoleResultSchemaToRoleResourceModel(ctx context.Context, data client.IntegrationResourceRoleResultSchema) (RoleResourceModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	var workflow *utils.IdNameModel
-	if data.Workflow != nil {
+	if w, err := data.Workflow.Get(); err == nil {
 		workflow = &utils.IdNameModel{
-			ID:   utils.TrimmedStringValue(data.Workflow.Id.String()),
-			Name: utils.TrimmedStringValue(data.Workflow.Name),
+			ID:   utils.TrimmedStringValue(w.Id.String()),
+			Name: utils.TrimmedStringValue(w.Name),
 		}
 	}
 
 	var prerequisitePermissions []utils.PrerequisitePermissionModel
 	if data.PrerequisitePermissions != nil {
-		for _, item := range *data.PrerequisitePermissions {
-			v, err := item.AsPrerequisiteRolePermissionResponseSchema()
-			if err != nil {
-				diags.AddError(
-					"No data",
-					fmt.Sprintf("Failed to unmarshal the prerequisite permissions data, err: %s", err.Error()),
+		// Groups of permissions; flattened like the integration resources do.
+		for _, group := range *data.PrerequisitePermissions {
+			for _, item := range group {
+				v, err := item.AsPrerequisiteRolePermissionResponseSchema()
+				if err != nil {
+					diags.AddError(
+						"No data",
+						fmt.Sprintf("Failed to unmarshal the prerequisite permissions data, err: %s", err.Error()),
+					)
+					return RoleResourceModel{}, diags
+				}
+
+				roleModel, diagsGetRoles := utils.GetRole(ctx, v.Role.Id.String(), v.Role.Name, v.Role.Resource)
+				if diagsGetRoles.HasError() {
+					diags.Append(diagsGetRoles...)
+					return RoleResourceModel{}, diags
+				}
+
+				prerequisitePermissions = append(prerequisitePermissions,
+					utils.PrerequisitePermissionModel{
+						Default: types.BoolValue(v.Default),
+						Role:    roleModel,
+					},
 				)
-				return RoleResourceModel{}, diags
 			}
-
-			roleModel, diagsGetRoles := utils.GetRole(ctx, v.Role.Id.String(), v.Role.Name, v.Role.Resource)
-			if diagsGetRoles.HasError() {
-				diags.Append(diagsGetRoles...)
-				return RoleResourceModel{}, diags
-			}
-
-			prerequisitePermissions = append(prerequisitePermissions,
-				utils.PrerequisitePermissionModel{
-					Default: types.BoolValue(v.Default),
-					Role:    roleModel,
-				},
-			)
 		}
 	}
 
@@ -715,8 +721,8 @@ func IntegrationResourceRoleResultSchemaToRoleResourceModel(ctx context.Context,
 	}
 
 	var externalID string
-	if data.ExternalId != nil {
-		externalID = *data.ExternalId
+	if data.ExternalId.IsSpecified() {
+		externalID = data.ExternalId.GetOrEmpty()
 	}
 
 	return RoleResourceModel{

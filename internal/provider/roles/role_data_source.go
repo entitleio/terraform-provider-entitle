@@ -232,7 +232,7 @@ func (d *RoleDataSource) Configure(
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -295,10 +295,10 @@ func (d *RoleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	}
 
 	var workflow *utils.IdNameModel
-	if apiResp.JSON200.Result.Workflow != nil {
+	if v, err := apiResp.JSON200.Result.Workflow.Get(); err == nil {
 		workflow = &utils.IdNameModel{
-			ID:   utils.TrimmedStringValue(apiResp.JSON200.Result.Workflow.Id.String()),
-			Name: utils.TrimmedStringValue(apiResp.JSON200.Result.Workflow.Name),
+			ID:   utils.TrimmedStringValue(v.Id.String()),
+			Name: utils.TrimmedStringValue(v.Name),
 		}
 	}
 
@@ -312,29 +312,29 @@ func (d *RoleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
 	var prerequisitePermissions []utils.PrerequisitePermissionModel
 	if apiResp.JSON200.Result.PrerequisitePermissions != nil {
-		items := *apiResp.JSON200.Result.PrerequisitePermissions
-		prerequisitePermissions = make([]utils.PrerequisitePermissionModel, len(items))
-		for i, item := range items {
-			v, err := item.AsPrerequisiteRolePermissionResponseSchema()
-			if err != nil {
-				resp.Diagnostics.AddError(
-					"No data",
-					fmt.Sprintf("Failed to unmarshal the prerequisite permissions data, err: %s", err.Error()),
-				)
-				return
-			}
+		// Groups of permissions; flattened like the integration resources do.
+		for _, group := range *apiResp.JSON200.Result.PrerequisitePermissions {
+			for _, item := range group {
+				v, err := item.AsPrerequisiteRolePermissionResponseSchema()
+				if err != nil {
+					resp.Diagnostics.AddError(
+						"No data",
+						fmt.Sprintf("Failed to unmarshal the prerequisite permissions data, err: %s", err.Error()),
+					)
+					return
+				}
 
-			roleModel, diagsGetRoles := utils.GetRole(ctx, v.Role.Id.String(), v.Role.Name, v.Role.Resource)
-			if diagsGetRoles.HasError() {
-				resp.Diagnostics.Append(diagsGetRoles...)
-				return
-			}
+				roleModel, diagsGetRoles := utils.GetRole(ctx, v.Role.Id.String(), v.Role.Name, v.Role.Resource)
+				if diagsGetRoles.HasError() {
+					resp.Diagnostics.Append(diagsGetRoles...)
+					return
+				}
 
-			prerequisitePermissions[i] =
-				utils.PrerequisitePermissionModel{
+				prerequisitePermissions = append(prerequisitePermissions, utils.PrerequisitePermissionModel{
 					Default: types.BoolValue(v.Default),
 					Role:    roleModel,
-				}
+				})
+			}
 		}
 	}
 
@@ -346,7 +346,7 @@ func (d *RoleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
 	var externalID string
 	if apiResp.JSON200.Result.ExternalId != nil {
-		externalID = *apiResp.JSON200.Result.ExternalId
+		externalID = apiResp.JSON200.Result.ExternalId.GetOrEmpty()
 	}
 
 	// Populate the data model with details from the API response

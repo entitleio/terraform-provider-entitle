@@ -15,7 +15,6 @@ import (
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -372,7 +371,7 @@ func (d *WorkflowDataSource) Configure(
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -413,7 +412,7 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 		uid = *id
 	} else {
-		uid = uuid.MustParse(data.Id.String())
+		uid = utils.TerraformValueToUUID(data.Id)
 	}
 
 	workflowResp, err := d.client.WorkflowsShowWithResponse(ctx, uid)
@@ -458,9 +457,9 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
 func (d *WorkflowDataSource) getWorkflowIDByName(ctx context.Context, name string) (*openapi_types.UUID, error) {
 	fetch := func(ctx context.Context, page int) ([]client.WorkflowIndexResultResponseSchema, int, error) {
 		params := client.WorkflowsIndexParams{
-			PerPage: utils.Float32Pointer(100),
-			Page:    utils.Float32Pointer(float32(page)),
-			Search:  utils.StringPointer(name),
+			PerPage: new(100),
+			Page:    new(page),
+			Search:  new(name),
 		}
 
 		resp, err := d.client.WorkflowsIndexWithResponse(ctx, &params)
@@ -478,7 +477,7 @@ func (d *WorkflowDataSource) getWorkflowIDByName(ctx context.Context, name strin
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 
@@ -504,10 +503,16 @@ func converterWorkflow(
 	if len(data.Rules) > 0 {
 		rules = make([]*workflowRulesModel, 0, len(data.Rules))
 		for _, rule := range data.Rules {
+			// underDuration is nullable: null stays null rather than becoming 0.
+			underDuration := types.NumberNull()
+			if d, err := rule.UnderDuration.Get(); err == nil {
+				underDuration = types.NumberValue(big.NewFloat(float64(d)))
+			}
+
 			ruleModel := &workflowRulesModel{
 				AnySchedule:   types.BoolValue(rule.AnySchedule),
 				SortOrder:     types.NumberValue(big.NewFloat(float64(rule.SortOrder))),
-				UnderDuration: types.NumberValue(big.NewFloat(float64(rule.UnderDuration))),
+				UnderDuration: underDuration,
 				// ApprovalFlow is left nil; set below only when the API returns steps.
 			}
 

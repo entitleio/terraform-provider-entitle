@@ -17,7 +17,6 @@ import (
 
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -507,7 +506,7 @@ func (r *WorkflowResource) Configure(
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -614,7 +613,7 @@ func (r *WorkflowResource) Read(
 		return
 	}
 
-	uid := uuid.MustParse(data.ID.String())
+	uid := utils.TerraformValueToUUID(data.ID)
 	priorRules := data.Rules
 
 	workflowResp, err := r.client.WorkflowsShowWithResponse(ctx, uid)
@@ -682,7 +681,7 @@ func (r *WorkflowResource) Update(
 		return
 	}
 
-	uid := uuid.MustParse(data.ID.String())
+	uid := utils.TerraformValueToUUID(data.ID)
 	name := data.Name.ValueStringPointer()
 	planRules := data.Rules
 
@@ -761,7 +760,7 @@ func (r *WorkflowResource) Delete(
 		return
 	}
 
-	parsedUUID := uuid.MustParse(data.ID.String())
+	parsedUUID := utils.TerraformValueToUUID(data.ID)
 
 	httpResp, err := r.client.WorkflowsDestroyWithResponse(ctx, parsedUUID)
 	if err != nil {

@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/oapi-codegen/nullable"
 
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
@@ -249,7 +250,7 @@ func (r *BundleResource) Configure(
 		return
 	}
 
-	cli, ok := req.ProviderData.(*client.ClientWithResponses)
+	cli, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -345,12 +346,12 @@ func (r *BundleResource) Create(
 
 	// Call Entitle API to create the bundle resource
 	bundleResp, err := r.client.BundlesCreateWithResponse(ctx, client.PublicBundleCreateBodySchema{
-		AllowedDurations: &allowedDurations,
-		Category:         plan.Category.ValueStringPointer(),
-		Description:      plan.Description.ValueStringPointer(),
+		AllowedDurations: nullable.NewNullableWithValue(allowedDurations),
+		Category:         utils.TerraformValueToNullableString(plan.Category),
+		Description:      utils.TerraformValueToNullableString(plan.Description),
 		Name:             plan.Name.ValueString(),
 		Roles:            roles,
-		Tags:             &tags,
+		Tags:             nullable.NewNullableWithValue(tags),
 		Workflow:         workflow,
 	})
 	if err != nil {
@@ -559,13 +560,13 @@ func (r *BundleResource) Update(
 	}
 
 	// Call Entitle API to update the bundle resource
-	bundleResp, err := r.client.BundlesUpdateWithResponse(ctx, uid, client.BundleUpdatedBodySchema{
-		AllowedDurations: &allowedDurations,
-		Category:         data.Category.ValueStringPointer(),
-		Description:      data.Description.ValueStringPointer(),
+	bundleResp, err := r.client.BundlesUpdateWithResponse(ctx, uid, client.BundlesUpdateJSONRequestBody{
+		AllowedDurations: nullable.NewNullableWithValue(allowedDurations),
+		Category:         utils.TerraformValueToNullableString(data.Category),
+		Description:      utils.TerraformValueToNullableString(data.Description),
 		Name:             data.Name.ValueStringPointer(),
 		Roles:            roles,
-		Tags:             utils.StringSlicePointer(tags),
+		Tags:             nullable.NewNullableWithValue(tags),
 		Workflow:         workflow,
 	})
 	if err != nil {
@@ -701,8 +702,9 @@ func convertFullBundleResultResponseSchemaToModel(
 	}
 
 	// Extract and convert allowed durations from the API response
-	allowedDurationsValues := make([]attr.Value, len(data.AllowedDurations))
-	for i, duration := range data.AllowedDurations {
+	durations := data.AllowedDurations.GetOrEmpty()
+	allowedDurationsValues := make([]attr.Value, len(durations))
+	for i, duration := range durations {
 		allowedDurationsValues[i] = types.NumberValue(big.NewFloat(float64(duration)))
 	}
 
@@ -731,7 +733,7 @@ func convertFullBundleResultResponseSchemaToModel(
 		return BundleResourceModel{}, diags
 	}
 
-	category := utils.TrimmedStringValue(utils.StringValue(data.Category))
+	category := utils.TrimmedStringValue(utils.NullableStringValue(data.Category))
 	if category.ValueString() == "" {
 		category = types.StringNull()
 	}
@@ -740,7 +742,7 @@ func convertFullBundleResultResponseSchemaToModel(
 	return BundleResourceModel{
 		ID:               utils.TrimmedStringValue(data.Id.String()),
 		Name:             utils.TrimmedStringValue(data.Name),
-		Description:      utils.TrimmedStringValue(utils.StringValue(data.Description)),
+		Description:      utils.TrimmedStringValue(utils.NullableStringValue(data.Description)),
 		Category:         category,
 		AllowedDurations: allowedDurations,
 		Tags:             tags,

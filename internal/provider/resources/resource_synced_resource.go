@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/validators"
 	"github.com/google/uuid"
@@ -25,6 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/oapi-codegen/nullable"
 
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
@@ -389,7 +391,7 @@ func (r *ResourceSyncedResource) Configure(ctx context.Context, req resource.Con
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
@@ -488,7 +490,7 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 		}
 		if !utils.AllowedDurationsEqual(planDurations, result.AllowedDurations) {
 			diff = true
-			updateRequest.AllowedDurations = &planDurations
+			updateRequest.AllowedDurations = nullable.NewNullableWithValue(planDurations)
 		}
 	}
 
@@ -496,14 +498,15 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 	if !plan.Workflow.IsNull() && !plan.Workflow.IsUnknown() {
 		if idAttr, ok := plan.Workflow.Attributes()["id"].(types.String); ok && !idAttr.IsNull() && !idAttr.IsUnknown() {
 			planWorkflowID := idAttr.ValueString()
-			if result.Workflow == nil || result.Workflow.Id.String() != planWorkflowID {
+			apiWorkflow, err := result.Workflow.Get() // null: inherited from the integration
+			if err != nil || !strings.EqualFold(apiWorkflow.Id.String(), planWorkflowID) {
 				diff = true
 				wfID, err := uuid.Parse(planWorkflowID)
 				if err != nil {
 					resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to parse workflow id to UUID: %v", err))
 					return
 				}
-				updateRequest.Workflow = &client.IdParamsSchema{Id: wfID}
+				updateRequest.Workflow = nullable.NewNullableWithValue(client.IdParamsSchema{Id: wfID})
 			}
 		}
 	}
@@ -518,13 +521,17 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 			planOwnerID = utils.TrimPrefixSuffix(emailAttr.ValueString())
 		}
 		if planOwnerID != "" {
-			apiOwnerID := ""
-			if result.Owner != nil {
-				apiOwnerID = result.Owner.Id.String()
+			// The plan names the owner by UUID or email; null in the API means
+			// the owner is inherited from the integration (no match).
+			matches := false
+			if owner, err := result.Owner.Get(); err == nil {
+				email, _ := owner.Email.Get()
+				matches = strings.EqualFold(owner.Id.String(), planOwnerID) ||
+					(email != "" && strings.EqualFold(email, planOwnerID))
 			}
-			if planOwnerID != apiOwnerID {
+			if !matches {
 				diff = true
-				updateRequest.Owner = &client.UserEntitySchema{Id: planOwnerID}
+				updateRequest.Owner = nullable.NewNullableWithValue(client.UserEntitySchema{Id: planOwnerID})
 			}
 		}
 	}
@@ -532,10 +539,8 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 	// UserDefinedDescription
 	if !plan.UserDefinedDescription.IsNull() && !plan.UserDefinedDescription.IsUnknown() {
 		planDesc := plan.UserDefinedDescription.ValueString()
-		apiDesc := ""
-		if result.UserDefinedDescription != nil {
-			apiDesc = *result.UserDefinedDescription
-		}
+		apiDesc := result.UserDefinedDescription.GetOrEmpty() // null: ""
+
 		if planDesc != apiDesc {
 			diff = true
 			updateRequest.UserDefinedDescription = &planDesc
@@ -550,10 +555,7 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 				planTags = append(planTags, sv.ValueString())
 			}
 		}
-		apiTags := []string{}
-		if result.UserDefinedTags != nil {
-			apiTags = *result.UserDefinedTags
-		}
+		apiTags := result.UserDefinedTags.GetOrEmpty() // null: no tags
 		if !utils.StringSlicesEqualUnordered(planTags, apiTags) {
 			diff = true
 			updateRequest.UserDefinedTags = &planTags
@@ -574,7 +576,7 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 		}
 		if len(maintainers) > 0 {
 			diff = true
-			updateRequest.Maintainers = &maintainers
+			updateRequest.Maintainers = nullable.NewNullableWithValue(maintainers)
 		}
 	}
 
@@ -593,8 +595,8 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 			item := client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item{}
 			mergeErr := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if mergeErr != nil {
@@ -605,7 +607,7 @@ func (r *ResourceSyncedResource) compareAndUpdate(ctx context.Context, plan crea
 		}
 		if len(ppData) > 0 {
 			diff = true
-			updateRequest.PrerequisitePermissions = &ppData
+			updateRequest.PrerequisitePermissions = nullable.NewNullableWithValue(ppData)
 		}
 	}
 
@@ -722,7 +724,7 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	var allowedDurations *[]client.EnumAllowedDurations
+	var allowedDurations nullable.Nullable[[]client.EnumAllowedDurations]
 	if !data.AllowedDurations.IsNull() && !data.AllowedDurations.IsUnknown() {
 		aDurations, diags := utils.ConvertTerraformSetToAllowedDurations(ctx, data.AllowedDurations)
 		if diags.HasError() {
@@ -730,14 +732,14 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 			return
 		}
 		if len(aDurations) > 0 {
-			allowedDurations = &aDurations
+			allowedDurations = nullable.NewNullableWithValue(aDurations)
 		}
 	}
 
-	var workflow *client.IdParamsSchema
+	var workflow nullable.Nullable[client.IdParamsSchema]
 	if data.Workflow != nil && !data.Workflow.ID.IsNull() && !data.Workflow.ID.IsUnknown() {
-		workflow = new(client.IdParamsSchema)
-		workflow.Id, err = uuid.Parse(data.Workflow.ID.String())
+		var w client.IdParamsSchema
+		w.Id, err = uuid.Parse(data.Workflow.ID.String())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Client Error",
@@ -745,18 +747,21 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 			)
 			return
 		}
+
+		workflow = nullable.NewNullableWithValue(w)
 	}
 
-	var owner *client.UserEntitySchema
+	var owner nullable.Nullable[client.UserEntitySchema]
 	if data.Owner != nil {
-		o := &client.UserEntitySchema{}
+		var o client.UserEntitySchema
 		if v := data.Owner.Id.ValueString(); v != "" {
 			o.Id = utils.TrimPrefixSuffix(v)
 		} else if v := data.Owner.Email.ValueString(); v != "" {
 			o.Id = utils.TrimPrefixSuffix(v)
 		}
+
 		if o.Id != "" {
-			owner = o
+			owner = nullable.NewNullableWithValue(o)
 		}
 	}
 
@@ -766,7 +771,7 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	var prerequisitePermissions *[][]client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item
+	var prerequisitePermissions nullable.Nullable[[][]client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item]
 	if len(data.PrerequisitePermissions) > 0 {
 		ppData := make([][]client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item, 0, len(data.PrerequisitePermissions))
 		for _, pp := range data.PrerequisitePermissions {
@@ -777,8 +782,8 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 			item := client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item{}
 			mergeErr := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if mergeErr != nil {
@@ -792,7 +797,7 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 
 			ppData = append(ppData, []client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item{item})
 		}
-		prerequisitePermissions = &ppData
+		prerequisitePermissions = nullable.NewNullableWithValue(ppData)
 	}
 
 	request := client.ResourcesUpdateJSONRequestBody{
@@ -805,7 +810,7 @@ func (r *ResourceSyncedResource) Update(ctx context.Context, req resource.Update
 	}
 
 	if len(maintainers) > 0 {
-		request.Maintainers = &maintainers
+		request.Maintainers = nullable.NewNullableWithValue(maintainers)
 	}
 
 	if owner != nil {
@@ -882,12 +887,12 @@ func (r *ResourceSyncedResource) ImportState(ctx context.Context, req resource.I
 // getResourceID paginates through ResourcesIndex to find a resource by exact name
 // within the given integrationId.
 func (r *ResourceSyncedResource) getResourceID(ctx context.Context, integrationID string, externalID, name *string) (*uuid.UUID, error) {
-	fetch := func(ctx context.Context, page int) ([]client.IntegrationResourceListItemResponseSchema, int, error) {
+	fetch := func(ctx context.Context, page int) ([]client.IntegrationResourceDetailedListItemResponseSchema, int, error) {
 		params := client.ResourcesIndexParams{
 			PerPage:       utils.IntPointer(100),
 			Page:          utils.IntPointer(page),
 			Search:        name,
-			IntegrationId: integrationID,
+			IntegrationId: new(uuid.MustParse(integrationID)),
 			ExternalId:    externalID,
 		}
 
@@ -906,7 +911,7 @@ func (r *ResourceSyncedResource) getResourceID(ctx context.Context, integrationI
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 

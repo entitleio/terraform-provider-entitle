@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -104,7 +103,7 @@ func (r *PermissionResource) Configure(ctx context.Context, req resource.Configu
 	if req.ProviderData == nil {
 		return
 	}
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 	if !ok {
 		resp.Diagnostics.AddError("Unexpected Resource Configure Type",
 			fmt.Sprintf("Expected *client.ClientWithResponses, got: %T", req.ProviderData))
@@ -185,7 +184,7 @@ func (r *PermissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		return
 	}
 
-	permissionID := uuid.MustParse(state.ID.ValueString())
+	permissionID := utils.TerraformValueToUUID(state.ID)
 	tflog.Debug(ctx, "Deleting Entitle Permission", map[string]any{"id": permissionID})
 
 	apiResp, err := r.client.PermissionsRevokeWithResponse(ctx, permissionID)
@@ -210,8 +209,8 @@ func (r *PermissionResource) ImportState(ctx context.Context, req resource.Impor
 // findPermissionByID searches the permission list for the given ID.
 func (r *PermissionResource) findPermissionByID(ctx context.Context, id string, page int) (*client.PermissionSchema, error) {
 	params := client.PermissionsIndexParams{
-		PerPage: utils.Float32Pointer(1000),
-		Page:    utils.Float32Pointer(float32(page)),
+		PerPage: new(1000),
+		Page:    new(page),
 	}
 	permissionsResp, err := r.client.PermissionsIndexWithResponse(ctx, &params)
 	if err != nil {
@@ -227,7 +226,7 @@ func (r *PermissionResource) findPermissionByID(ctx context.Context, id string, 
 		}
 	}
 
-	if permissionsResp.JSON200.Pagination.TotalPages > float32(page) {
+	if permissionsResp.JSON200.Pagination.TotalPages > page {
 		return r.findPermissionByID(ctx, id, page+1)
 	}
 

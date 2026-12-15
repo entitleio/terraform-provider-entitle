@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/oapi-codegen/nullable"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
@@ -21,7 +22,7 @@ func getWorkflowsRules(
 	var diags diag.Diagnostics
 	var rules = make([]client.WorkflowRuleSchema, 0)
 	for _, rule := range planRules {
-		sortOrder := float32(0)
+		var sortOrder int
 		if !rule.SortOrder.IsNull() && !rule.SortOrder.IsUnknown() {
 			val, err := rule.SortOrder.ToNumberValue(ctx)
 			diags.Append(err...)
@@ -29,7 +30,8 @@ func getWorkflowsRules(
 				return rules, diags
 			}
 
-			sortOrder, _ = val.ValueBigFloat().Float32()
+			i, _ := val.ValueBigFloat().Int64()
+			sortOrder = int(i)
 		}
 
 		underDuration := float32(0)
@@ -83,7 +85,7 @@ func getWorkflowsRules(
 				return rules, diags
 			}
 
-			sort, _ := val.ValueBigFloat().Float32()
+			sort, _ := val.ValueBigFloat().Int64()
 
 			approvalEntities := make([]client.ApprovalFlowSchema_ApprovalEntities_Item, 0, len(step.ApprovalEntities))
 			if len(step.ApprovalEntities) > 0 {
@@ -270,9 +272,8 @@ func getWorkflowsRules(
 						string(client.EnumApprovalEntityWithoutEntityResourceOwner),
 						string(client.EnumApprovalEntityWithoutEntityTeamMember),
 						string(client.EnumApprovalEntityWithoutEntityAutomatic):
-						item, err := convertApprovalToApprovalFlowSchema(
+						item, err := convertApprovalToNullApprovalFlowSchema(
 							entity.Type.ValueString(),
-							nil,
 						)
 						if err != nil {
 							diags.AddError(
@@ -458,9 +459,9 @@ func getWorkflowsRules(
 						}
 
 						t := client.ApprovalFlowSchema_NotifiedEntities_Item{}
-						err := t.FromApprovalEntitySlackChannelResponseSchema(client.ApprovalEntitySlackChannelResponseSchema{
+						err := t.FromApprovalEntitySlackChannelSchema(client.ApprovalEntitySlackChannelSchema{
 							Type: client.SlackChannel,
-							Entity: client.SlackChannelEntityResponseSchema{
+							Entity: client.SlackChannelEntitySchema{
 								Id: target.Id.ValueString(),
 							},
 						})
@@ -493,9 +494,9 @@ func getWorkflowsRules(
 						}
 
 						t := client.ApprovalFlowSchema_NotifiedEntities_Item{}
-						err := t.FromApprovalEntityTeamsChannelResponseSchema(client.ApprovalEntityTeamsChannelResponseSchema{
+						err := t.FromApprovalEntityTeamsChannelSchema(client.ApprovalEntityTeamsChannelSchema{
 							Type: client.TeamsChannel,
-							Entity: client.TeamsChannelEntityResponseSchema{
+							Entity: client.TeamsChannelEntitySchema{
 								Id: target.Id.ValueString(),
 							},
 						})
@@ -515,9 +516,8 @@ func getWorkflowsRules(
 						string(client.EnumNotifiedEntityWithoutEntityResourceMaintainer),
 						string(client.EnumNotifiedEntityWithoutEntityResourceOwner),
 						string(client.EnumNotifiedEntityWithoutEntityTeamMember):
-						item, err := convertApprovalToNotifiedFlowSchema(
+						item, err := convertApprovalToNullNotifiedFlowSchema(
 							entity.Type.ValueString(),
-							nil,
 						)
 						if err != nil {
 							diags.AddError(
@@ -544,7 +544,7 @@ func getWorkflowsRules(
 				ApprovalEntities: approvalEntities,
 				NotifiedEntities: notifiedEntities,
 				Operator:         client.EnumApprovalFlowOperator(step.Operator.ValueString()),
-				SortOrder:        sort,
+				SortOrder:        int(sort),
 			})
 		}
 
@@ -556,7 +556,7 @@ func getWorkflowsRules(
 			InGroups:      inGroups,
 			InSchedules:   inSchedules,
 			SortOrder:     sortOrder,
-			UnderDuration: client.EnumAllowedDurations(underDuration),
+			UnderDuration: nullable.NewNullableWithValue(client.EnumAllowedDurations(underDuration)),
 		}
 
 		if len(inSchedules) == 0 && item.AnySchedule {
@@ -619,7 +619,7 @@ func convertDirectoryGroupToApprovalFlowSchema(directoryGroup *utils.IdNameModel
 
 // convertSlackChannelToApprovalFlowSchema is a function that converts a slack channel to an Approval Flow Schema.
 func convertSlackChannelToApprovalFlowSchema(directoryGroup *utils.IdentityOnlyModel) (client.ApprovalFlowSchema_ApprovalEntities_Item, error) {
-	// Create an ApprovalEntityTeamsChannelSchema with slack channel information
+	// Create an ApprovalEntitySlackChannelSchema with slack channel information
 	schemaGroup := client.ApprovalEntitySlackChannelSchema{
 		Type: client.SlackChannel,
 		Entity: client.SlackChannelEntitySchema{
@@ -683,12 +683,12 @@ func convertScheduleToApprovalFlowSchema(onCallIntegrationSchedule *utils.IdName
 	return item, nil
 }
 
-// convertApprovalToApprovalFlowSchema is a function that converts an approval to an Approval Flow Schema.
-func convertApprovalToApprovalFlowSchema(t string, val *string) (client.ApprovalFlowSchema_ApprovalEntities_Item, error) {
+// convertApprovalToNullApprovalFlowSchema is a function that converts an approval to an Approval Flow Schema.
+func convertApprovalToNullApprovalFlowSchema(t string) (client.ApprovalFlowSchema_ApprovalEntities_Item, error) {
 	// Create an ApprovalEntityNullSchema with approval information
 	schemaScheduleEntitySchema := client.ApprovalEntityNullSchema{
 		Type:   client.EnumApprovalEntityWithoutEntity(t),
-		Entity: val,
+		Entity: nullable.Nullable[map[string]interface{}]{},
 	}
 
 	// Create an empty ApprovalFlowSchema_ApprovalEntities_Item
@@ -703,12 +703,12 @@ func convertApprovalToApprovalFlowSchema(t string, val *string) (client.Approval
 	return item, nil
 }
 
-// convertApprovalToNotifiedFlowSchema is a function that converts an approval to an Approval Flow Schema.
-func convertApprovalToNotifiedFlowSchema(t string, val *string) (client.ApprovalFlowSchema_NotifiedEntities_Item, error) {
+// convertApprovalToNullNotifiedFlowSchema is a function that converts an approval to an Approval Flow Schema.
+func convertApprovalToNullNotifiedFlowSchema(t string) (client.ApprovalFlowSchema_NotifiedEntities_Item, error) {
 	// Create an ApprovalEntityNullSchema with approval information
 	schemaScheduleEntitySchema := client.NotifiedApprovalEntityWithoutEntitySchema{
 		Type:   client.EnumNotifiedEntityWithoutEntity(t),
-		Entity: val,
+		Entity: nullable.Nullable[map[string]interface{}]{},
 	}
 
 	// Create an empty ApprovalFlowSchema_ApprovalEntities_Item

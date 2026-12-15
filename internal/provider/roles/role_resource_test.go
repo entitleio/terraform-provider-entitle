@@ -21,7 +21,7 @@ func TestRoleResource(t *testing.T) {
 				Config: testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_role" "my_role" {
-	name = "My Role Example"
+	name = "TF My Role Example"
 	resource = {
 		id = "%s"
 	}
@@ -31,7 +31,7 @@ resource "entitle_role" "my_role" {
 `, os.Getenv("ENTITLE_RESOURCE_ID")),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify
-					resource.TestCheckResourceAttr("entitle_role.my_role", "name", "My Role Example"),
+					resource.TestCheckResourceAttr("entitle_role.my_role", "name", "TF My Role Example"),
 					resource.TestCheckResourceAttr("entitle_role.my_role", "resource.id", os.Getenv("ENTITLE_RESOURCE_ID")),
 					resource.TestCheckResourceAttr("entitle_role.my_role", "requestable", "true"),
 					resource.TestCheckResourceAttr("entitle_role.my_role", "allowed_durations.0", "-1"),
@@ -46,7 +46,7 @@ resource "entitle_role" "my_role" {
 				Config: testhelpers.ProviderConfig + fmt.Sprintf(`
 
 resource "entitle_role" "my_role" {
-	name = "My Role Example"
+	name = "TF My Role Example"
 	resource = {
 		id = "%s"
 	}
@@ -56,7 +56,7 @@ resource "entitle_role" "my_role" {
 `, os.Getenv("ENTITLE_RESOURCE_ID")),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					// Verify
-					resource.TestCheckResourceAttr("entitle_role.my_role", "name", "My Role Example"),
+					resource.TestCheckResourceAttr("entitle_role.my_role", "name", "TF My Role Example"),
 					resource.TestCheckResourceAttr("entitle_role.my_role", "resource.id", os.Getenv("ENTITLE_RESOURCE_ID")),
 					resource.TestCheckResourceAttr("entitle_role.my_role", "requestable", "false"),
 					resource.TestCheckResourceAttr("entitle_role.my_role", "allowed_durations.0", "3600"),

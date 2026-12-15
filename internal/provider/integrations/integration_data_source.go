@@ -210,7 +210,7 @@ func (d *IntegrationDataSource) Configure(
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -252,7 +252,7 @@ func (d *IntegrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 		uid = *id
 
 	} else {
-		uid = uuid.MustParse(data.Id.ValueString())
+		uid = utils.TerraformValueToUUID(data.Id)
 	}
 
 	integrationResp, err := d.client.IntegrationsShowWithResponse(ctx, uid)
@@ -288,12 +288,21 @@ func (d *IntegrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 		Name: utils.TrimmedStringValue(integrationResp.JSON200.Result.Application.Name),
 	}
 
-	workflow := &utils.IdNameModel{
-		ID:   utils.TrimmedStringValue(integrationResp.JSON200.Result.Workflow.Id.String()),
-		Name: utils.TrimmedStringValue(integrationResp.JSON200.Result.Workflow.Name),
+	// workflow is a required object in the spec, so a null from the API
+	// decodes to a zero value: treat the zero ID as none.
+	var workflow *utils.IdNameModel
+	if wf := integrationResp.JSON200.Result.Workflow; wf.Id != uuid.Nil {
+		workflow = &utils.IdNameModel{
+			ID:   utils.TrimmedStringValue(wf.Id.String()),
+			Name: utils.TrimmedStringValue(wf.Name),
+		}
 	}
 
-	maintainers, diags := utils.GetMaintainers(ctx, integrationResp.JSON200.Result.Maintainers)
+	var resultMaintainers []client.IntegrationResultSchema_Maintainers_Item
+	if integrationResp.JSON200.Result.Maintainers != nil {
+		resultMaintainers = *integrationResp.JSON200.Result.Maintainers
+	}
+	maintainers, diags := utils.GetMaintainers(ctx, resultMaintainers)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -330,10 +339,10 @@ func (d *IntegrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 
 // findIntegrationByID searches the integration list for the given name.
 func (d *IntegrationDataSource) getIntegrationIDByName(ctx context.Context, name string) (*openapi_types.UUID, error) {
-	fetch := func(ctx context.Context, page int) ([]client.IntegrationBaseResponseSchema, int, error) {
+	fetch := func(ctx context.Context, page int) ([]client.IntegrationListItemResponseSchema, int, error) {
 		params := client.IntegrationsIndexParams{
-			PerPage: utils.Float32Pointer(100),
-			Page:    utils.Float32Pointer(float32(page)),
+			PerPage: new(100),
+			Page:    new(page),
 		}
 
 		resp, err := d.client.IntegrationsIndexWithResponse(ctx, &params)
@@ -351,7 +360,7 @@ func (d *IntegrationDataSource) getIntegrationIDByName(ctx context.Context, name
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 

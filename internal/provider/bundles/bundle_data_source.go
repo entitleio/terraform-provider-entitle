@@ -229,7 +229,7 @@ func (d *BundleDataSource) Configure(
 		return
 	}
 
-	cli, ok := req.ProviderData.(*client.ClientWithResponses)
+	cli, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -273,7 +273,7 @@ func (d *BundleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		uid = *id
 
 	} else {
-		uid = uuid.MustParse(data.ID.ValueString())
+		uid = utils.TerraformValueToUUID(data.ID)
 	}
 
 	// Log the start of the bundle GET operation with the resource ID
@@ -330,8 +330,8 @@ func (d *BundleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 func (d *BundleDataSource) getBundleIDByName(ctx context.Context, name string) (*openapi_types.UUID, error) {
 	fetch := func(ctx context.Context, page int) ([]client.BundleIndexResultResponseSchema, int, error) {
 		params := client.BundlesIndexParams{
-			PerPage: utils.Float32Pointer(100),
-			Page:    utils.Float32Pointer(float32(page)),
+			PerPage: new(100),
+			Page:    new(page),
 		}
 
 		resp, err := d.client.BundlesIndexWithResponse(ctx, &params)
@@ -349,7 +349,7 @@ func (d *BundleDataSource) getBundleIDByName(ctx context.Context, name string) (
 		}
 
 		items := resp.JSON200.Result
-		total := int(resp.JSON200.Pagination.TotalPages)
+		total := resp.JSON200.Pagination.TotalPages
 		return items, total, nil
 	}
 
@@ -376,11 +376,10 @@ func convertFullBundleResultResponseSchemaToBundleDataSourceModel(
 	}
 
 	// Extract and convert allowed durations from the API response
-	allowedDurationsValues := make([]attr.Value, len(data.AllowedDurations))
-	if data.AllowedDurations != nil {
-		for i, duration := range data.AllowedDurations {
-			allowedDurationsValues[i] = types.NumberValue(big.NewFloat(float64(duration)))
-		}
+	durations := data.AllowedDurations.GetOrEmpty()
+	allowedDurationsValues := make([]attr.Value, len(durations))
+	for i, duration := range durations {
+		allowedDurationsValues[i] = types.NumberValue(big.NewFloat(float64(duration)))
 	}
 
 	allowedDurations, errs := types.SetValue(types.NumberType, allowedDurationsValues)
@@ -407,8 +406,8 @@ func convertFullBundleResultResponseSchemaToBundleDataSourceModel(
 	return BundleDataSourceModel{
 		ID:               utils.TrimmedStringValue(data.Id.String()),
 		Name:             utils.TrimmedStringValue(data.Name),
-		Description:      utils.TrimmedStringValue(utils.StringValue(data.Description)),
-		Category:         utils.TrimmedStringValue(utils.StringValue(data.Category)),
+		Description:      utils.TrimmedStringValue(utils.NullableStringValue(data.Description)),
+		Category:         utils.TrimmedStringValue(utils.NullableStringValue(data.Category)),
 		AllowedDurations: allowedDurations,
 		Tags:             tags,
 		Workflow:         getWorkflow(data.Workflow),

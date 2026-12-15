@@ -30,11 +30,12 @@ func (i IntegrationResourceRoleListItemResponseSchema) GetName() string {
 	return i.Name
 }
 func (i IntegrationResourceRoleListItemResponseSchema) GetExternalID() string {
-	if i.ExternalId == nil {
+	v, err := i.ExternalId.Get()
+	if err != nil {
 		return ""
 	}
 
-	return *i.ExternalId
+	return v
 }
 
 func (i IntegrationResourceListItemResponseSchema) GetID() uuid.UUID {
@@ -44,9 +45,42 @@ func (i IntegrationResourceListItemResponseSchema) GetName() string {
 	return i.Name
 }
 func (i IntegrationResourceListItemResponseSchema) GetExternalID() string {
-	if i.ExternalId == nil {
+	v, err := i.ExternalId.Get()
+	if err != nil {
 		return ""
 	}
 
-	return *i.ExternalId
+	return v
+}
+
+func (i IntegrationResourceRoleListResultSchema) GetID() uuid.UUID {
+	return i.Id
+}
+func (i IntegrationResourceRoleListResultSchema) GetName() string {
+	return i.Name
+}
+func (i IntegrationResourceRoleListResultSchema) GetExternalID() string {
+	v, err := i.ExternalId.Get()
+	if err != nil {
+		return ""
+	}
+
+	return v
+}
+
+func (i IntegrationResourceDetailedListItemResponseSchema) GetID() uuid.UUID {
+	return i.Id
+}
+func (i IntegrationResourceDetailedListItemResponseSchema) GetName() string {
+	return i.Name
+}
+func (i IntegrationResourceDetailedListItemResponseSchema) GetExternalID() string {
+	return i.ExternalId
+}
+
+func (i IntegrationListItemResponseSchema) GetID() uuid.UUID {
+	return i.Id
+}
+func (i IntegrationListItemResponseSchema) GetName() string {
+	return i.Name
 }

@@ -8,6 +8,10 @@ import (
 	"math/big"
 	"strings"
 
+	"github.com/entitleio/terraform-provider-entitle/docs"
+	"github.com/entitleio/terraform-provider-entitle/internal/client"
+	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
+	"github.com/entitleio/terraform-provider-entitle/internal/validators"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -25,11 +29,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
-
-	"github.com/entitleio/terraform-provider-entitle/docs"
-	"github.com/entitleio/terraform-provider-entitle/internal/client"
-	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
-	"github.com/entitleio/terraform-provider-entitle/internal/validators"
+	"github.com/oapi-codegen/nullable"
 )
 
 const tmpDefaultRoleName = "default"
@@ -336,7 +336,7 @@ func (r *ResourceResource) Configure(ctx context.Context, req resource.Configure
 		return
 	}
 
-	c, ok := req.ProviderData.(*client.ClientWithResponses)
+	c, ok := utils.ClientFromProviderData(req.ProviderData)
 
 	if !ok {
 		resp.Diagnostics.AddError(
@@ -493,7 +493,7 @@ func (r *ResourceResource) Create(ctx context.Context, req resource.CreateReques
 		}
 	}
 
-	var prerequisitePermissions *[][]client.IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item
+	var prerequisitePermissions [][]client.IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item
 	if len(plan.PrerequisitePermissions) > 0 {
 		ppData := make([][]client.IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item, 0, len(plan.PrerequisitePermissions))
 		for _, pp := range plan.PrerequisitePermissions {
@@ -504,8 +504,8 @@ func (r *ResourceResource) Create(ctx context.Context, req resource.CreateReques
 			item := client.IntegrationResourcesCreateBodySchema_PrerequisitePermissions_Item{}
 			err := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if err != nil {
@@ -519,7 +519,7 @@ func (r *ResourceResource) Create(ctx context.Context, req resource.CreateReques
 				item,
 			})
 		}
-		prerequisitePermissions = &ppData
+		prerequisitePermissions = ppData
 	}
 
 	var userDefinedTags []string
@@ -531,14 +531,14 @@ func (r *ResourceResource) Create(ctx context.Context, req resource.CreateReques
 
 	body := client.IntegrationResourcesCreateBodySchema{
 		Integration:             integration,
-		Maintainers:             &maintainers,
+		Maintainers:             nullable.NewNullableWithValue(maintainers),
 		Name:                    name,
-		Owner:                   &owner,
-		PrerequisitePermissions: prerequisitePermissions,
+		Owner:                   nullable.NewNullableWithValue(owner),
+		PrerequisitePermissions: nullable.NewNullableWithValue(prerequisitePermissions),
 		Requestable:             plan.Requestable.ValueBool(),
 		UserDefinedDescription:  plan.UserDefinedDescription.ValueStringPointer(),
 		UserDefinedTags:         &userDefinedTags,
-		Workflow:                &workflow,
+		Workflow:                nullable.NewNullableWithValue(workflow),
 		Roles: &[]client.IntegrationResourceRoleCreateSchema{
 			{
 				Name: tmpDefaultRoleName,
@@ -547,7 +547,7 @@ func (r *ResourceResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	if len(allowedDurations) > 0 {
-		body.AllowedDurations = &allowedDurations
+		body.AllowedDurations = nullable.NewNullableWithValue(allowedDurations)
 	}
 
 	resourceResp, err := r.client.ResourcesCreateWithResponse(ctx, body)
@@ -795,7 +795,7 @@ func (r *ResourceResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 
-	var prerequisitePermissions *[][]client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item
+	var prerequisitePermissions nullable.Nullable[[][]client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item]
 	if len(data.PrerequisitePermissions) > 0 {
 		ppData := make([][]client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item, 0, len(data.PrerequisitePermissions))
 		for _, pp := range data.PrerequisitePermissions {
@@ -806,8 +806,8 @@ func (r *ResourceResource) Update(ctx context.Context, req resource.UpdateReques
 			item := client.IntegrationResourcesUpdateBodySchema_PrerequisitePermissions_Item{}
 			err := item.MergePrerequisitePermissionCreateBodySchema(client.PrerequisitePermissionCreateBodySchema{
 				Default: pp.Default.ValueBool(),
-				Role: map[string]interface{}{
-					"id": pp.Role.ID.ValueString(),
+				Role: client.PrerequisitePermissionRoleCreateBodySchema{
+					Id: utils.TerraformValueToUUID(pp.Role.ID),
 				},
 			})
 			if err != nil {
@@ -821,7 +821,7 @@ func (r *ResourceResource) Update(ctx context.Context, req resource.UpdateReques
 				item,
 			})
 		}
-		prerequisitePermissions = &ppData
+		prerequisitePermissions = nullable.NewNullableWithValue(ppData)
 	}
 
 	var userDefinedTags []string
@@ -843,19 +843,19 @@ func (r *ResourceResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 
 	if len(maintainers) > 0 {
-		request.Maintainers = &maintainers
+		request.Maintainers = nullable.NewNullableWithValue(maintainers)
 	}
 
 	if owner.Id != "" {
-		request.Owner = &owner
+		request.Owner = nullable.NewNullableWithValue(owner)
 	}
 
 	if len(allowedDurations) > 0 {
-		request.AllowedDurations = &allowedDurations
+		request.AllowedDurations = nullable.NewNullableWithValue(allowedDurations)
 	}
 
 	if workflow.Id.String() != "" {
-		request.Workflow = &workflow
+		request.Workflow = nullable.NewNullableWithValue(workflow)
 	}
 
 	if len(userDefinedTags) > 0 {
@@ -1004,8 +1004,9 @@ func convertFullResourceResultResponseSchemaToModel(
 		return ResourceResourceModel{}, diags
 	}
 
-	maintainers := make([]utils.MaintainerModel, 0, len(data.Maintainers))
-	for _, item := range data.Maintainers {
+	apiMaintainers := data.Maintainers.GetOrEmpty()
+	maintainers := make([]utils.MaintainerModel, 0, len(apiMaintainers))
+	for _, item := range apiMaintainers {
 		var body utils.MaintainerCommonResponseSchema
 
 		dataBytes, err := item.MarshalJSON()
@@ -1128,9 +1129,9 @@ func convertFullResourceResultResponseSchemaToModel(
 	}
 
 	userDefinedTags := types.SetNull(types.StringType)
-	if data.UserDefinedTags != nil {
-		tagVals := make([]attr.Value, len(*data.UserDefinedTags))
-		for i, v := range *data.UserDefinedTags {
+	if udt, err := data.UserDefinedTags.Get(); err == nil {
+		tagVals := make([]attr.Value, len(udt))
+		for i, v := range udt {
 			tagVals[i] = types.StringValue(v)
 		}
 
@@ -1145,9 +1146,9 @@ func convertFullResourceResultResponseSchemaToModel(
 	}
 
 	tags := types.SetNull(types.StringType)
-	if data.Tags != nil {
-		tagVals := make([]attr.Value, len(*data.Tags))
-		for i, v := range *data.Tags {
+	if apiTags, err := data.Tags.Get(); err == nil {
+		tagVals := make([]attr.Value, len(apiTags))
+		for i, v := range apiTags {
 			tagVals[i] = types.StringValue(v)
 		}
 
@@ -1162,24 +1163,29 @@ func convertFullResourceResultResponseSchemaToModel(
 	}
 
 	var owner *utils.IdEmailModel
-	if data.Owner != nil {
+	if v, err := data.Owner.Get(); err == nil {
 		owner = &utils.IdEmailModel{
-			Id:    utils.TrimmedStringValue(data.Owner.Id.String()),
-			Email: utils.GetNullableEmailStringValue(data.Owner.Email),
+			Id:    utils.TrimmedStringValue(v.Id.String()),
+			Email: utils.GetNullableEmailStringValue(v.Email),
 		}
 	}
 
 	var workflow *utils.IdNameModel
-	if data.Workflow != nil && data.Workflow.Id.String() != "" {
+	if v, err := data.Workflow.Get(); err == nil {
 		workflow = &utils.IdNameModel{
-			ID:   utils.TrimmedStringValue(data.Workflow.Id.String()),
-			Name: utils.TrimmedStringValue(data.Workflow.Name),
+			ID:   utils.TrimmedStringValue(v.Id.String()),
+			Name: utils.TrimmedStringValue(v.Name),
 		}
 	}
 
 	var externalID string
-	if data.ExternalId != nil {
-		externalID = *data.ExternalId
+	if data.ExternalId != "" {
+		externalID = data.ExternalId
+	}
+
+	var userDefinedDescription *string
+	if v, err := data.UserDefinedDescription.Get(); err == nil {
+		userDefinedDescription = &v
 	}
 
 	model := ResourceResourceModel{
@@ -1190,7 +1196,7 @@ func convertFullResourceResultResponseSchemaToModel(
 		Maintainers:            maintainers,
 		Tags:                   tags,
 		UserDefinedTags:        userDefinedTags,
-		UserDefinedDescription: types.StringPointerValue(data.UserDefinedDescription),
+		UserDefinedDescription: types.StringPointerValue(userDefinedDescription),
 		Workflow:               workflow,
 		// GET /resources/{id} returns "integration": null for synced resources.
 		// Go's JSON decoder zero-values the struct in that case (zero UUID).

@@ -4,9 +4,12 @@ import (
 	"context"
 	"math/big"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/oapi-codegen/nullable"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/entitleio/terraform-provider-entitle/internal/client"
 )
@@ -34,6 +37,41 @@ func StringValue(v *string) string {
 	return ""
 }
 
+func NullableStringValue(v nullable.Nullable[string]) string {
+	s, err := v.Get()
+	if err != nil {
+		return ""
+	}
+
+	return s
+}
+
+func TerraformValueToNullableString(v types.String) nullable.Nullable[string] {
+	s := nullable.Nullable[string]{}
+	if v.ValueStringPointer() == nil {
+		return s
+	}
+
+	s.Set(v.ValueString())
+
+	return s
+}
+func TerraformValueToNullableUUID(v types.String) *openapi_types.UUID {
+	if v.ValueStringPointer() == nil {
+		return nil
+	}
+
+	return new(TerraformValueToUUID(v))
+}
+func TerraformValueToUUID(v types.String) openapi_types.UUID {
+	i, err := uuid.Parse(v.ValueString())
+	if err != nil {
+		return uuid.Nil
+	}
+
+	return i
+}
+
 // StringSlicePointer takes a string 'v' as input and returns a pointer to that string.
 func StringSlicePointer(v []string) *[]string {
 	if v == nil {
@@ -45,9 +83,9 @@ func StringSlicePointer(v []string) *[]string {
 
 // StringSliceValue takes a pointer to a string 'v' as input and returns the string value it points to.
 // If the pointer is nil, it returns an empty string.
-func StringSliceValue(v *[]string) []string {
+func StringSliceValue(v []string) []string {
 	if v != nil {
-		return *v
+		return v
 	}
 
 	return nil
@@ -134,8 +172,9 @@ func IdParamsSchemaSliceValue(v *[]client.IdParamsSchema) []client.IdParamsSchem
 	return nil
 }
 
-func GetStringSet(data *[]string) (types.Set, diag.Diagnostics) {
-	if data == nil || len(*data) == 0 {
+func GetStringSet(v nullable.Nullable[[]string]) (types.Set, diag.Diagnostics) {
+	data, err := v.Get()
+	if err != nil || len(data) == 0 {
 		return types.SetNull(types.StringType), nil
 	}
 
