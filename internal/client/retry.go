@@ -23,7 +23,7 @@ const (
 	// DefaultRetryBudget is the default cap on the total wall-clock time of a
 	// request, including all attempts and the waits between them.
 	// http.Client.Timeout only bounds each attempt.
-	DefaultRetryBudget = 10 * time.Minute
+	DefaultRetryBudget = 2 * time.Minute
 
 	defaultMaxAttempts = DefaultRetryMaxAttempts
 	defaultBaseBackoff = 2 * time.Second
