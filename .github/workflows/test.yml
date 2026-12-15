@@ -371,5 +371,3 @@ jobs:
         # its name and a goroutine dump before the runner kills the step.
         run: go test -v -cover -tags=acceptance -skip '^TestUnit' -timeout 9m ./internal/provider/...
         timeout-minutes: 10
-      # wait some time, so api is fully synced before next run of the same tests
-      - run: sleep 30
