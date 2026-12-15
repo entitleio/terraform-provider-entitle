@@ -18,7 +18,7 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
-// EnumApprovalEntityTeamsChannel Entity type
+// EnumApprovalEntityTeamsChannel Entity type.
 type EnumApprovalEntityTeamsChannel string
 
 // Defines values for EnumApprovalEntityTeamsChannel.
@@ -68,21 +68,21 @@ type ApprovalEntityTeamsChannelResponseSchema struct {
 
 // --- Request: ApprovalFlowSchema approvalEntities ---------------------------
 
-// AsApprovalEntityTeamsChannelSchema returns the union data inside the ApprovalFlowSchema_ApprovalEntities_Item as a ApprovalEntityTeamsChannelSchema
+// AsApprovalEntityTeamsChannelSchema returns the union data inside the ApprovalFlowSchema_ApprovalEntities_Item as a ApprovalEntityTeamsChannelSchema.
 func (t ApprovalFlowSchema_ApprovalEntities_Item) AsApprovalEntityTeamsChannelSchema() (ApprovalEntityTeamsChannelSchema, error) {
 	var body ApprovalEntityTeamsChannelSchema
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromApprovalEntityTeamsChannelSchema overwrites any union data inside the ApprovalFlowSchema_ApprovalEntities_Item as the provided ApprovalEntityTeamsChannelSchema
+// FromApprovalEntityTeamsChannelSchema overwrites any union data inside the ApprovalFlowSchema_ApprovalEntities_Item as the provided ApprovalEntityTeamsChannelSchema.
 func (t *ApprovalFlowSchema_ApprovalEntities_Item) FromApprovalEntityTeamsChannelSchema(v ApprovalEntityTeamsChannelSchema) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeApprovalEntityTeamsChannelSchema performs a merge with any union data inside the ApprovalFlowSchema_ApprovalEntities_Item, using the provided ApprovalEntityTeamsChannelSchema
+// MergeApprovalEntityTeamsChannelSchema performs a merge with any union data inside the ApprovalFlowSchema_ApprovalEntities_Item, using the provided ApprovalEntityTeamsChannelSchema.
 func (t *ApprovalFlowSchema_ApprovalEntities_Item) MergeApprovalEntityTeamsChannelSchema(v ApprovalEntityTeamsChannelSchema) error {
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -96,21 +96,21 @@ func (t *ApprovalFlowSchema_ApprovalEntities_Item) MergeApprovalEntityTeamsChann
 
 // --- Request: ApprovalFlowSchema notifiedEntities ---------------------------
 
-// AsApprovalEntityTeamsChannelSchema returns the union data inside the ApprovalFlowSchema_NotifiedEntities_Item as a ApprovalEntityTeamsChannelSchema
+// AsApprovalEntityTeamsChannelSchema returns the union data inside the ApprovalFlowSchema_NotifiedEntities_Item as a ApprovalEntityTeamsChannelSchema.
 func (t ApprovalFlowSchema_NotifiedEntities_Item) AsApprovalEntityTeamsChannelSchema() (ApprovalEntityTeamsChannelSchema, error) {
 	var body ApprovalEntityTeamsChannelSchema
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromApprovalEntityTeamsChannelSchema overwrites any union data inside the ApprovalFlowSchema_NotifiedEntities_Item as the provided ApprovalEntityTeamsChannelSchema
+// FromApprovalEntityTeamsChannelSchema overwrites any union data inside the ApprovalFlowSchema_NotifiedEntities_Item as the provided ApprovalEntityTeamsChannelSchema.
 func (t *ApprovalFlowSchema_NotifiedEntities_Item) FromApprovalEntityTeamsChannelSchema(v ApprovalEntityTeamsChannelSchema) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeApprovalEntityTeamsChannelSchema performs a merge with any union data inside the ApprovalFlowSchema_NotifiedEntities_Item, using the provided ApprovalEntityTeamsChannelSchema
+// MergeApprovalEntityTeamsChannelSchema performs a merge with any union data inside the ApprovalFlowSchema_NotifiedEntities_Item, using the provided ApprovalEntityTeamsChannelSchema.
 func (t *ApprovalFlowSchema_NotifiedEntities_Item) MergeApprovalEntityTeamsChannelSchema(v ApprovalEntityTeamsChannelSchema) error {
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -124,14 +124,14 @@ func (t *ApprovalFlowSchema_NotifiedEntities_Item) MergeApprovalEntityTeamsChann
 
 // --- Response: ApprovalFlowStepResponseSchema -------------------------------
 
-// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_ApprovalEntities_Item as a ApprovalEntityTeamsChannelResponseSchema
+// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_ApprovalEntities_Item as a ApprovalEntityTeamsChannelResponseSchema.
 func (t ApprovalFlowStepResponseSchema_ApprovalEntities_Item) AsApprovalEntityTeamsChannelResponseSchema() (ApprovalEntityTeamsChannelResponseSchema, error) {
 	var body ApprovalEntityTeamsChannelResponseSchema
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_NotifiedEntities_Item as a ApprovalEntityTeamsChannelResponseSchema
+// AsApprovalEntityTeamsChannelResponseSchema returns the union data inside the ApprovalFlowStepResponseSchema_NotifiedEntities_Item as a ApprovalEntityTeamsChannelResponseSchema.
 func (t ApprovalFlowStepResponseSchema_NotifiedEntities_Item) AsApprovalEntityTeamsChannelResponseSchema() (ApprovalEntityTeamsChannelResponseSchema, error) {
 	var body ApprovalEntityTeamsChannelResponseSchema
 	err := json.Unmarshal(t.union, &body)
