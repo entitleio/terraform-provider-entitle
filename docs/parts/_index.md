@@ -66,7 +66,7 @@ The following environment variables can be used as an alternative to provider co
 | `ENTITLE_BULK_CHUNK_SIZE` | Maximum number of items per bulk API request, `1` to `1000` (default `1000`) |
 | `ENTITLE_BULK_PARALLELISM` | Maximum number of concurrent requests per bulk operation, at least `1` (default `4`) |
 | `ENTITLE_RETRY_MAX_ATTEMPTS` | Maximum attempts per API request on 429, 502/503/504 or network errors, `1` to `50` (default `10`) |
-| `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, at least `1s`, e.g. `10m` (default `10m`) |
+| `ENTITLE_RETRY_BUDGET` | Maximum total time per API request including retries, at least `1s`, e.g. `10m` (default `2m`) |
 
 An invalid value in one of these variables (for example `ENTITLE_RETRY_BUDGET=10 minutes`) fails the provider configuration with an error naming the variable.
 
@@ -78,12 +78,12 @@ When the Entitle API rate-limits a request (`429`), is temporarily unavailable (
 provider "entitle" {
   retry {
     max_attempts = 10    # attempts per request, including the first
-    budget       = "10m" # total time per request, including waits
+    budget       = "2m"  # total time per request, including waits
   }
 }
 ```
 
-- When the next wait would not fit in `budget` (for example a `Retry-After` of 15 minutes with the default `10m` budget), the provider stops and reports the last response (for example the `429`) instead of a timeout.
+- When the next wait would not fit in `budget` (for example a `Retry-After` of 5 minutes with the default `2m` budget), the provider stops and reports the last response (for example the `429`) instead of a timeout.
 - Raise `max_attempts` and `budget` for very large plans that are rate-limited; lower them to fail fast in interactive use.
 - `max_attempts` must be between `1` and `50`, and `budget` a duration of at least `1s`.
 - Values set in the block take precedence over the environment variables.
