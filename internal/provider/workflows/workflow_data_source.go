@@ -761,6 +761,35 @@ func converterWorkflow(
 									Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
 									Webhook:  types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
 								})
+							case string(client.TeamsChannel):
+								var teamsChannelData struct {
+									Entity struct {
+										Id string `json:"id"`
+									} `json:"entity"`
+									Type string `json:"type"`
+								}
+								if err := json.Unmarshal(jsonData, &teamsChannelData); err != nil {
+									diags.AddError(
+										"Failed to parse teams channel entity",
+										err.Error(),
+									)
+									return WorkflowDataSourceModel{}, diags
+								}
+								teamsChannelObj, diagsAs := utils.IdentityOnlyModel{
+									Id: utils.TrimmedStringValue(teamsChannelData.Entity.Id),
+								}.AsObjectValue(ctx)
+								if diagsAs.HasError() {
+									diags.Append(diagsAs...)
+									return WorkflowDataSourceModel{}, diags
+								}
+								flowStep.NotifiedEntities = append(flowStep.NotifiedEntities, &workflowRulesApprovalFlowStepApprovalNotifiedModel{
+									Type:     utils.TrimmedStringValue(string(client.TeamsChannel)),
+									Channel:  teamsChannelObj,
+									User:     types.ObjectNull((&utils.IdEmailModel{}).AttributeTypes()),
+									Group:    types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
+									Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
+									Webhook:  types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
+								})
 							}
 						}
 					}
@@ -967,6 +996,35 @@ func converterWorkflow(
 							flowStep.ApprovalEntities = append(flowStep.ApprovalEntities, &workflowRulesApprovalFlowStepApprovalNotifiedModel{
 								Type:     utils.TrimmedStringValue(string(client.SlackChannel)),
 								Channel:  slackChannelObj,
+								User:     types.ObjectNull((&utils.IdEmailModel{}).AttributeTypes()),
+								Group:    types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
+								Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
+								Webhook:  types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
+							})
+						case string(client.TeamsChannel):
+							var teamsChannelData struct {
+								Entity struct {
+									Id string `json:"id"`
+								} `json:"entity"`
+								Type string `json:"type"`
+							}
+							if err := json.Unmarshal(jsonData, &teamsChannelData); err != nil {
+								diags.AddError(
+									"Failed to parse teams channel entity",
+									err.Error(),
+								)
+								return WorkflowDataSourceModel{}, diags
+							}
+							teamsChannelObj, diagsAs := utils.IdentityOnlyModel{
+								Id: utils.TrimmedStringValue(teamsChannelData.Entity.Id),
+							}.AsObjectValue(ctx)
+							if diagsAs.HasError() {
+								diags.Append(diagsAs...)
+								return WorkflowDataSourceModel{}, diags
+							}
+							flowStep.ApprovalEntities = append(flowStep.ApprovalEntities, &workflowRulesApprovalFlowStepApprovalNotifiedModel{
+								Type:     utils.TrimmedStringValue(string(client.TeamsChannel)),
+								Channel:  teamsChannelObj,
 								User:     types.ObjectNull((&utils.IdEmailModel{}).AttributeTypes()),
 								Group:    types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),
 								Schedule: types.ObjectNull((&utils.IdNameModel{}).AttributeTypes()),

@@ -236,6 +236,35 @@ func getWorkflowsRules(
 						}
 
 						approvalEntities = append(approvalEntities, item)
+					case string(client.TeamsChannel):
+						if entity.Channel.IsNull() {
+							diags.AddError(
+								"Client Error",
+								"failed missing channel data for type approval entity",
+							)
+							return rules, diags
+						}
+
+						target := &utils.IdentityOnlyModel{}
+						diagsAs := entity.Channel.As(ctx, target, basetypes.ObjectAsOptions{
+							UnhandledUnknownAsEmpty: true,
+						})
+						if diagsAs.HasError() {
+							diags.Append(diagsAs...)
+							return rules, diags
+						}
+
+						item, err := convertTeamsChannelToApprovalFlowSchema(target)
+						if err != nil {
+							diags.AddError(
+								"Client Error",
+								"failed to convert teams channel to approval flow schema",
+							)
+
+							return rules, diags
+						}
+
+						approvalEntities = append(approvalEntities, item)
 					case string(client.EnumApprovalEntityWithoutEntityDirectManager),
 						string(client.EnumApprovalEntityWithoutEntityIntegrationOwner),
 						string(client.EnumApprovalEntityWithoutEntityIntegrationMaintainer),
@@ -446,6 +475,41 @@ func getWorkflowsRules(
 						}
 
 						notifiedEntities = append(notifiedEntities, t)
+					case string(client.TeamsChannel):
+						if entity.Channel.IsNull() {
+							diags.AddError(
+								"Client Error",
+								"failed missing channel data for type teams channel approval entities",
+							)
+							return rules, diags
+						}
+
+						target := &utils.IdentityOnlyModel{}
+						diagsAs := entity.Channel.As(ctx, target, basetypes.ObjectAsOptions{
+							UnhandledUnknownAsEmpty: true,
+						})
+						if diagsAs.HasError() {
+							diags.Append(diagsAs...)
+							return rules, diags
+						}
+
+						t := client.ApprovalFlowSchema_NotifiedEntities_Item{}
+						err := t.FromApprovalEntityTeamsChannelSchema(client.ApprovalEntityTeamsChannelSchema{
+							Type: client.TeamsChannel,
+							Entity: client.TeamsChannelEntitySchema{
+								Id: target.Id.ValueString(),
+							},
+						})
+						if err != nil {
+							diags.AddError(
+								"Client Error",
+								fmt.Sprintf("failed to convert user to approval to notified entity, error: %v", err),
+							)
+
+							return rules, diags
+						}
+
+						notifiedEntities = append(notifiedEntities, t)
 					case string(client.EnumNotifiedEntityWithoutEntityDirectManager),
 						string(client.EnumNotifiedEntityWithoutEntityIntegrationMaintainer),
 						string(client.EnumNotifiedEntityWithoutEntityIntegrationOwner),
@@ -555,7 +619,7 @@ func convertDirectoryGroupToApprovalFlowSchema(directoryGroup *utils.IdNameModel
 
 // convertSlackChannelToApprovalFlowSchema is a function that converts a slack channel to an Approval Flow Schema.
 func convertSlackChannelToApprovalFlowSchema(directoryGroup *utils.IdentityOnlyModel) (client.ApprovalFlowSchema_ApprovalEntities_Item, error) {
-	// Create an ApprovalEntityTeamsChannelSchema with slack channel information
+	// Create an ApprovalEntitySlackChannelSchema with slack channel information
 	schemaGroup := client.ApprovalEntitySlackChannelSchema{
 		Type: client.SlackChannel,
 		Entity: client.SlackChannelEntitySchema{
@@ -568,6 +632,28 @@ func convertSlackChannelToApprovalFlowSchema(directoryGroup *utils.IdentityOnlyM
 
 	// Merge the ApprovalEntitySlackChannelSchema into the item
 	err := item.MergeApprovalEntitySlackChannelSchema(schemaGroup)
+	if err != nil {
+		return item, err
+	}
+
+	return item, nil
+}
+
+// convertTeamsChannelToApprovalFlowSchema is a function that converts a teams channel to an Approval Flow Schema.
+func convertTeamsChannelToApprovalFlowSchema(directoryGroup *utils.IdentityOnlyModel) (client.ApprovalFlowSchema_ApprovalEntities_Item, error) {
+	// Create an ApprovalEntityTeamsChannelSchema with teams channel information
+	schemaGroup := client.ApprovalEntityTeamsChannelSchema{
+		Type: client.TeamsChannel,
+		Entity: client.TeamsChannelEntitySchema{
+			Id: directoryGroup.Id.ValueString(),
+		},
+	}
+
+	// Create an empty ApprovalFlowSchema_ApprovalEntities_Item
+	item := client.ApprovalFlowSchema_ApprovalEntities_Item{}
+
+	// Merge the ApprovalEntityTeamsChannelSchema into the item
+	err := item.MergeApprovalEntityTeamsChannelSchema(schemaGroup)
 	if err != nil {
 		return item, err
 	}

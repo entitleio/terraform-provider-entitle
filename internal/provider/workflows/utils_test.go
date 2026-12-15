@@ -1295,7 +1295,7 @@ func makeEntityForType(t *testing.T, entityType string) *workflowRulesApprovalFl
 		return makeGroupEntity(t, id, "Group")
 	case "Webhook":
 		return makeWebhookEntity(t, id, "Webhook")
-	case string(client.SlackChannel):
+	case string(client.SlackChannel), string(client.TeamsChannel):
 		return makeChannelEntity(t, entityType, channel)
 	case string(client.OnCallIntegrationSchedule):
 		entity := makeNullEntity(entityType)
