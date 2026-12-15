@@ -15,7 +15,6 @@ import (
 	"github.com/entitleio/terraform-provider-entitle/docs"
 	"github.com/entitleio/terraform-provider-entitle/internal/provider/utils"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -413,7 +412,7 @@ func (d *WorkflowDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 		uid = *id
 	} else {
-		uid = uuid.MustParse(data.Id.ValueString())
+		uid = utils.TerraformValueToUUID(data.Id)
 	}
 
 	workflowResp, err := d.client.WorkflowsShowWithResponse(ctx, uid)

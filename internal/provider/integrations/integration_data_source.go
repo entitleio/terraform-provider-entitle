@@ -252,7 +252,7 @@ func (d *IntegrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 		uid = *id
 
 	} else {
-		uid = uuid.MustParse(data.Id.ValueString())
+		uid = utils.TerraformValueToUUID(data.Id)
 	}
 
 	integrationResp, err := d.client.IntegrationsShowWithResponse(ctx, uid)

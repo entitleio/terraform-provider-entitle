@@ -273,7 +273,7 @@ func (d *BundleDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		uid = *id
 
 	} else {
-		uid = uuid.MustParse(data.ID.ValueString())
+		uid = utils.TerraformValueToUUID(data.ID)
 	}
 
 	// Log the start of the bundle GET operation with the resource ID

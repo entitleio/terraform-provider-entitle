@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -185,7 +184,7 @@ func (r *PermissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		return
 	}
 
-	permissionID := uuid.MustParse(state.ID.ValueString())
+	permissionID := utils.TerraformValueToUUID(state.ID)
 	tflog.Debug(ctx, "Deleting Entitle Permission", map[string]any{"id": permissionID})
 
 	apiResp, err := r.client.PermissionsRevokeWithResponse(ctx, permissionID)

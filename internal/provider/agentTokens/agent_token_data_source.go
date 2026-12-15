@@ -6,7 +6,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -106,7 +105,7 @@ func (d *AgentTokenDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 
 	// Parse the Agent Token ID from the configuration model
-	uid := uuid.MustParse(data.ID.ValueString())
+	uid := utils.TerraformValueToUUID(data.ID)
 
 	// Fetch Agent Token details from the Entitle API
 	agentTokenResp, err := d.client.AgentTokensShowWithResponse(ctx, uid)

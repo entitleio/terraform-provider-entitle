@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -192,7 +191,7 @@ func (d *PermissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 	var reqBody []byte
 	var reqResponse []client.PermissionSchema
 	if data.Filter.AccountID.ValueString() != "" {
-		accountId := uuid.MustParse(data.Filter.AccountID.ValueString())
+		accountId := utils.TerraformValueToUUID(data.Filter.AccountID)
 
 		permissionsResp, err := d.client.PermissionsByAccountWithResponse(ctx, accountId, &client.PermissionsByAccountParams{
 			Page:          params.Page,

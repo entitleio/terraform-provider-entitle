@@ -324,7 +324,8 @@ func (r *RoleSyncedResource) Create(ctx context.Context, req resource.CreateRequ
 	name := createPlan.Name.ValueStringPointer()
 	externalID := createPlan.ExternalID.ValueStringPointer()
 	resourceID := createPlan.Resource.ID.ValueString()
-	roleID, err := r.getRoleID(ctx, uuid.MustParse(resourceID), externalID, name)
+
+	roleID, err := r.getRoleID(ctx, utils.TerraformValueToUUID(createPlan.Resource.ID), externalID, name)
 	if err != nil {
 		resp.Diagnostics.AddError("Role not found", fmt.Sprintf(
 			"Failed to get the Role by the name (%s) or external id (%s) and resource (%s), %s",
