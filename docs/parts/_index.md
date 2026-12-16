@@ -88,7 +88,7 @@ provider "entitle" {
 - `max_attempts` must be between `1` and `50`, and `budget` a duration of at least `1s`.
 - Values set in the block take precedence over the environment variables.
 
-~> **Changed defaults:** Provider versions v3.0.3 to v3.3.0 tried a request at most 5 times within 3 minutes. The defaults are now 10 attempts within 10 minutes, so a large, rate-limited plan finishes instead of failing. The flip side: during a sustained `429` or an outage, a single request can now block for up to 10 minutes before the provider reports the error, and a data source that reads several pages applies that limit to each page request. To get the previous limits back, set the block below. Retries still differ slightly from those versions: a `Retry-After` longer than 64s is now honoured instead of being cut to 64s, `503` is now retried, and waits are randomized.
+~> **Changed defaults:** Provider versions v3.0.3 to v3.3.0 tried a request at most 5 times within 3 minutes. The defaults are now 10 attempts within 2 minutes: more, faster retries for short rate-limit bursts, and a single request still blocks for at most about 2 minutes during a sustained `429` or an outage before the provider reports the error. A data source that reads several pages applies that limit to each page request. For very large, rate-limited plans, raise `budget` (for example to `"10m"`) so they finish instead of failing. To get the previous limits back, set the block below. Retries still differ slightly from those versions: a `Retry-After` longer than 64s is now honoured instead of being cut to 64s, `503` is now retried, and waits are randomized.
 
 ```terraform
 provider "entitle" {
